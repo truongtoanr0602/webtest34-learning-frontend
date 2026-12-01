@@ -7,7 +7,7 @@ import { ICONS } from '../ui/icons.js';
 import { escapeHtml } from '../ui/presentation.js';
 import { formatDashboardScore, resultStatusLabel } from '../results/presentation.js';
 import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } from '../exam-room/presentation.js';
-import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, missingPortalColumnText, portalColumnLabel, scoreCapControlHtml, gradingUrl, groupByClass, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStudentLink, retakeTypeLabel } from './model.js';
+import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, retakeFormOptionsHtml, missingPortalColumnText, portalColumnLabel, scoreCapControlHtml, gradingUrl, groupByClass, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStudentLink, retakeTypeLabel } from './model.js';
 const ROOM_POLL_MS = 5000;
 export function mountRetakePage(root) {
     const $ = (sel) => root.querySelector(sel);
@@ -228,31 +228,35 @@ export function mountRetakePage(root) {
         const classId = classSel.value;
         if (!classId)
             return;
-        const courseCode = classSel.selectedOptions[0]?.dataset.course || '';
         try {
-            const [{ assignments }, { forms }] = await Promise.all([
-                request(retakePaths.classAssignments(classId)),
-                request(retakePaths.forms(courseCode))
-            ]);
-            originalSel.innerHTML = '<option value="">— Chọn bài test gốc —</option>' + assignments.map((a) => `<option value="${escapeHtml(a.assignmentId)}">${escapeHtml(a.title)}</option>`).join('');
+            const { assignments } = await request(retakePaths.classAssignments(classId));
+            // Chỉ bài chính thức mới làm bài gốc (QM/Admin cũng thấy bài thi lại trong danh sách lớp).
+            const originals = assignments.filter((a) => !a.retakeSessionId);
+            originalSel.innerHTML = '<option value="">— Chọn bài test gốc —</option>' + originals.map((a) => `<option value="${escapeHtml(a.assignmentId)}">${escapeHtml(a.title)}</option>`).join('');
             originalSel.disabled = false;
-            formSel.innerHTML = forms.length
-                ? '<option value="">— Chọn đề thi lại —</option>' + forms.map((f) => `<option value="${escapeHtml(f.formVersionId)}">${escapeHtml(f.title)} · v${f.version}</option>`).join('')
-                : '<option value="">Chưa có đề thi lại cho khối này</option>';
-            formSel.disabled = !forms.length;
         }
         catch (error) {
             notify(errorText(error), 'error');
         }
     });
+    // Chọn bài gốc: tải học viên của bài và đề thi lại của đúng bài test đó (mỗi bài test một đề thi lại, tự chọn sẵn).
     originalSel.addEventListener('change', async () => {
         resetSelect(studentSel, '— Chọn học viên —');
+        resetSelect(formSel, '— Chọn đề thi lại —');
         if (!originalSel.value)
             return;
+        const courseCode = classSel.selectedOptions[0]?.dataset.course || '';
         try {
-            const { students } = await request(retakePaths.assignmentStudents(classSel.value, originalSel.value));
+            const [{ students }, { forms }] = await Promise.all([
+                request(retakePaths.assignmentStudents(classSel.value, originalSel.value)),
+                request(retakePaths.forms(courseCode, originalSel.value))
+            ]);
             studentSel.innerHTML = '<option value="">— Chọn học viên —</option>' + students.map((s) => `<option value="${escapeHtml(s.studentRef)}">${escapeHtml(s.name)} · ${escapeHtml(resultStatusLabel(s.status))}</option>`).join('');
             studentSel.disabled = false;
+            formSel.innerHTML = retakeFormOptionsHtml(forms);
+            formSel.disabled = !forms.length;
+            if (forms.length === 1)
+                formSel.value = forms[0].formVersionId;
         }
         catch (error) {
             notify(errorText(error), 'error');

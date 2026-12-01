@@ -236,6 +236,7 @@ export function createStudioView({ root, queryCoordinator, authState, scopeState
 
       mountRetakeFormsSection(container, {
         courseId: currentStudioCourseId,
+        catalog,
         request: request as any,
         onCreate: async (body: Record<string, unknown>) => {
           try {

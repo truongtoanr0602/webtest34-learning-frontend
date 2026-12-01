@@ -58,3 +58,5 @@
 .retake-forms-badge[data-status="published"] { background: var(--izone-context-inherited-bg); color: var(--izone-context-inherited-text); }
 @media (max-width: 640px) { .retake-forms-create { grid-template-columns: 1fr; } }
 .retake-cap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-weight: 400; }
+.retake-forms-span { grid-column: 1 / -1; }
+.retake-forms-create select { min-height: 40px; padding: 0 10px; border: 1px solid var(--izone-slate-300); border-radius: 6px; font: inherit; background: var(--izone-surface); }
