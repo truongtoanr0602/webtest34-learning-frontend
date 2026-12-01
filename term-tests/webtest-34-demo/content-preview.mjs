@@ -1,20 +1,20 @@
 // NGUỒN: file .mts này; content-preview.mjs do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; build tự thêm rev (tree webtest-34-demo/) và đọc rev từ chính file .mjs đã sinh.
-import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261125-clean-urls';
-import { escape } from './candidate/text-utils.js?rev=20261125-clean-urls';
-import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261125-clean-urls';
-import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261125-clean-urls';
-import { createExamMode } from './candidate/exam-mode.js?rev=20261125-clean-urls';
-import { createIntroScreen } from './candidate/intro-screen.js?rev=20261125-clean-urls';
-import { createReviewScreen } from './candidate/review-screen.js?rev=20261125-clean-urls';
-import { createExamTimer } from './candidate/exam-timer.js?rev=20261125-clean-urls';
-import { createDraftSync } from './candidate/draft-sync.js?rev=20261125-clean-urls';
-import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261125-clean-urls';
-import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261125-clean-urls';
-export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261125-clean-urls';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, startAttemptBody } from './candidate/learning-api.js?rev=20261125-clean-urls';
-export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261125-clean-urls';
-export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261125-clean-urls';
+import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261201-retake';
+import { escape } from './candidate/text-utils.js?rev=20261201-retake';
+import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261201-retake';
+import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261201-retake';
+import { createExamMode } from './candidate/exam-mode.js?rev=20261201-retake';
+import { createIntroScreen } from './candidate/intro-screen.js?rev=20261201-retake';
+import { createReviewScreen } from './candidate/review-screen.js?rev=20261201-retake';
+import { createExamTimer } from './candidate/exam-timer.js?rev=20261201-retake';
+import { createDraftSync } from './candidate/draft-sync.js?rev=20261201-retake';
+import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261201-retake';
+import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261201-retake';
+export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261201-retake';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, startAttemptBody } from './candidate/learning-api.js?rev=20261201-retake';
+export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261201-retake';
+export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261201-retake';
 export async function mount(course) {
     if (!['03', '34', '45'].includes(course))
         throw new Error('Unknown demo course');
