@@ -191,7 +191,7 @@ function openPublishingModal() {
                     </div>
                   </div>
 
-                  <label class="purpose-radio-card ${purpose === 'retake_only' ? 'is-selected' : ''}">
+                  <label class="purpose-radio-card ${purpose === 'retake_only' ? 'is-selected' : ''}"${options.retakeForm ? '' : ' hidden'}>
                     <input type="radio" class="sr-only-radio" name="publish_purpose" value="retake_only" ${purpose === 'retake_only' ? 'checked' : ''} id="radio-purpose-retake" />
                     <div class="tile-card-header">
                       <div class="tile-card-icon">${renderSvgIcon('lock', 'icon-tile')}</div>

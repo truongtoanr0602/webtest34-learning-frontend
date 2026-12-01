@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildCreateSessionBody,
   missingPortalColumnText,
+  retakeFormOptionsHtml,
   portalColumnLabel,
   scoreCapControlHtml,
   gradingUrl,
@@ -52,6 +53,9 @@ test('nhãn và đường dẫn', () => {
   assert.equal(retakeTypeLabel('nang_diem'), 'Thi nâng điểm');
   assert.equal(retakeModeLabel('self'), 'Tự giám sát');
   assert.equal(retakePaths.forms('34'), '/api/teacher/retake-forms?courseCode=34');
+  assert.equal(retakePaths.forms('34', id), `/api/teacher/retake-forms?courseCode=34&originalAssignmentId=${id}`);
+  assert.match(retakeFormOptionsHtml([]), /chưa có đề thi lại/);
+  assert.equal(retakeFormOptionsHtml([{ formVersionId: 'f1', title: 'Đề <A>', version: 2 }]), '<option value="f1">Đề &lt;A&gt; · v2</option>', 'một đề thì chọn sẵn, không có dòng trống');
   assert.equal(retakePaths.student(id, 'e/1'), `/api/teacher/retake-sessions/${id}/students/e%2F1`);
 });
 

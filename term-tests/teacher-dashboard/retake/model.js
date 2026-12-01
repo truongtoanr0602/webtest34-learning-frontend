@@ -18,7 +18,10 @@ export const retakePaths = {
     start: (id) => `/api/teacher/retake-sessions/${enc(id)}/exam/start`,
     selfProctoring: (id) => `/api/teacher/retake-sessions/${enc(id)}/exam/self-proctoring`,
     results: (id) => `/api/teacher/retake-sessions/${enc(id)}/results`,
-    forms: (courseCode = '') => `/api/teacher/retake-forms${courseCode ? `?courseCode=${enc(courseCode)}` : ''}`,
+    forms: (courseCode = '', originalAssignmentId = '') => {
+        const query = [courseCode ? `courseCode=${enc(courseCode)}` : '', originalAssignmentId ? `originalAssignmentId=${enc(originalAssignmentId)}` : ''].filter(Boolean).join('&');
+        return `/api/teacher/retake-forms${query ? `?${query}` : ''}`;
+    },
     classes: () => '/api/teacher/classes',
     classAssignments: (classId) => `/api/teacher/classes/${enc(classId)}/assignments`,
     assignmentStudents: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/results?pageSize=100`,
@@ -73,6 +76,14 @@ export function scoreCapControlHtml(student) {
     return applied
         ? `<div class="retake-cap"><span class="retake-badge" data-status="open">Đã chặn · trần ${student.scoreCap}</span> <button type="button" class="btn-secondary btn-sm" data-score-cap="${entry}" data-applied="true">Bỏ chặn</button></div>`
         : `<div class="retake-cap"><button type="button" class="btn-secondary btn-sm" data-score-cap="${entry}" data-applied="false">Chặn điểm (trần ${student.scoreCap})</button></div>`;
+}
+// Đề thi lại của bài gốc đã chọn; chưa có thì hướng dẫn tạo ở Test Studio.
+export function retakeFormOptionsHtml(forms) {
+    if (!forms.length)
+        return '<option value="">Bài test này chưa có đề thi lại đã phát hành (tạo ở Test Studio → Đề thi lại)</option>';
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return (forms.length > 1 ? '<option value="">— Chọn đề thi lại —</option>' : '')
+        + forms.map(f => `<option value="${esc(f.formVersionId)}">${esc(f.title)}${f.version ? ` · v${f.version}` : ''}</option>`).join('');
 }
 export function retakeModeLabel(mode) {
     return mode === 'exam' ? 'Thi tập trung' : (mode === 'self' ? 'Tự giám sát' : '—');
