@@ -69,3 +69,7 @@ export function startAttemptBody(learningState, testToken, clientIdempotencyKey)
         ? { publicToken: learningState.publicToken, ...common }
         : { testToken, courseCode: learningState.courseCode, ...common };
 }
+// Dòng chọn trong danh sách buổi thi lại: "Tên - Lớp - Email" để học viên tự đối chiếu.
+export function retakeEntryLabel(entry) {
+    return [entry.name || 'Học viên', entry.className || '—', entry.email || 'Chưa có email'].join(' - ');
+}
