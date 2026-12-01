@@ -3131,3 +3131,14 @@ body {
   display: block;
   overflow-x: auto;
 }
+
+/* Buổi thi lại: pop-up xác nhận Tên - Lớp - Email trước khi vào bài. */
+.retake-confirm-dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid var(--izone-border); border-radius: 12px; padding: 20px; color: var(--izone-slate); background: var(--izone-card-bg); box-shadow: var(--izone-shadow-hover); }
+.retake-confirm-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.retake-confirm-dialog h2 { margin: 0 0 6px; font-size: 18px; color: var(--izone-navy); }
+.retake-confirm-dialog p { margin: 0 0 12px; color: var(--izone-muted); font-size: 14px; }
+.retake-confirm-info { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0 0 16px; padding: 12px; border: 1px solid var(--izone-border); border-radius: 10px; background: var(--izone-bg); }
+.retake-confirm-info dt { color: var(--izone-muted); font-size: 13px; }
+.retake-confirm-info dd { margin: 0; font-weight: 700; word-break: break-word; }
+.retake-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.retake-confirm-actions .btn { border-radius: 8px; }

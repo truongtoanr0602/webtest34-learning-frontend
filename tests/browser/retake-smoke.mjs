@@ -75,12 +75,13 @@ try {
       try { body = route.request().postDataJSON() || {}; } catch { body = {}; }
       calls.push({ path, body });
       if (path === '/retake-sessions/open') {
-        return json(route, 200, { ok: true, session: { title: 'Thi lại – Sáng T7 06/12/2026', status: 'open', mode: 'self', students: [{ entryId: ENTRY_ID, name: 'Học Viên Thi Lại' }] } });
+        return json(route, 200, { ok: true, session: { title: 'Thi lại – Sáng T7 06/12/2026', status: 'open', mode: 'self', students: [
+          { entryId: ENTRY_ID, name: 'Học Viên Thi Lại', className: 'IC-1', email: 'hv@example.test' },
+          { entryId: '45454545-4545-4545-8545-454545454545', name: 'Học Viên Khác', className: 'IC-2', email: null }
+        ] } });
       }
       if (path === '/retake-sessions/resolve') {
-        return body.email === 'hv@example.test'
-          ? json(route, 200, { ok: true, entry: { publicToken: PUBLIC_TOKEN, studentRef: STUDENT_REF, sessionStatus: 'open' } })
-          : json(route, 403, { ok: false, error: 'RETAKE_IDENTITY_MISMATCH', message: 'Tên hoặc email không khớp với danh sách buổi thi lại.' });
+        return json(route, 200, { ok: true, entry: { publicToken: PUBLIC_TOKEN, studentRef: STUDENT_REF, sessionStatus: 'open' } });
       }
       if (path === '/assignments/open') {
         return json(route, 200, { ok: true, assignment: { title: 'Đề thi lại · Thi lại · IC-1', class: { name: 'IC-1' }, definition, roster: [{ studentRef: STUDENT_REF, name: 'Học Viên Thi Lại' }] } });
@@ -96,24 +97,29 @@ try {
     assert.deepEqual(calls[0].body, { sessionToken: SESSION_TOKEN });
     assert.equal(await page.locator('h1').first().textContent(), 'Thi lại – Sáng T7 06/12/2026');
     assert.equal(await page.locator('#viewResultBtn').isHidden(), true, 'không có nút Xem kết quả theo mã lớp');
-    // Ô email nằm sau ô chọn tên và mang nhãn email.
-    const order = await page.evaluate(() => {
-      const fields = [...document.querySelectorAll('.cbt-intro-field')];
-      return fields.map(f => f.querySelector('label')?.textContent?.trim());
-    });
-    assert.deepEqual(order.slice(0, 2), ['Họ và tên học viên', 'Email đăng ký học tại IZONE']);
+    // Không có ô mã lớp/email; danh sách hiện "Tên - Lớp - Email".
+    assert.equal(await page.locator('#classCodeInput').isHidden(), true, 'không nhập mã lớp hay email');
+    const labels = await page.locator('#studentSelectInput option').allTextContents();
+    assert.deepEqual(labels.slice(1), ['Học Viên Thi Lại - IC-1 - hv@example.test', 'Học Viên Khác - IC-2 - Chưa có email']);
     assert.equal(await page.locator('#startExamBtn').isDisabled(), true);
 
+    // Chọn rồi bấm "Chọn lại" trên pop-up: không gọi máy chủ, ô chọn trở về trống.
     await page.selectOption('#studentSelectInput', ENTRY_ID);
-    await page.fill('#classCodeInput', 'sai@example.test');
-    await page.click('#loadRosterBtn');
-    await waitFor(async () => /không khớp/.test(await page.locator('#classCodeStatus').textContent()), 'sai email báo lỗi');
-    assert.equal(await page.locator('#startExamBtn').isDisabled(), true, 'sai email không bật Bắt đầu');
+    await page.locator('#retakeConfirmDialog').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#retakeConfirmName').textContent(), 'Học Viên Thi Lại');
+    assert.equal(await page.locator('#retakeConfirmClass').textContent(), 'IC-1');
+    assert.equal(await page.locator('#retakeConfirmEmail').textContent(), 'hv@example.test');
+    await page.click('#retakeConfirmCancel');
+    await waitFor(async () => (await page.locator('#studentSelectInput').inputValue()) === '', 'chọn lại thì bỏ lựa chọn');
+    assert.equal(calls.some(c => c.path === '/retake-sessions/resolve'), false, 'chưa xác nhận thì không mở bài');
+    assert.equal(await page.locator('#startExamBtn').isDisabled(), true);
 
-    await page.fill('#classCodeInput', 'hv@example.test');
-    await page.click('#loadRosterBtn');
-    await waitFor(async () => !(await page.locator('#startExamBtn').isDisabled()), 'đúng email bật Bắt đầu');
-    assert.match(await page.locator('#classCodeStatus').textContent(), /Đã xác minh: Học Viên Thi Lại · Lớp IC-1/);
+    // Chọn và xác nhận: mở đúng bài thi lại, bật Bắt đầu.
+    await page.selectOption('#studentSelectInput', ENTRY_ID);
+    await page.click('#retakeConfirmOk');
+    await waitFor(async () => !(await page.locator('#startExamBtn').isDisabled()), 'xác nhận xong bật Bắt đầu');
+    assert.deepEqual(calls.find(c => c.path === '/retake-sessions/resolve').body, { sessionToken: SESSION_TOKEN, entryId: ENTRY_ID });
+    assert.match(await page.locator('#studentSelectStatus').textContent(), /Đã xác nhận: Học Viên Thi Lại · Lớp IC-1/);
 
     await page.click('#startExamBtn');
     await waitFor(() => calls.some(c => c.path === '/attempts/start'), 'gọi lệnh bắt đầu');
@@ -132,6 +138,7 @@ try {
     const calls = [];
     let sessions = [];
     let students = [];
+    let capApplied = false;
     const session = () => ({
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
       title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: 'open', students
@@ -162,7 +169,12 @@ try {
       }
       if (path === `/retake-sessions/${SESSION_ID}/results`) {
         return json(route, 200, { ok: true, assignments: [{ ok: true, assignmentId: RETAKE_ID, classId: '101', className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại',
-          results: { students: [{ studentRef: STUDENT_REF, name: 'Học Viên A', retakeType: 'nang_diem', status: 'complete', attemptId: 'att-9', total: { earned: 18, maximum: 25, status: 'final' } }] } }] });
+          retakeType: 'nang_diem',
+          results: { students: [{ studentRef: STUDENT_REF, entryId: ENTRY_ID, name: 'Học Viên A', retakeType: 'nang_diem', scoreCap: 60, scoreCapApplied: capApplied, status: 'complete', attemptId: 'att-9', total: { earned: 18, maximum: 25, status: 'final' } }] } }] });
+      }
+      if (path === `/retake-sessions/${SESSION_ID}/students/${ENTRY_ID}/score-cap` && method === 'POST') {
+        capApplied = body.applied === true;
+        return json(route, 200, { ok: true, entryId: ENTRY_ID, scoreCapApplied: capApplied });
       }
       return json(route, 404, { ok: false, error: 'NOT_MOCKED', message: `${method} ${path}` });
     }, () => sessionStorage.setItem('izone_teacher_token', 'smoke-token'));
@@ -184,11 +196,11 @@ try {
     await waitFor(async () => (await page.locator('#retake-add-class option').count()) > 1, 'tải lớp');
     await page.selectOption('#retake-add-class', '101');
     await waitFor(async () => !(await page.locator('#retake-add-original').isDisabled()), 'tải bài gốc');
-    assert.equal(calls.find(c => c.path === '/retake-forms').search, '?courseCode=34', 'chỉ lấy đề thi lại cùng khối');
     await page.selectOption('#retake-add-original', ORIGINAL_ID);
     await waitFor(async () => !(await page.locator('#retake-add-student').isDisabled()), 'tải học viên bài gốc');
+    assert.equal(calls.find(c => c.path === '/retake-forms').search, `?courseCode=34&originalAssignmentId=${ORIGINAL_ID}`, 'lấy đề thi lại của đúng bài gốc');
+    await waitFor(async () => (await page.locator('#retake-add-form-version').inputValue()) === FORM_ID, 'một đề thi lại thì chọn sẵn');
     await page.selectOption('#retake-add-student', STUDENT_REF);
-    await page.selectOption('#retake-add-form-version', FORM_ID);
     await page.check('input[name="retake-type"][value="nang_diem"]');
     await page.click('#retake-add-form button[type="submit"]');
     await waitFor(async () => /Học Viên A/.test(await page.locator('#retake-student-rows').textContent()), 'học viên hiện trong buổi');
@@ -203,8 +215,103 @@ try {
     await page.click('[data-retake-tab="results"]');
     await waitFor(async () => /18\/25/.test(await page.locator('#retake-results-body').textContent()), 'điểm dạng đạt/tối đa');
     assert.equal(/%/.test(await page.locator('#retake-results-body').textContent()), false, 'không hiện phần trăm');
+    assert.match(await page.locator('#retake-results-body').textContent(), /Thi nâng điểm · Test 1/);
+    assert.match(await page.locator('[data-portal-suggest]').textContent(), /\(Thi lại\)/, 'nâng điểm ghi cột "(Thi lại)"');
+    await page.click('[data-score-cap]');
+    await waitFor(async () => /Đã chặn · trần 60/.test(await page.locator('#retake-results-body').textContent()), 'bật chặn điểm');
+    assert.deepEqual(calls.find(c => c.path.endsWith('/score-cap')).body, { applied: true });
+    await page.click('[data-score-cap][data-applied="true"]');
+    await waitFor(async () => /Chặn điểm \(trần 60\)/.test(await page.locator('#retake-results-body').textContent()), 'bỏ chặn điểm');
     const gradingHref = await page.locator('#retake-results-body a', { hasText: 'Chấm chi tiết' }).getAttribute('href');
     assert.match(gradingHref, new RegExp(`index\\.html\\?classId=101&assignmentId=${RETAKE_ID}&attemptId=att-9#grading$`));
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  }
+
+  // ---------- 4. Test Studio: khu Đề thi lại ----------
+  {
+    const NEW_FORM = 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3';
+    const item = (id, exerciseId, position) => ({
+      itemVersionId: id, exerciseId, position, prompt: `Prompt ${id}`, interactionType: 'single_choice',
+      pedagogicalTypeCode: 'multiple_choice', graderType: 'exact_option', maxScore: 1,
+      options: [{ id: 'A', label: 'A' }, { id: 'B', label: 'B' }]
+    });
+    const studioForm = {
+      id: NEW_FORM, formVersionId: NEW_FORM, title: 'Term test 1 – Thi lại', status: 'draft', version: 1, durationMinutes: 45,
+      blocks: [{ blockId: 'b1', title: 'Block one', checkpoint: 1, exercises: [{ exerciseId: 'ex1', exerciseNumber: 1, title: 'Exercise', itemIds: ['i1'] }], items: [item('i1', 'ex1', 1)] }],
+      gradingKey: { items: { i1: { graderType: 'exact_option', expectedOptionId: 'A' } }, groups: {} }
+    };
+    const calls = [];
+    let forms = [{ formVersionId: FORM_ID, title: 'Đề thi lại đang dùng', status: 'published', version: 1, usedInSession: true }];
+    const dialogs = [];
+    const page = await newPage(browser, (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname.replace(/^.*\/api\/teacher/, '');
+      let body = {};
+      try { body = route.request().postDataJSON() || {}; } catch { body = {}; }
+      calls.push({ method, path, body, search: url.search });
+      if (path === '/auth/me') return json(route, 200, { teacher: { name: 'QM', role: 'admin', courseCodes: [] } });
+      if (path === '/classes') return json(route, 200, { classes: [{ classId: '101', name: 'IC-1', courseCode: '34', status: 'on_going' }] });
+      if (path === '/course-test-catalog') return json(route, 200, { catalog: [{ testKey: 'k1', formVersionId: 'official-1', title: 'Đề lộ trình', status: 'published', sessionNumber: 1, phase: 'phase_1' }] });
+      if (path === '/retake-forms') return json(route, 200, { ok: true, forms });
+      if (path === '/forms/draft' && method === 'POST') {
+        forms = [...forms, { formVersionId: NEW_FORM, title: body.title, status: 'draft', version: 1, usedInSession: false }];
+        return json(route, 200, { ok: true, formVersionId: NEW_FORM, status: 'draft' });
+      }
+      if (path === `/forms/${NEW_FORM}`) return json(route, 200, { formVersion: studioForm });
+      if (path === '/forms/official-1') return json(route, 200, { formVersion: { ...studioForm, id: 'official-1', formVersionId: 'official-1', title: 'Đề lộ trình' } });
+      if (path === '/forms/publish' && method === 'POST') return json(route, 200, { ok: true, purpose: 'retake_only', formVersionId: NEW_FORM, courseCode: '34' });
+      if (method === 'PUT' && path.startsWith('/forms/draft/')) return json(route, 200, { version: 1, formVersionId: NEW_FORM });
+      if (path.endsWith('/assignments')) return json(route, 200, { assignments: [] });
+      return json(route, 200, {});
+    }, () => sessionStorage.setItem('izone_teacher_token', 'smoke-token'));
+    page.on('dialog', dialog => { dialogs.push(dialog.message()); dialog.accept(); });
+    await page.goto(`${origin}/term-tests/teacher-dashboard/index.html#exams`);
+    await page.locator('.retake-forms-section').waitFor({ state: 'visible' });
+    assert.ok(calls.some(c => c.path === '/retake-forms' && /^\?courseCode=(03|34|45)&scope=studio$/.test(c.search)), 'tải đề thi lại của khối kèm bản nháp');
+    assert.equal(await page.locator('[data-retake-form-delete]').count(), 0, 'đề đang dùng trong buổi không có nút Xóa');
+    assert.equal(await page.locator('#btn-add-test').isVisible(), true, 'lộ trình vẫn hiện');
+
+    await page.click('#btn-add-retake-form');
+    assert.deepEqual(await page.locator('#retake-form-test option').allTextContents(), ['— Chọn bài test trong lộ trình —', 'Đề lộ trình']);
+    await page.click('#retake-form-create button[type="submit"]');
+    assert.match(await page.locator('#retake-form-error').textContent(), /chọn bài test/, 'phải chọn bài test được thay thế');
+    await page.selectOption('#retake-form-test', 'k1');
+    assert.equal(await page.locator('#retake-form-title').inputValue(), 'Đề lộ trình – Đề thi lại', 'tên đề gợi ý theo bài test');
+    await page.fill('#retake-form-title', 'Term test 1 – Thi lại');
+    await page.fill('#retake-form-duration', '45');
+    await page.click('#retake-form-create button[type="submit"]');
+    await waitFor(() => calls.some(c => c.method === 'POST' && c.path === '/forms/draft'), 'tạo bản nháp');
+    const draftBody = calls.find(c => c.method === 'POST' && c.path === '/forms/draft').body;
+    assert.equal(draftBody.purpose, 'retake');
+    assert.equal(draftBody.retakeTestKey, 'k1');
+    assert.equal(draftBody.title, 'Term test 1 – Thi lại');
+    assert.equal(draftBody.durationMinutes, 45);
+    assert.equal('sessionNumber' in draftBody, false, 'không xin số buổi trong lộ trình');
+
+    await page.locator('#btn-publish-test').waitFor({ state: 'visible' });
+    await page.click('#btn-publish-test');
+    await page.locator('#smart-publishing-modal').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#radio-purpose-retake').isChecked(), true, 'mặc định phát hành làm đề thi lại');
+    assert.equal(await page.locator('#radio-purpose-replace').locator('xpath=ancestor::label').isHidden(), true, 'ẩn lựa chọn thay thế lộ trình');
+    assert.equal(await page.locator('#radio-purpose-add').locator('xpath=ancestor::label').isHidden(), true, 'ẩn lựa chọn bổ sung lộ trình');
+    assert.equal(await page.locator('#publish-scope-section').isHidden(), true, 'không chọn phạm vi lớp');
+    await page.click('#btn-step1-next');
+    await waitFor(() => calls.some(c => c.method === 'POST' && c.path === '/forms/publish'), 'phát hành');
+    const publishBody = calls.find(c => c.method === 'POST' && c.path === '/forms/publish').body;
+    assert.equal(publishBody.purpose, 'retake_only');
+    assert.equal(publishBody.formVersionId, NEW_FORM);
+    assert.ok(dialogs.some(d => /đề thi lại/.test(d)), 'hỏi xác nhận trước khi phát hành');
+    assert.equal(calls.some(c => c.path === '/forms/publish-preview'), false, 'không phân tích tác động lên lớp');
+
+    // Đề trong lộ trình: hộp công bố không có lựa chọn "Phát hành làm đề thi lại".
+    await page.goto(`${origin}/term-tests/teacher-dashboard/index.html?reload=1#exams`);
+    await page.locator('.btn-edit-test[data-form-version-id="official-1"]').click();
+    await page.locator('#btn-publish-test').waitFor({ state: 'visible' });
+    await page.click('#btn-publish-test');
+    await page.locator('#smart-publishing-modal').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#radio-purpose-retake').locator('xpath=ancestor::label').isHidden(), true, 'đề lộ trình không công bố thành đề thi lại');
+    assert.equal(await page.locator('#radio-purpose-replace').isChecked(), true);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   }

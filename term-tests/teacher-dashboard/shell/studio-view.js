@@ -4,6 +4,7 @@ import { courseTestCatalogPath, formDraftPath, formDetailPath, formPublishPath, 
 import { hasActiveUnsavedChanges, clearActiveUnsavedChanges, openUnsavedChangesModal } from '../navigation/unsaved-changes.js';
 import { openCreateTestModal, renderCourseTestCatalogView, filterClassesForCourse } from '../studio/catalog.js';
 import { openExamPreview } from './preview-link.js';
+import { mountRetakeFormsSection } from '../studio/retake-forms.js';
 export function createStudioView({ root, queryCoordinator, authState, scopeState, form, viewExams, disposeOwnedBuilder, renderOwnedBuilder, request }) {
     let currentStudioCourseId = 1;
     async function loadAndRenderTestStudio(targetCourseId = currentStudioCourseId) {
@@ -60,6 +61,97 @@ export function createStudioView({ root, queryCoordinator, authState, scopeState
                 catch (_) { }
             }
             const relevantClasses = filterClassesForCourse(scopeState.rawClassesList, currentStudioCourseId);
+            // Tuỳ chọn trình soạn đề dùng chung cho đề lộ trình và đề thi lại (`retakeForm`: hộp công bố chỉ còn "Phát hành làm đề thi lại").
+            function builderOptions(courseId, catalog, relevantClasses, { retakeForm = false } = {}) {
+                return {
+                    teacherRole,
+                    courseId,
+                    catalog,
+                    classes: relevantClasses,
+                    retakeForm,
+                    onBack: () => {
+                        if (hasActiveUnsavedChanges()) {
+                            openUnsavedChangesModal({
+                                onDiscard: () => {
+                                    clearActiveUnsavedChanges();
+                                    loadAndRenderTestStudio(courseId);
+                                }
+                            });
+                            return;
+                        }
+                        clearActiveUnsavedChanges();
+                        loadAndRenderTestStudio(courseId);
+                    },
+                    onDeleteDraft: handleDeleteDraft,
+                    onSaveDraft: async (updatedPayload) => request(formDraftPath(updatedPayload.formVersionId), {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updatedPayload)
+                    }),
+                    onRubricPresets: async () => request(rubricPresetsPath(), { errorMessage: 'Không tải được danh sách dạng câu hỏi.' }),
+                    onBuildRubric: async (rubricPayload) => request(rubricPresetsBuildPath(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(rubricPayload),
+                        errorMessage: 'Không dựng được cách chấm.'
+                    }),
+                    onPreviewSandbox: async (sandboxPayload) => request(previewSandboxPath(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(sandboxPayload),
+                        errorMessage: 'Chấm thử AI thất bại.'
+                    }),
+                    onPublishPreview: async (previewPayload) => request(formPublishPreviewPath(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(previewPayload)
+                    }),
+                    onPublish: async (publishPayload) => request(formPublishPath(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(publishPayload)
+                    })
+                };
+            }
+            // Mở trình soạn đề cho một phiên bản đề đã có (lộ trình hoặc đề thi lại).
+            async function openExistingForm(formVersionId, { testKey, retakeForm = false } = {}) {
+                const editQuery = queryCoordinator?.begin?.('testStudioBuilder');
+                if (queryCoordinator && !editQuery)
+                    return;
+                try {
+                    container.innerHTML = '<div class="panel showcase-placeholder"><p>Đang tải dữ liệu bài thi...</p></div>';
+                    const detailRes = await request(formDetailPath(formVersionId), { signal: editQuery?.signal });
+                    if (editQuery && (!editQuery.isCurrent() || queryCoordinator?.isCurrent?.('testStudio', query?.id) === false))
+                        return;
+                    const formObj = detailRes?.formVersion || detailRes?.form;
+                    if (!detailRes || !formObj) {
+                        throw new Error(detailRes?.message || 'Không tìm thấy dữ liệu bài thi');
+                    }
+                    renderOwnedBuilder(container, {
+                        ...formObj,
+                        id: formObj.id || formObj.formVersionId || formVersionId,
+                        formVersionId: formObj.formVersionId || formObj.id || formVersionId,
+                        gradingKey: detailRes?.gradingKey || formObj.gradingKey,
+                        testKey,
+                        submissionCount: detailRes?.submissionCount || 0
+                    }, builderOptions(currentStudioCourseId, catalog, relevantClasses, { retakeForm }));
+                }
+                catch (error) {
+                    const err = error;
+                    if (editQuery && (!editQuery.isCurrent() || queryCoordinator?.isCurrent?.('testStudio', query?.id) === false || err.name === 'AbortError'))
+                        return;
+                    alert('Lỗi tải bài thi: ' + (err.message || 'Lỗi kết nối'));
+                    loadAndRenderTestStudio(currentStudioCourseId);
+                }
+            }
+            const previewForm = (formVersionId) => openExamPreview({
+                formVersionId,
+                request: request,
+                win: window,
+                pageUrl: window.location.href,
+                apiBase: form?.elements?.apiBase?.value || '',
+                onError: message => alert(message)
+            });
             renderCourseTestCatalogView(container, catalog, {
                 teacherRole,
                 courseId: currentStudioCourseId,
@@ -98,64 +190,7 @@ export function createStudioView({ root, queryCoordinator, authState, scopeState
                                     sessionNumber,
                                     gradingKey: detailRes?.gradingKey || formObj.gradingKey,
                                     submissionCount: detailRes?.submissionCount || 0
-                                }, {
-                                    teacherRole,
-                                    courseId,
-                                    catalog,
-                                    classes: relevantClasses,
-                                    onBack: () => {
-                                        if (hasActiveUnsavedChanges()) {
-                                            openUnsavedChangesModal({
-                                                onDiscard: () => {
-                                                    clearActiveUnsavedChanges();
-                                                    loadAndRenderTestStudio(courseId);
-                                                }
-                                            });
-                                            return;
-                                        }
-                                        clearActiveUnsavedChanges();
-                                        loadAndRenderTestStudio(courseId);
-                                    },
-                                    onDeleteDraft: handleDeleteDraft,
-                                    onSaveDraft: async (updatedPayload) => {
-                                        const putRes = await request(formDraftPath(updatedPayload.formVersionId), {
-                                            method: 'PUT',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify(updatedPayload)
-                                        });
-                                        return putRes;
-                                    },
-                                    onRubricPresets: async () => request(rubricPresetsPath(), { errorMessage: 'Không tải được danh sách dạng câu hỏi.' }),
-                                    onBuildRubric: async (rubricPayload) => request(rubricPresetsBuildPath(), {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify(rubricPayload),
-                                        errorMessage: 'Không dựng được cách chấm.'
-                                    }),
-                                    onPreviewSandbox: async (sandboxPayload) => {
-                                        return await request(previewSandboxPath(), {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify(sandboxPayload),
-                                            errorMessage: 'Chấm thử AI thất bại.'
-                                        });
-                                    },
-                                    onPublishPreview: async (previewPayload) => {
-                                        return await request(formPublishPreviewPath(), {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify(previewPayload)
-                                        });
-                                    },
-                                    onPublish: async (publishPayload) => {
-                                        const pubRes = await request(formPublishPath(), {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify(publishPayload)
-                                        });
-                                        return pubRes;
-                                    }
-                                });
+                                }, builderOptions(courseId, catalog, relevantClasses));
                             }
                             catch (error) {
                                 const err = error;
@@ -165,106 +200,40 @@ export function createStudioView({ root, queryCoordinator, authState, scopeState
                         }
                     });
                 },
-                onPreviewTest: ({ formVersionId }) => openExamPreview({
-                    formVersionId: formVersionId || '',
-                    request: request,
-                    win: window,
-                    pageUrl: window.location.href,
-                    apiBase: form?.elements?.apiBase?.value || '',
-                    onError: message => alert(message)
-                }),
+                onPreviewTest: ({ formVersionId }) => previewForm(formVersionId || ''),
                 onEditTest: async ({ testKey, formVersionId }) => {
                     if (!formVersionId) {
                         alert('Bài thi này chưa liên kết với phiên bản form nào.');
                         return;
                     }
-                    const editQuery = queryCoordinator?.begin?.('testStudioBuilder');
-                    if (queryCoordinator && !editQuery)
-                        return;
-                    try {
-                        container.innerHTML = '<div class="panel showcase-placeholder"><p>Đang tải dữ liệu bài thi...</p></div>';
-                        const detailRes = await request(formDetailPath(formVersionId), { signal: editQuery?.signal });
-                        if (editQuery && (!editQuery.isCurrent() || queryCoordinator?.isCurrent?.('testStudio', query?.id) === false))
-                            return;
-                        const formObj = detailRes?.formVersion || detailRes?.form;
-                        if (!detailRes || !formObj) {
-                            throw new Error(detailRes?.message || 'Không tìm thấy dữ liệu bài thi');
-                        }
-                        renderOwnedBuilder(container, {
-                            ...formObj,
-                            id: formObj.id || formObj.formVersionId || formVersionId,
-                            formVersionId: formObj.formVersionId || formObj.id || formVersionId,
-                            gradingKey: detailRes?.gradingKey || formObj.gradingKey,
-                            testKey,
-                            submissionCount: detailRes?.submissionCount || 0
-                        }, {
-                            teacherRole,
-                            courseId: currentStudioCourseId,
-                            catalog,
-                            classes: relevantClasses,
-                            onBack: () => {
-                                if (hasActiveUnsavedChanges()) {
-                                    openUnsavedChangesModal({
-                                        onDiscard: () => {
-                                            clearActiveUnsavedChanges();
-                                            loadAndRenderTestStudio(currentStudioCourseId);
-                                        }
-                                    });
-                                    return;
-                                }
-                                clearActiveUnsavedChanges();
-                                loadAndRenderTestStudio(currentStudioCourseId);
-                            },
-                            onDeleteDraft: handleDeleteDraft,
-                            onSaveDraft: async (updatedPayload) => {
-                                const putRes = await request(formDraftPath(updatedPayload.formVersionId), {
-                                    method: 'PUT',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(updatedPayload)
-                                });
-                                return putRes;
-                            },
-                            onRubricPresets: async () => request(rubricPresetsPath(), { errorMessage: 'Không tải được danh sách dạng câu hỏi.' }),
-                            onBuildRubric: async (rubricPayload) => request(rubricPresetsBuildPath(), {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(rubricPayload),
-                                errorMessage: 'Không dựng được cách chấm.'
-                            }),
-                            onPreviewSandbox: async (sandboxPayload) => {
-                                return await request(previewSandboxPath(), {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(sandboxPayload),
-                                    errorMessage: 'Chấm thử AI thất bại.'
-                                });
-                            },
-                            onPublishPreview: async (previewPayload) => {
-                                return await request(formPublishPreviewPath(), {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(previewPayload)
-                                });
-                            },
-                            onPublish: async (publishPayload) => {
-                                const pubRes = await request(formPublishPath(), {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(publishPayload)
-                                });
-                                return pubRes;
-                            }
-                        });
-                    }
-                    catch (error) {
-                        const err = error;
-                        if (editQuery && (!editQuery.isCurrent() || queryCoordinator?.isCurrent?.('testStudio', query?.id) === false || err.name === 'AbortError'))
-                            return;
-                        alert('Lỗi tải bài thi: ' + (err.message || 'Lỗi kết nối'));
-                        loadAndRenderTestStudio(currentStudioCourseId);
-                    }
+                    await openExistingForm(formVersionId, { testKey });
                 }
             });
+            mountRetakeFormsSection(container, {
+                courseId: currentStudioCourseId,
+                catalog,
+                request: request,
+                onCreate: async (body) => {
+                    try {
+                        container.innerHTML = '<div class="panel showcase-placeholder"><p>Đang khởi tạo bản nháp đề thi lại...</p></div>';
+                        const postRes = await request(formDraftPath(), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(body)
+                        });
+                        if (!postRes?.formVersionId)
+                            throw new Error(postRes?.message || 'Không thể tạo bản nháp đề thi lại');
+                        await openExistingForm(postRes.formVersionId, { retakeForm: true });
+                    }
+                    catch (error) {
+                        alert('Lỗi khởi tạo đề thi lại: ' + (error.message || 'Lỗi kết nối'));
+                        loadAndRenderTestStudio(currentStudioCourseId);
+                    }
+                },
+                onEdit: (formVersionId) => openExistingForm(formVersionId, { retakeForm: true }),
+                onPreview: (formVersionId) => previewForm(formVersionId),
+                onDelete: handleDeleteDraft
+            }).catch(error => console.warn('Không dựng được khu Đề thi lại:', error));
         }
         catch (error) {
             const err = error;

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readRetakeToken, startAttemptBody } from '../term-tests/webtest-34-demo/content-preview.mjs';
+import { readRetakeToken, retakeEntryLabel, startAttemptBody } from '../term-tests/webtest-34-demo/content-preview.mjs';
+
+test('dòng chọn học viên thi lại: Tên - Lớp - Email', () => {
+  assert.equal(retakeEntryLabel({ name: 'Nguyễn An', className: 'IC2010', email: 'an@example.test' }), 'Nguyễn An - IC2010 - an@example.test');
+  assert.equal(retakeEntryLabel({ name: 'Bình', className: null, email: null }), 'Bình - — - Chưa có email');
+});
 
 const token = '12121212-1212-4212-8212-121212121212';
 

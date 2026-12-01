@@ -110,3 +110,12 @@ test('cảnh báo đổi thang và thông báo dừng do liên kết đổi', ()
   assert.match(portalSyncErrorView({ code: 'PORTAL_LINK_CHANGED' }).message, /thay đổi/);
   assert.match(syncResultView({ status: 'failed', errorCode: 'SYNC_INTERNAL_ERROR' }).errorText, /nội bộ/);
 });
+
+test('xem trước Portal ghi chú điểm đã chặn theo chuẩn đầu ra (thi nâng điểm)', () => {
+  const capped = previewRowView({ studentRef: 'a', status: 'ready', webtestEarned: 80, webtestMaximum: 100, convertedScore: 60, scoreCap: 60, uncappedScore: 80, portalScore: null });
+  assert.equal(capped.webtestText, '80/100 → 60 (chặn từ 80, trần 60)');
+  const under = previewRowView({ studentRef: 'b', status: 'ready', webtestEarned: 50, webtestMaximum: 100, convertedScore: 50, scoreCap: 60, uncappedScore: 50, portalScore: null });
+  assert.equal(under.webtestText, '50/100 → 50 (trần 60)');
+  const plain = previewRowView({ studentRef: 'c', status: 'ready', webtestEarned: 50, webtestMaximum: 100, convertedScore: 50, portalScore: null });
+  assert.equal(plain.webtestText, '50/100 → 50');
+});

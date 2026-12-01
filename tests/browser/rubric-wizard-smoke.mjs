@@ -87,6 +87,7 @@ try {
       else if (path.endsWith('/classes')) payload = { classes: [{ classId: '101', name: 'Synthetic class', courseCode: '34', status: 'on_going' }] };
       else if (path.endsWith('/assignments')) payload = { assignments: [] };
       else if (path.endsWith('/results')) payload = { assignment: {}, skills: [], students: [], pagination: { page: 1, totalPages: 1, totalItems: 0, pageSize: 25 } };
+      else if (path.endsWith('/retake-forms')) payload = { forms: [] };
       else if (path.endsWith('/course-test-catalog')) payload = { catalog: [{ testKey: 'form-a', formVersionId: 'form-a', title: 'Synthetic form-a', status: 'draft', sessionNumber: 1, phase: 1 }] };
       else if (path.endsWith('/rubric-presets/build')) { const body = request.postDataJSON(); builds.push(body); payload = fakeBuild(body); }
       else if (path.endsWith('/rubric-presets')) payload = catalog;

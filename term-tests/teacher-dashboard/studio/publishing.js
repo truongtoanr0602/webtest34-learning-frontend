@@ -14,7 +14,7 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
         }
         trackBuilderModal(modal, builderOwner);
         let currentStep = 1;
-        let purpose = 'replace_existing';
+        let purpose = options.retakeForm ? 'retake_only' : 'replace_existing';
         const catalog = Array.isArray(options.catalog) ? options.catalog : [];
         let targetTestKey = draftState.testKey || (catalog[0] ? catalog[0].testKey : '');
         const courseNames = { 1: '03', 2: '34', 3: '45' };
@@ -170,7 +170,7 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
                     </div>
                   </div>
 
-                  <label class="purpose-radio-card ${purpose === 'retake_only' ? 'is-selected' : ''}">
+                  <label class="purpose-radio-card ${purpose === 'retake_only' ? 'is-selected' : ''}"${options.retakeForm ? '' : ' hidden'}>
                     <input type="radio" class="sr-only-radio" name="publish_purpose" value="retake_only" ${purpose === 'retake_only' ? 'checked' : ''} id="radio-purpose-retake" />
                     <div class="tile-card-header">
                       <div class="tile-card-icon">${renderSvgIcon('lock', 'icon-tile')}</div>
@@ -270,6 +270,15 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
             });
             const radioRetake = modal.querySelector('#radio-purpose-retake');
             const scopeSection = modal.querySelector('#publish-scope-section');
+            // Đề tạo ở khu "Đề thi lại": không cho chọn thay thế/bổ sung lộ trình.
+            if (options.retakeForm) {
+                for (const radio of [radioReplace, radioAdd])
+                    radio?.closest('.purpose-radio-card')?.setAttribute('hidden', '');
+                if (replaceSubfields)
+                    replaceSubfields.hidden = true;
+                if (addSubfields)
+                    addSubfields.hidden = true;
+            }
             radioRetake?.addEventListener('change', () => {
                 purpose = 'retake_only';
                 if (replaceSubfields)

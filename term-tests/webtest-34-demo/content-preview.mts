@@ -21,7 +21,7 @@ import { createDraftSync } from './candidate/draft-sync.js';
 import { createSubmitFlow } from './candidate/submit-flow.js';
 import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js';
 export { formatCandidateOptionLabel } from './candidate/text-utils.js';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, startAttemptBody } from './candidate/learning-api.js';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js';
 export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js';
 export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js';
 

@@ -50,6 +50,17 @@ export interface PreviewRow {
   webtestMaximum?: number | null;
   convertedScore?: number | null;
   portalScore?: number | null;
+  // Thi nâng điểm đã bật "Chặn điểm": mức trần và điểm quy đổi trước khi chặn.
+  scoreCap?: number | null;
+  uncappedScore?: number | null;
+}
+
+// Ghi chú khi điểm Portal đã bị chặn theo chuẩn đầu ra (thi nâng điểm).
+function capNote(row: PreviewRow, converted: number | null): string {
+  const cap = num(row.scoreCap);
+  const uncapped = num(row.uncappedScore);
+  if (cap === null || converted === null) return '';
+  return uncapped !== null && uncapped > converted ? ` (chặn từ ${uncapped}, trần ${cap})` : ` (trần ${cap})`;
 }
 
 export function previewRowView(row: PreviewRow) {
@@ -63,7 +74,7 @@ export function previewRowView(row: PreviewRow) {
     statusLabel, tone,
     selectable: row.status === 'ready',
     reasonText: row.reason ? (BLOCK_REASON[row.reason] || row.reason) : '',
-    webtestText: hasScore ? `${earned}/${num(row.webtestMaximum)}${converted === null ? '' : ` → ${converted}`}` : '—',
+    webtestText: hasScore ? `${earned}/${num(row.webtestMaximum)}${converted === null ? '' : ` → ${converted}`}${capNote(row, converted)}` : '—',
     portalText: (row.status === 'blocked' && !hasScore) || NO_PORTAL_CELL.has(row.reason ?? '') ? '—' : (num(row.portalScore) === null ? 'Trống' : String(num(row.portalScore)))
   };
 }

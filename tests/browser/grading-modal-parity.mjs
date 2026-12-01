@@ -97,6 +97,7 @@ try {
         else if (path.includes('/attempts/att-1')) payload = attempt;
         else if (path.endsWith('/exam/room')) payload = { room: { status: 'idle', students: [] } };
         else if (path.endsWith('/portal-tests')) payload = { tests: [] };
+        else if (path.endsWith('/retake-forms')) payload = { forms: [] };
         else if (path.endsWith('/course-test-catalog')) payload = { catalog: [] };
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
       }
