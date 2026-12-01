@@ -10,6 +10,9 @@ import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } 
 import {
   RETAKE_SLOT_PRESETS,
   buildCreateSessionBody,
+  missingPortalColumnText,
+  portalColumnLabel,
+  scoreCapControlHtml,
   gradingUrl,
   groupByClass,
   resolveApiBase,
@@ -166,7 +169,7 @@ export function mountRetakePage(root: Document) {
     $('#retake-student-count').textContent = `${students.length} học viên`;
     $('#retake-student-rows').innerHTML = students.length ? students.map(s => `
       <tr>
-        <td>${escapeHtml(s.name)}${s.hasRealEmail ? '' : `<div class="retake-error retake-note">${ICONS.alert} Chưa có email học viên trên hệ thống: học viên không tự xác minh được.</div>`}</td>
+        <td>${escapeHtml(s.name)}</td>
         <td>${escapeHtml(s.className || '')}</td>
         <td>${escapeHtml(s.originalTitle || '')}</td>
         <td>${escapeHtml(s.formTitle || '')}</td>
@@ -328,9 +331,9 @@ export function mountRetakePage(root: Document) {
       const { assignments } = await request(retakePaths.results(current.sessionId));
       box.innerHTML = assignments.length ? assignments.map((a: Any) => {
         const header = `<div class="retake-result-head">
-            <div><strong>Lớp ${escapeHtml(a.className)}</strong> · ${escapeHtml(a.originalTitle)} → ${escapeHtml(a.formTitle)}</div>
+            <div><strong>Lớp ${escapeHtml(a.className)}</strong> · ${escapeHtml(retakeTypeLabel(a.retakeType))} · ${escapeHtml(a.originalTitle)} → ${escapeHtml(a.formTitle)}</div>
             <div class="retake-actions">
-              <button type="button" class="btn-secondary btn-sm" data-portal-suggest data-class="${escapeHtml(a.classId)}" data-assignment="${escapeHtml(a.assignmentId)}">${ICONS.link} Cột Portal "(Thi lại)"</button>
+              <button type="button" class="btn-secondary btn-sm" data-portal-suggest data-class="${escapeHtml(a.classId)}" data-assignment="${escapeHtml(a.assignmentId)}">${ICONS.link} ${escapeHtml(portalColumnLabel(a.retakeType))}</button>
               <a class="btn-secondary btn-sm" href="${escapeHtml(gradingUrl(a.classId, a.assignmentId, null, location))}">${ICONS.externalLink} Chấm &amp; đẩy điểm</a>
             </div>
           </div>
@@ -340,7 +343,7 @@ export function mountRetakePage(root: Document) {
             <td>${escapeHtml(s.name)}</td>
             <td>${escapeHtml(retakeTypeLabel(s.retakeType))}</td>
             <td>${escapeHtml(resultStatusLabel(s.status))}</td>
-            <td><strong>${escapeHtml(formatDashboardScore(s.total))}</strong></td>
+            <td><strong>${escapeHtml(formatDashboardScore(s.total))}</strong>${scoreCapControlHtml(s)}</td>
             <td>${s.attemptId ? `<a class="retake-link" href="${escapeHtml(gradingUrl(a.classId, a.assignmentId, s.attemptId, location))}">Chấm chi tiết</a>` : '—'}</td>
           </tr>`).join('');
         return `<section class="retake-card">${header}
@@ -356,6 +359,17 @@ export function mountRetakePage(root: Document) {
     const target = event.target as HTMLElement;
     const suggestBtn = target.closest<HTMLButtonElement>('[data-portal-suggest]');
     const linkBtn = target.closest<HTMLButtonElement>('[data-portal-link]');
+    const capBtn = target.closest<HTMLButtonElement>('[data-score-cap]');
+    if (capBtn && current) {
+      const applied = capBtn.dataset.applied !== 'true';
+      capBtn.disabled = true;
+      try {
+        await request(retakePaths.scoreCap(current.sessionId, capBtn.dataset.scoreCap!), json('POST', { applied }));
+        notify(applied ? 'Đã chặn điểm: điểm Portal lấy mức thấp hơn giữa điểm thi lại và mức trần.' : 'Đã bỏ chặn điểm.');
+        await loadResults();
+      } catch (error) { capBtn.disabled = false; notify(errorText(error), 'error'); }
+      return;
+    }
     if (suggestBtn) {
       const { class: classId, assignment } = suggestBtn.dataset as { class: string, assignment: string };
       const slot = root.querySelector<HTMLElement>(`[data-portal-slot="${CSS.escape(assignment)}"]`)!;
@@ -369,7 +383,7 @@ export function mountRetakePage(root: Document) {
             <button type="button" class="btn-primary btn-sm" data-portal-link data-class="${escapeHtml(classId)}" data-assignment="${escapeHtml(assignment)}">${ICONS.check} Xác nhận gắn cột</button>
             ${s.linkedPortalClassTestId ? '<span class="retake-muted">Đã gắn trước đó.</span>' : ''}
           </div>`
-          : '<p class="retake-error">Lớp gốc chưa có cột "(Thi lại)" trên Portal. Hãy nhờ IT tạo cột trước khi đẩy điểm.</p>';
+          : `<p class="retake-error">${escapeHtml(missingPortalColumnText(s.retakeType))}</p>`;
       } catch (error) { slot.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`; }
     }
     if (linkBtn) {

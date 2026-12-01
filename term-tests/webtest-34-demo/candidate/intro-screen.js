@@ -3,7 +3,7 @@
 // không có `?rev=`, bước build tự thêm rev dùng chung của shell học viên.
 import { getTotalItemCount, ICONS } from '../dynamic-exam-renderer.mjs?rev=20261201-retake';
 import { escape, formatCandidateOptionLabel } from './text-utils.js?rev=20261201-retake';
-import { examPhase, resetLocalAttemptState, startAttemptBody } from './learning-api.js?rev=20261201-retake';
+import { examPhase, resetLocalAttemptState, retakeEntryLabel, startAttemptBody } from './learning-api.js?rev=20261201-retake';
 export function createIntroScreen({ config, testToken, retakeToken = '', paramClassCode, state, learningState, apiRequest, createUuid, requestFullscreen, connectExamEvents, renderExamWaitingRoom, mountExamGuard, applyServerDraft, renderExamInterface, classInput, loadBtn, classStatus, studentSelect, studentStatus, startBtn, preview = false }) {
     // Thiết bị cảm ứng; iPad đời mới tự nhận là Macintosh nên nhận qua số điểm chạm.
     const isTouchDevice = matchMedia('(pointer: coarse)').matches || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -79,18 +79,16 @@ export function createIntroScreen({ config, testToken, retakeToken = '', paramCl
             studentSelect.innerHTML = '<option value="">— Vui lòng tải lại —</option>';
         }
     }
-    // ---- Buổi thi lại: chọn tên trong buổi + email đã đăng ký; xác minh xong mới có publicToken của bài thi lại ----
+    let retakeEntries = [];
     function setRetakeStatus(el, text, tone) {
         el.textContent = text;
         el.style.color = tone === 'ok' ? '#16a34a' : (tone === 'error' ? '#db0829' : '#64748b');
     }
-    function resetRetakeVerification() {
+    function resetRetakeSelection() {
         learningState.publicToken = '';
         learningState.studentRef = '';
         learningState.assignment = undefined;
         startBtn.disabled = true;
-        loadBtn.textContent = 'Xác minh';
-        loadBtn.disabled = !(studentSelect.value && classInput.value.trim());
     }
     async function loadRetakeSession() {
         try {
@@ -101,79 +99,99 @@ export function createIntroScreen({ config, testToken, retakeToken = '', paramCl
                     h1.textContent = session.title;
                 document.title = session.title;
             }
-            const students = session.students || [];
-            if (!students.length)
+            retakeEntries = session.students || [];
+            if (!retakeEntries.length)
                 throw new Error('Buổi thi lại chưa có học viên nào.');
-            studentSelect.innerHTML = '<option value="">— Chọn tên của bạn —</option>' + students.map(s => `<option value="${escape(s.entryId)}">${escape(s.name)}</option>`).join('');
+            studentSelect.innerHTML = '<option value="">— Chọn tên của bạn —</option>'
+                + retakeEntries.map(s => `<option value="${escape(s.entryId)}">${escape(retakeEntryLabel(s))}</option>`).join('');
             studentSelect.disabled = false;
             studentSelect.style.background = 'white';
             const closed = session.status === 'closed';
             setRetakeStatus(studentStatus, closed
                 ? 'Buổi thi lại đã đóng. Chỉ học viên được cấp quyền làm lại còn hạn mới vào được.'
-                : 'Chọn đúng tên của bạn trong danh sách buổi thi lại.', closed ? 'error' : 'muted');
+                : 'Chọn đúng dòng Tên - Lớp - Email của bạn.', closed ? 'error' : 'muted');
         }
         catch (err) {
             studentSelect.innerHTML = '<option value="">— Không tải được danh sách —</option>';
             setRetakeStatus(studentStatus, `Không tải được buổi thi lại: ${err.message}`, 'error');
         }
     }
-    async function verifyRetakeStudent() {
-        const entryId = studentSelect.value;
-        const email = classInput.value.trim();
-        if (!entryId || !email)
+    // Pop-up xác nhận lại Tên - Lớp - Email để học viên kiểm tra lần nữa trước khi vào bài.
+    function confirmRetakeEntry(entry) {
+        let dialog = document.querySelector('#retakeConfirmDialog');
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.id = 'retakeConfirmDialog';
+            dialog.className = 'retake-confirm-dialog';
+            document.body.appendChild(dialog);
+        }
+        dialog.innerHTML = `
+        <h2>Xác nhận thông tin của bạn</h2>
+        <p>Hãy kiểm tra lại. Nếu không đúng, bấm "Chọn lại" và báo người coi thi.</p>
+        <dl class="retake-confirm-info">
+          <dt>Họ và tên</dt><dd id="retakeConfirmName">${escape(entry.name)}</dd>
+          <dt>Lớp</dt><dd id="retakeConfirmClass">${escape(entry.className || '—')}</dd>
+          <dt>Email</dt><dd id="retakeConfirmEmail">${escape(entry.email || 'Chưa có email')}</dd>
+        </dl>
+        <div class="retake-confirm-actions">
+          <button type="button" class="btn btn-secondary" id="retakeConfirmCancel">Chọn lại</button>
+          <button type="button" class="btn btn-primary" id="retakeConfirmOk">Đúng, đây là tôi</button>
+        </div>`;
+        const box = dialog;
+        return new Promise(resolve => {
+            const finish = (value) => { if (box.open)
+                box.close(); resolve(value); };
+            box.querySelector('#retakeConfirmCancel').addEventListener('click', () => finish(false), { once: true });
+            box.querySelector('#retakeConfirmOk').addEventListener('click', () => finish(true), { once: true });
+            box.addEventListener('cancel', event => { event.preventDefault(); finish(false); }, { once: true });
+            box.showModal();
+        });
+    }
+    async function chooseRetakeEntry() {
+        resetRetakeSelection();
+        const entry = retakeEntries.find(s => s.entryId === studentSelect.value);
+        if (!entry) {
+            setRetakeStatus(studentStatus, 'Chọn đúng dòng Tên - Lớp - Email của bạn.', 'muted');
             return;
-        loadBtn.disabled = true;
-        loadBtn.textContent = 'Đang xác minh…';
-        setRetakeStatus(classStatus, 'Đang xác minh…', 'muted');
+        }
+        if (!(await confirmRetakeEntry(entry))) {
+            studentSelect.value = '';
+            setRetakeStatus(studentStatus, 'Hãy chọn lại đúng dòng của bạn.', 'muted');
+            return;
+        }
+        studentSelect.disabled = true;
+        setRetakeStatus(studentStatus, 'Đang mở bài thi lại của bạn…', 'muted');
         try {
-            const { entry } = await apiRequest('/retake-sessions/resolve', { sessionToken: retakeToken, entryId, email });
-            const { assignment } = await apiRequest('/assignments/open', { publicToken: entry.publicToken });
-            learningState.publicToken = entry.publicToken;
-            learningState.studentRef = entry.studentRef;
+            const { entry: resolved } = await apiRequest('/retake-sessions/resolve', { sessionToken: retakeToken, entryId: entry.entryId });
+            const { assignment } = await apiRequest('/assignments/open', { publicToken: resolved.publicToken });
+            learningState.publicToken = resolved.publicToken;
+            learningState.studentRef = resolved.studentRef;
             learningState.assignment = assignment;
             learningState.definition = assignment.definition;
-            learningState.className = assignment.class?.name || '';
-            const student = assignment.roster?.find((s) => s.studentRef === entry.studentRef);
-            learningState.studentName = student?.name || studentSelect.selectedOptions[0]?.textContent || '';
+            learningState.className = assignment.class?.name || entry.className || '';
+            learningState.studentName = entry.name;
             applyAssignmentHeader(assignment);
-            loadBtn.textContent = 'Đã xác minh';
-            setRetakeStatus(classStatus, `Đã xác minh: ${learningState.studentName}${learningState.className ? ` · Lớp ${learningState.className}` : ''}.`, 'ok');
+            setRetakeStatus(studentStatus, `Đã xác nhận: ${entry.name}${learningState.className ? ` · Lớp ${learningState.className}` : ''}.`, 'ok');
             startBtn.disabled = false;
         }
         catch (err) {
-            loadBtn.disabled = false;
-            loadBtn.textContent = 'Xác minh lại';
-            setRetakeStatus(classStatus, err.message || 'Không xác minh được, hãy thử lại.', 'error');
+            setRetakeStatus(studentStatus, err.message || 'Không mở được bài thi lại, hãy thử lại.', 'error');
+        }
+        finally {
+            studentSelect.disabled = false;
         }
     }
     function setupRetakeEntry() {
-        // Đưa ô email xuống dưới ô chọn tên và đổi nhãn; giữ nguyên phần tử để phần còn lại của màn đầu không đổi.
-        const emailField = classInput.closest('.cbt-intro-field');
-        const nameField = studentSelect.closest('.cbt-intro-field');
-        if (emailField && nameField)
-            nameField.after(emailField);
-        const emailLabel = emailField?.querySelector('label');
-        if (emailLabel)
-            emailLabel.textContent = 'Email đăng ký học tại IZONE';
-        classInput.value = '';
-        classInput.type = 'email';
-        classInput.placeholder = 'Ví dụ: ten.hocvien@gmail.com';
-        classInput.autocomplete = 'email';
-        loadBtn.textContent = 'Xác minh';
-        loadBtn.disabled = true;
-        setRetakeStatus(classStatus, 'Nhập email bạn dùng khi đăng ký học tại IZONE, rồi bấm "Xác minh". Không nhớ email thì báo người coi thi.', 'muted');
+        // Không cần mã lớp hay email: ẩn ô nhập, học viên chỉ chọn dòng của mình và xác nhận.
+        classInput.closest('.cbt-intro-field')?.setAttribute('hidden', '');
+        const nameLabel = studentSelect.closest('.cbt-intro-field')?.querySelector('label');
+        if (nameLabel)
+            nameLabel.textContent = 'Tên - Lớp - Email';
         setRetakeStatus(studentStatus, 'Đang tải danh sách buổi thi lại…', 'muted');
         const introP = document.querySelector('.cbt-intro-sub');
         if (introP)
-            introP.innerHTML = 'Chọn <strong>Họ tên</strong> và nhập <strong>Email đăng ký học tại IZONE</strong> để vào đúng bài thi lại của bạn.';
-        studentSelect.addEventListener('change', resetRetakeVerification);
-        classInput.addEventListener('input', resetRetakeVerification);
-        classInput.addEventListener('keydown', e => { if (e.key === 'Enter') {
-            e.preventDefault();
-            if (!loadBtn.disabled)
-                void verifyRetakeStudent();
-        } });
-        loadBtn.addEventListener('click', () => void verifyRetakeStudent());
+            introP.innerHTML = 'Chọn đúng dòng <strong>Tên - Lớp - Email</strong> của bạn, kiểm tra lại thông tin rồi bấm <strong>Bắt đầu làm bài</strong>.';
+        studentSelect.addEventListener('change', () => void chooseRetakeEntry());
         void loadRetakeSession();
     }
     if (retakeToken) {

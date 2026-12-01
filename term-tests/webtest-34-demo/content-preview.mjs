@@ -12,7 +12,7 @@ import { createDraftSync } from './candidate/draft-sync.js?rev=20261201-retake';
 import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261201-retake';
 import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261201-retake';
 export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261201-retake';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, startAttemptBody } from './candidate/learning-api.js?rev=20261201-retake';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261201-retake';
 export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261201-retake';
 export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261201-retake';
 export async function mount(course) {
