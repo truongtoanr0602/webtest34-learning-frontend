@@ -29,7 +29,7 @@ function openPublishingModal() {
       trackBuilderModal(modal, builderOwner);
 
       let currentStep = 1;
-      let purpose = 'replace_existing';
+      let purpose = options.retakeForm ? 'retake_only' : 'replace_existing';
       const catalog = Array.isArray(options.catalog) ? options.catalog : [];
       let targetTestKey = draftState.testKey || (catalog[0] ? catalog[0].testKey : '');
 
@@ -294,6 +294,12 @@ function openPublishingModal() {
 
         const radioRetake = modal.querySelector<HTMLElement>('#radio-purpose-retake');
         const scopeSection = modal.querySelector<HTMLElement>('#publish-scope-section');
+        // Đề tạo ở khu "Đề thi lại": không cho chọn thay thế/bổ sung lộ trình.
+        if (options.retakeForm) {
+          for (const radio of [radioReplace, radioAdd]) radio?.closest<HTMLElement>('.purpose-radio-card')?.setAttribute('hidden', '');
+          if (replaceSubfields) replaceSubfields.hidden = true;
+          if (addSubfields) addSubfields.hidden = true;
+        }
         radioRetake?.addEventListener('change', () => {
           purpose = 'retake_only';
           if (replaceSubfields) replaceSubfields.hidden = true;

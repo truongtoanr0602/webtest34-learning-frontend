@@ -98,6 +98,7 @@
     "term-tests/teacher-dashboard/studio/draft-inputs.ts",
     "term-tests/teacher-dashboard/studio/question-renderer.ts",
     "term-tests/teacher-dashboard/studio/simulation.ts",
+    "term-tests/teacher-dashboard/studio/retake-forms.ts",
     "term-tests/teacher-dashboard/studio/publishing.ts",
     "term-tests/teacher-dashboard/studio/builder.ts",
     "term-tests/teacher-dashboard/studio/rich-editor.ts",
