@@ -19,6 +19,7 @@
 .retake-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .retake-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; color: var(--izone-text-muted); padding: 8px; border-bottom: 1px solid var(--izone-border); }
 .retake-table td { padding: 8px; border-bottom: 1px solid var(--izone-slate-100); vertical-align: middle; }
+.retake-note { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-top: 2px; }
 .retake-muted { color: var(--izone-text-muted); font-weight: 400; }
 .retake-error { color: var(--izone-primary); }
 .retake-ok { color: var(--izone-context-action); font-weight: 600; }

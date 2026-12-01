@@ -166,7 +166,7 @@ export function mountRetakePage(root: Document) {
     $('#retake-student-count').textContent = `${students.length} học viên`;
     $('#retake-student-rows').innerHTML = students.length ? students.map(s => `
       <tr>
-        <td>${escapeHtml(s.name)}</td>
+        <td>${escapeHtml(s.name)}${s.hasRealEmail ? '' : `<div class="retake-error retake-note">${ICONS.alert} Chưa có email học viên trên hệ thống: học viên không tự xác minh được.</div>`}</td>
         <td>${escapeHtml(s.className || '')}</td>
         <td>${escapeHtml(s.originalTitle || '')}</td>
         <td>${escapeHtml(s.formTitle || '')}</td>

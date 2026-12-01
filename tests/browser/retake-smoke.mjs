@@ -101,7 +101,7 @@ try {
       const fields = [...document.querySelectorAll('.cbt-intro-field')];
       return fields.map(f => f.querySelector('label')?.textContent?.trim());
     });
-    assert.deepEqual(order.slice(0, 2), ['Họ và tên học viên', 'Email đã đăng ký thi lại']);
+    assert.deepEqual(order.slice(0, 2), ['Họ và tên học viên', 'Email đăng ký học tại IZONE']);
     assert.equal(await page.locator('#startExamBtn').isDisabled(), true);
 
     await page.selectOption('#studentSelectInput', ENTRY_ID);
@@ -153,7 +153,7 @@ try {
       if (path === '/retake-forms') return json(route, 200, { ok: true, forms: [{ formVersionId: FORM_ID, title: 'Test 1 – Đề thi lại', courseCode: '34', version: 1 }] });
       if (path === `/classes/101/assignments/${ORIGINAL_ID}/results`) return json(route, 200, { ok: true, students: [{ studentRef: STUDENT_REF, name: 'Học Viên A', status: 'not_started' }] });
       if (path === `/retake-sessions/${SESSION_ID}/students` && method === 'POST') {
-        students = [{ entryId: ENTRY_ID, studentRef: STUDENT_REF, name: 'Học Viên A', retakeType: body.retakeType, classId: '101', className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại', hasAttempt: false }];
+        students = [{ entryId: ENTRY_ID, studentRef: STUDENT_REF, name: 'Học Viên A', retakeType: body.retakeType, classId: '101', className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại', hasAttempt: false, hasRealEmail: true }];
         return json(route, 201, { ok: true, student: { entryId: ENTRY_ID, retakeAssignmentId: RETAKE_ID } });
       }
       if (path === `/retake-sessions/${SESSION_ID}/exam/room`) {
