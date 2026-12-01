@@ -3,7 +3,7 @@
 // không có `?rev=`, bước build tự thêm rev dùng chung của shell học viên.
 import { getTotalItemCount, ICONS } from '../dynamic-exam-renderer.mjs';
 import { escape, formatCandidateOptionLabel } from './text-utils.js';
-import { examPhase, resetLocalAttemptState } from './learning-api.js';
+import { examPhase, resetLocalAttemptState, startAttemptBody } from './learning-api.js';
 import type { ExamModeLearningState } from './exam-mode.js';
 
 export interface RosterStudent {
@@ -35,6 +35,8 @@ export interface IntroLearningState extends ExamModeLearningState {
   courseCode?: string;
   className?: string;
   studentRef?: string;
+  // Bài thi lại: publicToken của Bài được giao thi lại, nhận sau khi xác minh email.
+  publicToken?: string;
   studentName: string;
   definitionHash?: string;
   draftRevision?: number;
@@ -43,6 +45,8 @@ export interface IntroLearningState extends ExamModeLearningState {
 export interface IntroScreenParams {
   config: { AUDIO?: { soundcheck?: { remote?: string } } };
   testToken: string;
+  // Link chung của Buổi thi lại (`#retake=`); có giá trị thì màn đầu chọn tên + xác minh email thay cho mã lớp.
+  retakeToken?: string;
   paramClassCode: string | null | undefined;
   state: { answers: Record<string, unknown>, submittedAt: number | null };
   learningState: IntroLearningState;
@@ -64,10 +68,35 @@ export interface IntroScreenParams {
   startBtn: HTMLButtonElement;
 }
 
-export function createIntroScreen({ config, testToken, paramClassCode, state, learningState, apiRequest, createUuid, requestFullscreen, connectExamEvents, renderExamWaitingRoom, mountExamGuard, applyServerDraft, renderExamInterface, classInput, loadBtn, classStatus, studentSelect, studentStatus, startBtn, preview = false }: IntroScreenParams) {
+export function createIntroScreen({ config, testToken, retakeToken = '', paramClassCode, state, learningState, apiRequest, createUuid, requestFullscreen, connectExamEvents, renderExamWaitingRoom, mountExamGuard, applyServerDraft, renderExamInterface, classInput, loadBtn, classStatus, studentSelect, studentStatus, startBtn, preview = false }: IntroScreenParams) {
     // Thiết bị cảm ứng; iPad đời mới tự nhận là Macintosh nên nhận qua số điểm chạm.
     const isTouchDevice = matchMedia('(pointer: coarse)').matches || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     document.querySelector<HTMLElement>('#mobileExamNotice')!.hidden = !isTouchDevice;
+
+    // Tiêu đề, số câu, thời lượng trên màn đầu theo bài được giao vừa tải.
+    function applyAssignmentHeader(assignment: IntroAssignment) {
+      document.querySelector<HTMLElement>('#longWritingHint')!.hidden = !assignment.definition?.blocks?.some((block: NonNullable<IntroDefinition['blocks']>[number]) => block.items?.some(item => item.interactionType === 'long_text'));
+      if (assignment.title) {
+        const h1 = document.querySelector('h1');
+        if (h1) h1.textContent = assignment.title;
+        const brandSub = document.querySelector('.brand-sub');
+        if (brandSub) brandSub.textContent = assignment.title;
+        document.title = assignment.title;
+      }
+
+      if (assignment.definition?.blocks?.length) {
+        const dynTotal = getTotalItemCount(assignment.definition);
+        const dynMinutes = Number(assignment.definition.timing?.totalMinutes || assignment.definition.durationMinutes) || 120;
+        const introP = document.querySelector('.cbt-intro-sub') || document.querySelector('main.demo-width p') || document.querySelector('main p');
+        if (introP) {
+          introP.innerHTML = `Thời gian làm bài: <strong>${dynMinutes} phút</strong> · Tổng số câu hỏi: <strong>${dynTotal} câu</strong>.<br>${retakeToken ? 'Đã xác minh, bấm <strong>Bắt đầu làm bài</strong> khi sẵn sàng.' : 'Vui lòng nhập <strong>Mã lớp</strong> và chọn <strong>Họ tên của bạn</strong> để bắt đầu làm bài.'}`;
+        }
+        const timerSpan = document.querySelector('.top-actions .timer');
+        if (timerSpan) {
+          timerSpan.textContent = `${dynMinutes}:00`;
+        }
+      }
+    }
 
     async function handleLoadRoster() {
       const code = classInput.value.trim().toUpperCase();
@@ -95,7 +124,6 @@ export function createIntroScreen({ config, testToken, paramClassCode, state, le
         learningState.assignment = assignment;
         learningState.definition = assignment.definition;
         learningState.courseCode = code;
-        document.querySelector<HTMLElement>('#longWritingHint')!.hidden = !assignment.definition?.blocks?.some((block: NonNullable<IntroDefinition['blocks']>[number]) => block.items?.some(item => item.interactionType === 'long_text'));
         learningState.className = assignment.class?.name || code;
 
         studentSelect.innerHTML = '<option value="">— Chọn tên của bạn —</option>' + assignment.roster.map((s: RosterStudent) => {
@@ -108,26 +136,7 @@ export function createIntroScreen({ config, testToken, paramClassCode, state, le
         classStatus.textContent = `Lớp ${escape(learningState.className)} · ${assignment.roster.length} học viên.`;
         classStatus.style.color = '#16a34a';
         studentStatus.textContent = 'Hãy chọn tên của bạn trong danh sách trên.';
-        if (assignment.title) {
-          const h1 = document.querySelector('h1');
-          if (h1) h1.textContent = assignment.title;
-          const brandSub = document.querySelector('.brand-sub');
-          if (brandSub) brandSub.textContent = assignment.title;
-          document.title = assignment.title;
-        }
-
-        if (assignment.definition?.blocks?.length) {
-          const dynTotal = getTotalItemCount(assignment.definition);
-          const dynMinutes = Number(assignment.definition.timing?.totalMinutes || assignment.definition.durationMinutes) || 120;
-          const introP = document.querySelector('.cbt-intro-sub') || document.querySelector('main.demo-width p') || document.querySelector('main p');
-          if (introP) {
-            introP.innerHTML = `Thời gian làm bài: <strong>${dynMinutes} phút</strong> · Tổng số câu hỏi: <strong>${dynTotal} câu</strong>.<br>Vui lòng nhập <strong>Mã lớp</strong> và chọn <strong>Họ tên của bạn</strong> để bắt đầu làm bài.`;
-          }
-          const timerSpan = document.querySelector('.top-actions .timer');
-          if (timerSpan) {
-            timerSpan.textContent = `${dynMinutes}:00`;
-          }
-        }
+        applyAssignmentHeader(assignment);
       } catch (err) {
         loadBtn.disabled = false;
         loadBtn.textContent = 'Thử lại';
@@ -137,17 +146,111 @@ export function createIntroScreen({ config, testToken, paramClassCode, state, le
       }
     }
 
-    loadBtn.addEventListener('click', handleLoadRoster);
-    classInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLoadRoster(); } });
+    // ---- Buổi thi lại: chọn tên trong buổi + email đã đăng ký; xác minh xong mới có publicToken của bài thi lại ----
+    function setRetakeStatus(el: HTMLElement, text: string, tone: 'muted' | 'ok' | 'error') {
+      el.textContent = text;
+      el.style.color = tone === 'ok' ? '#16a34a' : (tone === 'error' ? '#db0829' : '#64748b');
+    }
 
-    if (paramClassCode) {
-      void handleLoadRoster();
-    } else if (!isTouchDevice) {
-      // Link không kèm mã lớp (thi lại, thi tập trung): học viên tự gõ mã lớp, đặt con trỏ vào ô nhập (không bật bàn phím trên điện thoại).
-      classInput.focus();
+    function resetRetakeVerification() {
+      learningState.publicToken = '';
+      learningState.studentRef = '';
+      learningState.assignment = undefined;
+      startBtn.disabled = true;
+      loadBtn.textContent = 'Xác minh';
+      loadBtn.disabled = !(studentSelect.value && classInput.value.trim());
+    }
+
+    async function loadRetakeSession() {
+      try {
+        const { session } = await apiRequest('/retake-sessions/open', { sessionToken: retakeToken });
+        if (session.title) {
+          const h1 = document.querySelector('h1');
+          if (h1) h1.textContent = session.title;
+          document.title = session.title;
+        }
+        const students: { entryId: string, name: string }[] = session.students || [];
+        if (!students.length) throw new Error('Buổi thi lại chưa có học viên nào.');
+        studentSelect.innerHTML = '<option value="">— Chọn tên của bạn —</option>' + students.map(s => `<option value="${escape(s.entryId)}">${escape(s.name)}</option>`).join('');
+        studentSelect.disabled = false;
+        studentSelect.style.background = 'white';
+        const closed = session.status === 'closed';
+        setRetakeStatus(studentStatus, closed
+          ? 'Buổi thi lại đã đóng. Chỉ học viên được cấp quyền làm lại còn hạn mới vào được.'
+          : 'Chọn đúng tên của bạn trong danh sách buổi thi lại.', closed ? 'error' : 'muted');
+      } catch (err) {
+        studentSelect.innerHTML = '<option value="">— Không tải được danh sách —</option>';
+        setRetakeStatus(studentStatus, `Không tải được buổi thi lại: ${(err as Error).message}`, 'error');
+      }
+    }
+
+    async function verifyRetakeStudent() {
+      const entryId = studentSelect.value;
+      const email = classInput.value.trim();
+      if (!entryId || !email) return;
+      loadBtn.disabled = true;
+      loadBtn.textContent = 'Đang xác minh…';
+      setRetakeStatus(classStatus, 'Đang xác minh…', 'muted');
+      try {
+        const { entry } = await apiRequest('/retake-sessions/resolve', { sessionToken: retakeToken, entryId, email });
+        const { assignment } = await apiRequest('/assignments/open', { publicToken: entry.publicToken });
+        learningState.publicToken = entry.publicToken;
+        learningState.studentRef = entry.studentRef;
+        learningState.assignment = assignment;
+        learningState.definition = assignment.definition;
+        learningState.className = assignment.class?.name || '';
+        const student = assignment.roster?.find((s: RosterStudent) => s.studentRef === entry.studentRef);
+        learningState.studentName = student?.name || studentSelect.selectedOptions[0]?.textContent || '';
+        applyAssignmentHeader(assignment);
+        loadBtn.textContent = 'Đã xác minh';
+        setRetakeStatus(classStatus, `Đã xác minh: ${learningState.studentName}${learningState.className ? ` · Lớp ${learningState.className}` : ''}.`, 'ok');
+        startBtn.disabled = false;
+      } catch (err) {
+        loadBtn.disabled = false;
+        loadBtn.textContent = 'Xác minh lại';
+        setRetakeStatus(classStatus, (err as Error).message || 'Không xác minh được, hãy thử lại.', 'error');
+      }
+    }
+
+    function setupRetakeEntry() {
+      // Đưa ô email xuống dưới ô chọn tên và đổi nhãn; giữ nguyên phần tử để phần còn lại của màn đầu không đổi.
+      const emailField = classInput.closest<HTMLElement>('.cbt-intro-field');
+      const nameField = studentSelect.closest<HTMLElement>('.cbt-intro-field');
+      if (emailField && nameField) nameField.after(emailField);
+      const emailLabel = emailField?.querySelector('label');
+      if (emailLabel) emailLabel.textContent = 'Email đã đăng ký thi lại';
+      classInput.value = '';
+      classInput.type = 'email';
+      classInput.placeholder = 'Ví dụ: ten.hocvien@gmail.com';
+      classInput.autocomplete = 'email';
+      loadBtn.textContent = 'Xác minh';
+      loadBtn.disabled = true;
+      setRetakeStatus(classStatus, 'Nhập đúng email bạn đã dùng khi đăng ký thi lại, rồi bấm "Xác minh".', 'muted');
+      setRetakeStatus(studentStatus, 'Đang tải danh sách buổi thi lại…', 'muted');
+      const introP = document.querySelector('.cbt-intro-sub');
+      if (introP) introP.innerHTML = 'Chọn <strong>Họ tên</strong> và nhập <strong>Email đã đăng ký</strong> để vào đúng bài thi lại của bạn.';
+      studentSelect.addEventListener('change', resetRetakeVerification);
+      classInput.addEventListener('input', resetRetakeVerification);
+      classInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!loadBtn.disabled) void verifyRetakeStudent(); } });
+      loadBtn.addEventListener('click', () => void verifyRetakeStudent());
+      void loadRetakeSession();
+    }
+
+    if (retakeToken) {
+      setupRetakeEntry();
+    } else {
+      loadBtn.addEventListener('click', handleLoadRoster);
+      classInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLoadRoster(); } });
+      if (paramClassCode) {
+        void handleLoadRoster();
+      } else if (!isTouchDevice) {
+        // Link không kèm mã lớp (thi lại, thi tập trung): học viên tự gõ mã lớp, đặt con trỏ vào ô nhập (không bật bàn phím trên điện thoại).
+        classInput.focus();
+      }
     }
 
     studentSelect.addEventListener('change', () => {
+      if (retakeToken) return;
       const ref = studentSelect.value;
       if (ref) {
         const student = learningState.assignment?.roster?.find(s => s.studentRef === ref);
@@ -285,13 +388,7 @@ export function createIntroScreen({ config, testToken, paramClassCode, state, le
       const startErrorEl = document.querySelector<HTMLElement>('#startExamError');
       if (startErrorEl) startErrorEl.hidden = true;
       try {
-        const startRes = await apiRequest('/attempts/start', {
-          testToken,
-          courseCode: learningState.courseCode,
-          studentRef: learningState.studentRef,
-          identityConfirmed: true,
-          clientIdempotencyKey: createUuid()
-        });
+        const startRes = await apiRequest('/attempts/start', startAttemptBody(learningState, testToken, createUuid()));
         learningState.attemptToken = startRes.attempt.attemptToken;
         learningState.definitionHash = startRes.attempt.definitionHash;
         learningState.draftRevision = startRes.attempt.draftRevision || 0;

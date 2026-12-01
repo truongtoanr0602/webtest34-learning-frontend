@@ -1,0 +1,99 @@
+// NGUỒN: file .ts này; model.js do `npm run build` sinh ra. Import nội bộ viết không có `?rev=`.
+// Hàm thuần của trang Buổi thi lại: đường dẫn API, thân yêu cầu, nhãn hiển thị, link học viên.
+// Khung giờ cố định của trung tâm (theo phiếu đăng ký thi lại); QM vẫn gõ được khung khác.
+export const RETAKE_SLOT_PRESETS = [
+    'Chiều T2 (13h45 - 17h00)',
+    'Tối T4 (18h30 - 21h00)',
+    'Sáng T6 (9h30 - 12h00)',
+    'Sáng T7 (9h15 - 12h00)'
+];
+const enc = encodeURIComponent;
+export const retakePaths = {
+    sessions: (status = '') => `/api/teacher/retake-sessions${status ? `?status=${enc(status)}` : ''}`,
+    session: (id) => `/api/teacher/retake-sessions/${enc(id)}`,
+    students: (id) => `/api/teacher/retake-sessions/${enc(id)}/students`,
+    student: (id, entryId) => `/api/teacher/retake-sessions/${enc(id)}/students/${enc(entryId)}`,
+    close: (id) => `/api/teacher/retake-sessions/${enc(id)}/close`,
+    room: (id) => `/api/teacher/retake-sessions/${enc(id)}/exam/room`,
+    start: (id) => `/api/teacher/retake-sessions/${enc(id)}/exam/start`,
+    selfProctoring: (id) => `/api/teacher/retake-sessions/${enc(id)}/exam/self-proctoring`,
+    results: (id) => `/api/teacher/retake-sessions/${enc(id)}/results`,
+    forms: (courseCode = '') => `/api/teacher/retake-forms${courseCode ? `?courseCode=${enc(courseCode)}` : ''}`,
+    classes: () => '/api/teacher/classes',
+    classAssignments: (classId) => `/api/teacher/classes/${enc(classId)}/assignments`,
+    assignmentStudents: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/results?pageSize=100`,
+    portalSuggestion: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-suggestion`,
+    portalLink: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-link`
+};
+// Đọc form tạo buổi thành thân yêu cầu; trả lỗi tiếng Việt khi thiếu trường (máy chủ vẫn kiểm tra lại).
+export function buildCreateSessionBody(form) {
+    const sessionDate = String(form.sessionDate || '').trim();
+    const slotLabel = String(form.slotLabel || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate))
+        return { ok: false, error: 'Hãy chọn ngày thi.' };
+    if (!slotLabel)
+        return { ok: false, error: 'Hãy chọn hoặc nhập khung giờ.' };
+    if (form.mode !== 'exam' && form.mode !== 'self')
+        return { ok: false, error: 'Hãy chọn chế độ thi.' };
+    const body = { sessionDate, slotLabel, mode: form.mode };
+    if (form.mode === 'self') {
+        const exitLimit = Number(form.exitLimit);
+        if (form.exitLimit === '' || form.exitLimit === null || form.exitLimit === undefined || !Number.isInteger(exitLimit) || exitLimit < 0 || exitLimit > 50) {
+            return { ok: false, error: 'Tự giám sát cần số lần rời màn hình cho phép (0–50).' };
+        }
+        body.exitLimit = exitLimit;
+    }
+    if (form.closesAt) {
+        const date = new Date(form.closesAt);
+        if (Number.isNaN(date.getTime()))
+            return { ok: false, error: 'Hạn nộp bài không hợp lệ.' };
+        body.closesAt = date.toISOString();
+    }
+    return { ok: true, body };
+}
+export function retakeTypeLabel(type) {
+    return type === 'thi_bu' ? 'Thi bù' : (type === 'nang_diem' ? 'Thi nâng điểm' : '—');
+}
+export function retakeModeLabel(mode) {
+    return mode === 'exam' ? 'Thi tập trung' : (mode === 'self' ? 'Tự giám sát' : '—');
+}
+export function retakeSessionStatusLabel(status) {
+    return status === 'open' ? 'Đang mở' : (status === 'closed' ? 'Đã đóng' : '—');
+}
+// Link chung học viên mở: trên tên miền riêng dùng địa chỉ ngắn /exam/, còn lại trỏ tới renderer canonical.
+export function retakeStudentLink(publicToken, location) {
+    const hash = `#retake=${publicToken}`;
+    if (location.hostname === 'test.izoneacademic.com')
+        return `${location.origin}/exam/${hash}`;
+    return new URL(`../webtest-34-demo/index.html${hash}`, location.href).toString();
+}
+// Mở màn chấm chi tiết sẵn có của Teacher Dashboard cho một bài được giao thi lại.
+export function gradingUrl(classId, assignmentId, attemptId, location) {
+    const url = new URL('./index.html', location.href);
+    url.searchParams.set('classId', classId);
+    url.searchParams.set('assignmentId', assignmentId);
+    if (attemptId)
+        url.searchParams.set('attemptId', attemptId);
+    url.hash = 'grading';
+    return url.toString();
+}
+// Cùng quy tắc API base với Teacher Dashboard: localhost dùng API local, tunnel dùng chính origin.
+export function resolveApiBase(location, standard) {
+    const host = location.hostname || '';
+    if (['localhost', '127.0.0.1', '[::1]', '::1'].includes(host))
+        return 'http://127.0.0.1:8788';
+    if (host.includes('trycloudflare.com') || host.includes('ngrok') || host.includes('loca.lt'))
+        return location.origin;
+    return standard.replace(/\/$/, '');
+}
+// Học viên trong phòng thi gộp theo lớp gốc để người coi thi điểm danh.
+export function groupByClass(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+        const key = row.className || '—';
+        if (!groups.has(key))
+            groups.set(key, []);
+        groups.get(key).push(row);
+    }
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'vi')).map(([className, items]) => ({ className, rows: items }));
+}

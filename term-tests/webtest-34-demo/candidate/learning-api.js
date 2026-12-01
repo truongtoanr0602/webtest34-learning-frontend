@@ -54,3 +54,18 @@ export function resetLocalAttemptState(state) {
     state.answers = {};
     state.submittedAt = null;
 }
+// Link chung của Buổi thi lại: `#retake=<mã buổi>` trong fragment (không bao giờ ở query string).
+export function readRetakeToken(hash) {
+    const raw = String(hash || '').replace(/^#/, '').trim();
+    if (!raw.includes('='))
+        return '';
+    const value = new URLSearchParams(raw).get('retake') || '';
+    return value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] || '';
+}
+// Thân lệnh /attempts/start: bài thi lại (đã xác minh email) đi bằng publicToken; link chia sẻ đi bằng testToken + mã lớp.
+export function startAttemptBody(learningState, testToken, clientIdempotencyKey) {
+    const common = { studentRef: learningState.studentRef, identityConfirmed: true, clientIdempotencyKey };
+    return learningState.publicToken
+        ? { publicToken: learningState.publicToken, ...common }
+        : { testToken, courseCode: learningState.courseCode, ...common };
+}

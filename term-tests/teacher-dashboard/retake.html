@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buổi thi lại · IZONE</title>
+  <link rel="icon" type="image/svg+xml" href="../../asset/favicon/favicon.svg">
+  <link rel="icon" type="image/png" href="../../asset/favicon/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="./styles.css?rev=20261125-clean-urls">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261201-retake-v1">
+</head>
+<body>
+  <header class="global-navbar">
+    <div class="navbar-container">
+      <div class="navbar-left">
+        <a href="./index.html" class="navbar-brand">
+          <img class="brand-logo" src="../../asset/favicon/logo.png" alt="IZONE · IELTS Chiến lược" height="32">
+        </a>
+        <nav class="navbar-menu" aria-label="Điều hướng phân hệ">
+          <a href="./index.html#dashboard" class="nav-item">Teacher Dashboard</a>
+          <a href="./retake.html" class="nav-item active" aria-current="page">Buổi thi lại</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="retake-page">
+    <p id="retake-flash" class="retake-flash" role="status" aria-live="polite" hidden></p>
+
+    <section id="retake-guard" class="retake-card" hidden>
+      <p id="retake-guard-text"></p>
+      <a class="btn-primary btn-sm" href="./index.html">Mở Teacher Dashboard</a>
+    </section>
+
+    <section id="retake-list-view" hidden>
+      <div class="retake-heading">
+        <h1>Buổi thi lại</h1>
+        <p class="retake-muted">Thi bù và thi nâng điểm cho học viên nhiều lớp, nhiều đề trong cùng một buổi.</p>
+      </div>
+
+      <form id="retake-create-form" class="retake-card retake-form" novalidate>
+        <h2>Tạo buổi thi lại</h2>
+        <div class="retake-grid">
+          <label>Ngày thi<input id="retake-date" type="date" required></label>
+          <label>Khung giờ
+            <select id="retake-slot"></select>
+            <input id="retake-slot-custom" type="text" maxlength="80" placeholder="Ví dụ: Sáng CN (9h00 - 11h30)" hidden>
+          </label>
+          <label>Chế độ
+            <select id="retake-mode">
+              <option value="exam">Thi tập trung (có người coi)</option>
+              <option value="self">Tự giám sát (có hạn nộp)</option>
+            </select>
+          </label>
+          <label id="retake-exit-limit-field" hidden>Số lần rời màn hình cho phép<input id="retake-exit-limit" type="number" min="0" max="50" value="2"></label>
+          <label>Hạn nộp (không bắt buộc)<input id="retake-closes-at" type="datetime-local"></label>
+        </div>
+        <button type="submit" class="btn-primary">Tạo buổi</button>
+      </form>
+
+      <section class="retake-card">
+        <h2>Danh sách buổi</h2>
+        <div class="retake-table-wrap">
+          <table class="retake-table">
+            <thead><tr><th>Buổi</th><th>Chế độ</th><th>Học viên</th><th>Trạng thái</th><th>Người tạo</th></tr></thead>
+            <tbody id="retake-session-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="retake-detail-view" hidden>
+      <a href="#" class="retake-link">← Danh sách buổi</a>
+      <div class="retake-heading">
+        <h1 id="retake-title"></h1>
+        <p id="retake-meta" class="retake-muted"></p>
+      </div>
+
+      <section class="retake-card">
+        <label class="retake-share">Link chung gửi học viên
+          <span class="retake-share-row">
+            <input id="retake-student-link" type="text" readonly>
+            <button type="button" id="retake-copy-link" class="btn-secondary btn-sm">Sao chép</button>
+            <button type="button" id="retake-close-btn" class="btn-secondary btn-sm">Đóng buổi</button>
+          </span>
+        </label>
+        <p class="retake-muted">Học viên mở link, chọn tên và nhập email đã đăng ký để vào đúng đề của mình.</p>
+      </section>
+
+      <nav class="assessment-nav-tabs" role="tablist" aria-label="Buổi thi lại">
+        <button type="button" role="tab" class="assessment-tab-btn active" data-retake-tab="students" aria-selected="true">Học viên</button>
+        <button type="button" role="tab" class="assessment-tab-btn" data-retake-tab="room" aria-selected="false">Phòng thi</button>
+        <button type="button" role="tab" class="assessment-tab-btn" data-retake-tab="results" aria-selected="false">Kết quả &amp; Portal</button>
+      </nav>
+
+      <div id="retake-panel-students">
+        <form id="retake-add-form" class="retake-card retake-form" novalidate>
+          <h2>Thêm học viên</h2>
+          <div class="retake-grid">
+            <label>Lớp gốc<select id="retake-add-class"><option value="">Đang tải lớp…</option></select></label>
+            <label>Bài test gốc<select id="retake-add-original" disabled><option value="">— Chọn bài test gốc —</option></select></label>
+            <label>Học viên<select id="retake-add-student" disabled><option value="">— Chọn học viên —</option></select></label>
+            <label>Đề thi lại<select id="retake-add-form-version" disabled><option value="">— Chọn đề thi lại —</option></select></label>
+          </div>
+          <fieldset class="retake-radio">
+            <legend>Loại thi</legend>
+            <label><input type="radio" name="retake-type" value="thi_bu" checked> Thi bù</label>
+            <label><input type="radio" name="retake-type" value="nang_diem"> Thi nâng điểm</label>
+          </fieldset>
+          <button type="submit" class="btn-primary">Thêm vào buổi</button>
+        </form>
+
+        <section class="retake-card">
+          <h2>Học viên trong buổi <span id="retake-student-count" class="retake-muted"></span></h2>
+          <div class="retake-table-wrap">
+            <table class="retake-table">
+              <thead><tr><th>Học viên</th><th>Lớp gốc</th><th>Bài gốc</th><th>Đề thi lại</th><th>Loại thi</th><th></th></tr></thead>
+              <tbody id="retake-student-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div id="retake-panel-room" hidden>
+        <section class="retake-card">
+          <div class="retake-result-head">
+            <h2>Phòng thi <span id="retake-room-summary" class="retake-muted"></span></h2>
+            <div class="retake-actions">
+              <button type="button" id="retake-start-btn" class="btn-primary btn-sm" disabled>Bắt đầu cả buổi</button>
+              <button type="button" id="retake-self-btn" class="btn-secondary btn-sm">Chuyển sang Tự giám sát</button>
+            </div>
+          </div>
+          <div id="retake-room-body" class="retake-table-wrap"></div>
+        </section>
+      </div>
+
+      <div id="retake-panel-results" hidden>
+        <div id="retake-results-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./retake/main.js?rev=20261201-retake-v1"></script>
+</body>
+</html>

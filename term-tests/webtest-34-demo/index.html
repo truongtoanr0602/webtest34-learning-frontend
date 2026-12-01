@@ -27,7 +27,7 @@
       const p = new URLSearchParams(location.search);
       const h = location.hash.replace(/^#/, '');
       const rawHash = h;
-      const hashToken = rawHash.includes('=') ? (new URLSearchParams(rawHash).get('test') || new URLSearchParams(rawHash).get('token') || new URLSearchParams(rawHash).get('preview')) : (rawHash.includes('-') && !rawHash.includes('&') ? rawHash : '');
+      const hashToken = rawHash.includes('=') ? (new URLSearchParams(rawHash).get('test') || new URLSearchParams(rawHash).get('token') || new URLSearchParams(rawHash).get('preview') || new URLSearchParams(rawHash).get('retake')) : (rawHash.includes('-') && !rawHash.includes('&') ? rawHash : '');
       const demoCourse = p.get('c') || p.get('demoCourse') || p.get('course');
       const isCandidateCbt = Boolean(hashToken);
       if (isCandidateCbt) {
@@ -452,7 +452,7 @@
   const search = new URLSearchParams(location.search);
   const demoCourse = search.get('c') || search.get('demoCourse') || search.get('course');
   const rawHash = window.location.hash.replace(/^#/, '');
-  const hashToken = rawHash.includes('=') ? (new URLSearchParams(rawHash).get('test') || new URLSearchParams(rawHash).get('token') || new URLSearchParams(rawHash).get('preview')) : (rawHash.includes('-') && !rawHash.includes('&') ? rawHash : '');
+  const hashToken = rawHash.includes('=') ? (new URLSearchParams(rawHash).get('test') || new URLSearchParams(rawHash).get('token') || new URLSearchParams(rawHash).get('preview') || new URLSearchParams(rawHash).get('retake')) : (rawHash.includes('-') && !rawHash.includes('&') ? rawHash : '');
   const isCandidateCbt = Boolean(hashToken);
   if (!isCandidateCbt) {
     document.querySelector('#noTokenNotice').classList.remove('hidden');

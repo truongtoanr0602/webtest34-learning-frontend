@@ -2,7 +2,7 @@
 // không có `?rev=`; build tự thêm rev (tree webtest-34-demo/) và đọc rev từ chính file .mjs đã sinh.
 import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261125-clean-urls';
 import { escape } from './candidate/text-utils.js?rev=20261125-clean-urls';
-import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml } from './candidate/learning-api.js?rev=20261125-clean-urls';
+import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261125-clean-urls';
 import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261125-clean-urls';
 import { createExamMode } from './candidate/exam-mode.js?rev=20261125-clean-urls';
 import { createIntroScreen } from './candidate/intro-screen.js?rev=20261125-clean-urls';
@@ -12,7 +12,7 @@ import { createDraftSync } from './candidate/draft-sync.js?rev=20261125-clean-ur
 import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261125-clean-urls';
 import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261125-clean-urls';
 export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261125-clean-urls';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState } from './candidate/learning-api.js?rev=20261125-clean-urls';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, startAttemptBody } from './candidate/learning-api.js?rev=20261125-clean-urls';
 export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261125-clean-urls';
 export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261125-clean-urls';
 export async function mount(course) {
@@ -30,10 +30,12 @@ export async function mount(course) {
     // Xem trước của giáo viên: token ký ngắn hạn trong fragment `#preview=...`; không có danh tính học viên.
     const previewToken = readPreviewToken(location.hash);
     const isPreview = Boolean(previewToken);
+    // Link chung của Buổi thi lại (`#retake=`): học viên chọn tên + xác minh email thay cho mã lớp.
+    const retakeToken = isPreview ? '' : readRetakeToken(location.hash);
     const isProd = queryParams.get('prod') === '1' || queryParams.get('apiEnv') === 'production';
     const apiBase = (isProd ? 'https://webtest.izoneacademic.com' : (config.LEARNING_API_BASE_URL || config.API_BASE_URL || 'https://webtest.izoneacademic.com')).replace(/\/$/, '');
     // Shell chỉ mở bằng link có token (chế độ xem thử bằng đề dựng sẵn đã bỏ); `isLearningMode` giữ lại làm tham số cho các module `candidate/`.
-    if (!testToken && !isPreview)
+    if (!testToken && !isPreview && !retakeToken)
         throw new Error('Thiếu mã bài thi: hãy mở bài thi bằng link do giáo viên cung cấp.');
     const isLearningMode = true;
     // form, state và learningState dùng chung cho nhiều module `candidate/` có kiểu riêng (hợp đồng nằm ở từng module); ở đây giữ `any`
@@ -42,7 +44,7 @@ export async function mount(course) {
     let items = [];
     let title = `Khóa ${course}`;
     let activeSection = '';
-    let key = `izone_learning_${testToken || course}`;
+    let key = `izone_learning_${testToken || retakeToken || course}`;
     let state = { answers: {}, submittedAt: null };
     const paramClassCode = (queryParams.get('class') || queryParams.get('classCode') || '').trim().toUpperCase();
     const learningState = {
@@ -355,7 +357,7 @@ export async function mount(course) {
     const studentSelect = document.querySelector('#studentSelectInput');
     const studentStatus = document.querySelector('#studentSelectStatus');
     const startBtn = document.querySelector('#startExamBtn');
-    const { handleLoadRoster } = createIntroScreen({ config, testToken, paramClassCode, state, learningState, apiRequest, createUuid, requestFullscreen, connectExamEvents, renderExamWaitingRoom, mountExamGuard, applyServerDraft, renderExamInterface: openExamInterface, preview: isPreview, classInput, loadBtn, classStatus, studentSelect, studentStatus, startBtn });
+    const { handleLoadRoster } = createIntroScreen({ config, testToken, retakeToken, paramClassCode, state, learningState, apiRequest, createUuid, requestFullscreen, connectExamEvents, renderExamWaitingRoom, mountExamGuard, applyServerDraft, renderExamInterface: openExamInterface, preview: isPreview, classInput, loadBtn, classStatus, studentSelect, studentStatus, startBtn });
     if (isPreview) {
         canonicalStyle.textContent += PREVIEW_CSS;
         const introCard = document.querySelector('.cbt-intro-card');
@@ -388,7 +390,11 @@ export async function mount(course) {
         });
     }
     else {
-        createReviewScreen({ testToken, title, learningState, apiRequest, studentSelect });
+        // Xem kết quả theo mã lớp chỉ có ở link chia sẻ; bài thi lại xem kết quả ngay sau khi nộp.
+        if (retakeToken)
+            document.querySelector('#viewResultBtn')?.setAttribute('hidden', '');
+        else
+            createReviewScreen({ testToken, title, learningState, apiRequest, studentSelect });
         // Chỉ tự tải danh sách khi link có mã lớp; link không kèm mã lớp chờ học viên tự nhập (không báo lỗi "nhập mã lớp" ngay khi mở trang).
         if (paramClassCode)
             void handleLoadRoster();
