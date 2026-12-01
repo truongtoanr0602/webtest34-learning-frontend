@@ -1,7 +1,7 @@
 // Draft, hợp đồng lời gọi Learning API và trạng thái lượt (tách nguyên văn từ content-preview.mjs).
 // NGUỒN: file .ts này; learning-api.js do `npm run build` sinh ra (xem text-utils.ts). Import nội bộ viết
 // không có `?rev=`, bước build tự thêm rev dùng chung của shell học viên.
-import { optionId } from './text-utils.js?rev=20261125-clean-urls';
+import { optionId } from './text-utils.js?rev=20261201-retake';
 export const draftKey = (form) => `izone_content_demo_${form.course}_${form.sourceHash}_v1`;
 /**
  * Chỉ giữ đáp án hợp lệ (chuỗi không quá 12.000 ký tự, nằm trong danh sách lựa chọn nếu có) từ bản nháp trong trình duyệt.
@@ -53,4 +53,19 @@ export function selfProctoringBannerHtml(selfProctoring) {
 export function resetLocalAttemptState(state) {
     state.answers = {};
     state.submittedAt = null;
+}
+// Link chung của Buổi thi lại: `#retake=<mã buổi>` trong fragment (không bao giờ ở query string).
+export function readRetakeToken(hash) {
+    const raw = String(hash || '').replace(/^#/, '').trim();
+    if (!raw.includes('='))
+        return '';
+    const value = new URLSearchParams(raw).get('retake') || '';
+    return value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] || '';
+}
+// Thân lệnh /attempts/start: bài thi lại (đã xác minh email) đi bằng publicToken; link chia sẻ đi bằng testToken + mã lớp.
+export function startAttemptBody(learningState, testToken, clientIdempotencyKey) {
+    const common = { studentRef: learningState.studentRef, identityConfirmed: true, clientIdempotencyKey };
+    return learningState.publicToken
+        ? { publicToken: learningState.publicToken, ...common }
+        : { testToken, courseCode: learningState.courseCode, ...common };
 }

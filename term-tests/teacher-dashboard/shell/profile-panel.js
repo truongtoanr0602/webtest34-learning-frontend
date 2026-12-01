@@ -8,6 +8,8 @@ export function createProfilePanel({ root, lifecycle, authState, document, windo
             return;
         document.body.classList.remove('login-page');
         authState.currentTeacher = teacher;
+        // Mục chỉ dành cho QM/Admin (Buổi thi lại); máy chủ vẫn tự kiểm tra quyền.
+        root.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = teacher.role !== 'admin'; });
         setupClassFilterToolbar();
         if (teacherProfileName)
             teacherProfileName.textContent = teacher.name || teacher.email;

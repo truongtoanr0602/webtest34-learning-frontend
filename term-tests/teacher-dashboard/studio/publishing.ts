@@ -190,11 +190,23 @@ function openPublishingModal() {
                       </div>
                     </div>
                   </div>
+
+                  <label class="purpose-radio-card ${purpose === 'retake_only' ? 'is-selected' : ''}">
+                    <input type="radio" class="sr-only-radio" name="publish_purpose" value="retake_only" ${purpose === 'retake_only' ? 'checked' : ''} id="radio-purpose-retake" />
+                    <div class="tile-card-header">
+                      <div class="tile-card-icon">${renderSvgIcon('lock', 'icon-tile')}</div>
+                      <div class="tile-card-body">
+                        <div class="card-title">Phát hành làm đề thi lại (thi bù / thi nâng điểm)</div>
+                        <div class="card-desc">Chỉ phát hành đề và gắn nhãn Thi lại cho khối này. Đề không vào danh mục lộ trình, không giao cho lớp nào; QM chọn đề khi xếp Buổi thi lại.</div>
+                      </div>
+                      <div class="tile-card-check">${renderSvgIcon('check', 'icon-check')}</div>
+                    </div>
+                  </label>
                 </div>
               </div>
 
               <!-- Section 2: Phạm vi công bố -->
-              <div class="form-group publish-section">
+              <div class="form-group publish-section" id="publish-scope-section"${purpose === 'retake_only' ? ' hidden' : ''}>
                 <label class="publish-section-label">2. Phạm vi công bố đề thi:</label>
                 <div class="scope-options">
                   <label class="scope-radio-card ${scope === 'whole_course' ? 'is-selected' : ''}">
@@ -266,6 +278,7 @@ function openPublishingModal() {
         });
 
         // Purpose radio toggle
+        const classesContainer = modal.querySelector<HTMLElement>('#specific-classes-container');
         const radioReplace = modal.querySelector<HTMLElement>('#radio-purpose-replace');
         const radioAdd = modal.querySelector<HTMLElement>('#radio-purpose-add');
         const replaceSubfields = modal.querySelector<HTMLElement>('#replace-subfields');
@@ -278,6 +291,22 @@ function openPublishingModal() {
           modal.querySelectorAll<HTMLElement>('.purpose-radio-card').forEach(c => c.classList.remove('is-selected'));
           radioReplace.closest('.purpose-radio-card')?.classList.add('is-selected');
         });
+
+        const radioRetake = modal.querySelector<HTMLElement>('#radio-purpose-retake');
+        const scopeSection = modal.querySelector<HTMLElement>('#publish-scope-section');
+        radioRetake?.addEventListener('change', () => {
+          purpose = 'retake_only';
+          if (replaceSubfields) replaceSubfields.hidden = true;
+          if (addSubfields) addSubfields.hidden = true;
+          if (scopeSection) scopeSection.hidden = true;
+          if (classesContainer) classesContainer.hidden = true;
+          modal.querySelectorAll<HTMLElement>('.purpose-radio-card').forEach(c => c.classList.remove('is-selected'));
+          radioRetake.closest('.purpose-radio-card')?.classList.add('is-selected');
+        });
+        [radioReplace, radioAdd].forEach(radio => radio?.addEventListener('change', () => {
+          if (scopeSection) scopeSection.hidden = false;
+          if (classesContainer) classesContainer.hidden = scope !== 'specific_classes';
+        }));
 
         radioAdd?.addEventListener('change', () => {
           purpose = 'add_new';
@@ -308,7 +337,6 @@ function openPublishingModal() {
         // Scope toggle
         const radioWhole = modal.querySelector<HTMLElement>('#radio-scope-whole');
         const radioClasses = modal.querySelector<HTMLElement>('#radio-scope-classes');
-        const classesContainer = modal.querySelector<HTMLElement>('#specific-classes-container');
 
         radioWhole?.addEventListener('change', () => {
           scope = 'whole_course';
@@ -366,6 +394,28 @@ function openPublishingModal() {
         const errorMsgEl = modal.querySelector<HTMLElement>('#publishing-error-msg');
 
         nextBtn?.addEventListener('click', async () => {
+          // Đề thi lại: không có bước phân tích tác động (không đụng lớp nào), phát hành ngay sau khi xác nhận.
+          if (purpose === 'retake_only') {
+            if (!confirm('Phát hành đề này làm đề thi lại cho khối? Đề sẽ không được giao cho lớp chính thức.')) return;
+            if (errorMsgEl) errorMsgEl.hidden = true;
+            nextBtn.disabled = true;
+            try {
+              if (typeof options.onPublish !== 'function') throw new Error('Công bố đề thi chưa được cấu hình.');
+              const result = await options.onPublish({ formVersionId: draftState.formVersionId, courseId: currentCid, purpose: 'retake_only' });
+              if (!result || !result.ok) throw new Error(result?.message || 'Không thể phát hành đề thi lại');
+              draftState.status = 'published';
+              markSaved();
+              modal.hidden = true;
+              render();
+            } catch (err) {
+              nextBtn.disabled = false;
+              if (errorMsgEl) {
+                errorMsgEl.textContent = 'Lỗi phát hành: ' + ((err as Error).message || 'Lỗi mạng');
+                errorMsgEl.hidden = false;
+              }
+            }
+            return;
+          }
           if (scope === 'specific_classes' && selectedClassIds.length === 0) {
             if (errorMsgEl) {
               errorMsgEl.textContent = 'Vui lòng chọn ít nhất 1 lớp học để công bố đề thi.';

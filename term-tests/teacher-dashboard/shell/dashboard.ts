@@ -167,7 +167,7 @@ function initializeDashboard(root: DashboardRoot, lifecycle: Lifecycle, queryCoo
   const viewDashboard = root.querySelector<HTMLElement>('#view-dashboard');
   const viewGrading = root.querySelector<HTMLElement>('#view-grading');
   const viewExams = root.querySelector<HTMLElement>('#view-exams');
-  const navItems = Array.from(root.querySelectorAll<HTMLElement>('.navbar-menu .nav-item'));
+  const navItems = Array.from(root.querySelectorAll<HTMLElement>('.navbar-menu .nav-item:not([data-external-nav])'));
   const goToGradingBtn = root.querySelector<HTMLButtonElement>('#go-to-grading-btn');
   const gradingEmptyPlaceholder = root.querySelector<HTMLElement>('#grading-empty-placeholder');
   const gradingBackToDashboardBtn = root.querySelector<HTMLButtonElement>('#grading-back-to-dashboard-btn');

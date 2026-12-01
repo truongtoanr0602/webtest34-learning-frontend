@@ -151,7 +151,7 @@ function initializeDashboard(root, lifecycle, queryCoordinator) {
     const viewDashboard = root.querySelector('#view-dashboard');
     const viewGrading = root.querySelector('#view-grading');
     const viewExams = root.querySelector('#view-exams');
-    const navItems = Array.from(root.querySelectorAll('.navbar-menu .nav-item'));
+    const navItems = Array.from(root.querySelectorAll('.navbar-menu .nav-item:not([data-external-nav])'));
     const goToGradingBtn = root.querySelector('#go-to-grading-btn');
     const gradingEmptyPlaceholder = root.querySelector('#grading-empty-placeholder');
     const gradingBackToDashboardBtn = root.querySelector('#grading-back-to-dashboard-btn');
