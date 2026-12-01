@@ -90,6 +90,7 @@ try {
           else if (path.endsWith('/classes')) { reads.classes++; payload = { classes: [{ classId: '101', name: 'Synthetic class', courseCode: '34', status: 'on_going' }] }; }
           else if (path.endsWith('/assignments')) { reads.assignments++; payload = { assignments: [{ assignmentId: 'assign-1', classId: '101', title: 'Synthetic assignment', courseCode: '34', status: 'published', examMode: true }] }; }
           else if (path.endsWith('/results')) { reads.results++; payload = { assignment: { assignmentId: 'assign-1', title: 'Synthetic assignment' }, skills: [], students: [], pagination: { page: 1, totalPages: 1, totalItems: 0, pageSize: 25 } }; }
+          else if (path.endsWith('/retake-forms')) payload = { forms: [] };
           else if (path.endsWith('/course-test-catalog')) { reads.catalog++; payload = { catalog: ['form-a', 'form-b'].map(id => ({ testKey: id, formVersionId: id, title: `Synthetic ${id}`, status: 'draft', sessionNumber: id === 'form-a' ? 1 : 2, phase: 'phase_1' })) }; }
           else if (route.request().method() === 'PUT' && path.includes('/forms/draft/')) {
             reads.saves++;
@@ -1411,7 +1412,7 @@ try {
       });
       assert.ok(cssResponses.every(response => response.status === 200 && response.type?.includes('text/css')));
       if (cssResponses.some(response => response.url.includes('/styles/'))) {
-        assert.equal(cssResponses.length, 13, 'entry and all 12 fragments load');
+        assert.equal(cssResponses.length, 14, 'entry, all 12 fragments and retake.css load');
         assert.ok(cssLoad.firstPaint !== null && cssLoad.firstPaint >= Math.max(...cssLoad.resources.map(entry => entry.responseEnd)), 'cold first paint waits for imported styles');
       }
       assert.ok(modules.every(module => module.status === 200 && module.type?.includes('javascript')));

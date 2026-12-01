@@ -48,6 +48,7 @@ try {
         if (path.endsWith('/auth/me')) payload = { teacher: { name: 'Synthetic teacher', role: 'admin', courseCodes: ['34'] } };
         else if (path.endsWith('/classes')) payload = { classes: [] };
         else if (path.endsWith('/assignments')) payload = { assignments: [] };
+        else if (path.endsWith('/retake-forms')) payload = { forms: [] };
         else if (path.endsWith('/course-test-catalog')) payload = { catalog: [] };
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
       }

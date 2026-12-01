@@ -55,6 +55,8 @@ try {
         let payload = {};
         if (pathname.endsWith('/auth/me')) {
           payload = { teacher };
+        } else if (pathname.endsWith('/retake-forms')) {
+          payload = { forms: [] };
         } else if (pathname.endsWith('/course-test-catalog')) {
           payload = { catalog: [{ testKey: 'synthetic-draft', title: 'Synthetic draft', status: 'draft', formVersionId: 'synthetic-version' }] };
         } else if (pathname.includes('/forms/synthetic-version')) {
