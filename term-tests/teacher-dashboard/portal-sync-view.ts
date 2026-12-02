@@ -35,7 +35,8 @@ const BLOCK_REASON: Record<string, string> = {
   not_submitted: 'Chưa nộp bài', grading_incomplete: 'Chấm chưa xong', score_not_final: 'Điểm chưa chung cuộc',
   not_in_portal_class: 'Không có trong lớp Portal', link_missing: 'Chưa gắn bài test Portal',
   portal_test_missing: 'Bài test Portal không còn trong lớp', score_out_of_range: 'Điểm ngoài thang',
-  retake_pending: 'Đang chờ làm lại', student_not_in_preview: 'Không có trong bản xem trước'
+  retake_pending: 'Đang chờ làm lại', student_not_in_preview: 'Không có trong bản xem trước',
+  portal_original_missing: 'Chưa có điểm gốc trên Portal (thi nâng điểm cần điểm gốc trước)'
 };
 // Lý do chặn nghĩa là không có ô điểm Portal để so sánh.
 const NO_PORTAL_CELL = new Set(['not_in_portal_class', 'portal_test_missing', 'link_missing']);

@@ -1,5 +1,5 @@
 // NGUỒN: file .ts này; page.js do `npm run build` sinh ra. Import nội bộ viết không có `?rev=`.
-// Trang Buổi thi lại (QM/Admin): tạo buổi, thêm học viên, phòng thi gộp, kết quả và gắn cột Portal "(Thi lại)".
+// Trang Buổi thi lại (QM/Admin): tạo buổi, thêm học viên, phòng thi gộp, kết quả và gắn cột Portal bài test gốc.
 // Chấm chi tiết và xem trước/đẩy điểm Portal mở màn sẵn có của Teacher Dashboard cho từng bài được giao thi lại.
 import { createApiRequest } from '../api/client.js';
 import { authHeaders, defaultApiBase } from '../api/teacher.js';
