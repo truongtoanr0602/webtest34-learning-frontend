@@ -242,7 +242,11 @@ try {
       gradingKey: { items: { i1: { graderType: 'exact_option', expectedOptionId: 'A' } }, groups: {} }
     };
     const calls = [];
-    let forms = [{ formVersionId: FORM_ID, title: 'Đề thi lại đang dùng', status: 'published', version: 1, usedInSession: true }];
+    const OFFSET_FORM = 'd4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4';
+    let forms = [
+      { formVersionId: FORM_ID, title: 'Đề thi lại đang dùng', status: 'published', version: 1, usedInSession: true },
+      { formVersionId: OFFSET_FORM, title: 'Đề thi lại lệch số', status: 'draft', version: 1, usedInSession: false }
+    ];
     const dialogs = [];
     const page = await newPage(browser, (route, url) => {
       const method = route.request().method();
@@ -260,6 +264,10 @@ try {
       }
       if (path === `/forms/${NEW_FORM}`) return json(route, 200, { formVersion: studioForm });
       if (path === '/forms/official-1') return json(route, 200, { formVersion: { ...studioForm, id: 'official-1', formVersionId: 'official-1', title: 'Đề lộ trình' } });
+      // Đề thi lại còn lại sau khi xoá 3 câu đầu: câu đầu đang mang số 4.
+      if (path === `/forms/${OFFSET_FORM}`) return json(route, 200, { formVersion: { ...studioForm, id: OFFSET_FORM, formVersionId: OFFSET_FORM, title: 'Đề thi lại lệch số',
+        blocks: [{ ...studioForm.blocks[0], exercises: [{ exerciseId: 'ex1', exerciseNumber: 1, title: 'Exercise', itemIds: ['i1', 'i2'] }],
+          items: [{ ...item('i1', 'ex1', 4) }, { ...item('i2', 'ex1', 5) }] }] } });
       if (path === '/forms/publish' && method === 'POST') return json(route, 200, { ok: true, purpose: 'retake_only', formVersionId: NEW_FORM, courseCode: '34' });
       if (method === 'PUT' && path.startsWith('/forms/draft/')) return json(route, 200, { version: 1, formVersionId: NEW_FORM });
       if (path.endsWith('/assignments')) return json(route, 200, { assignments: [] });
@@ -269,7 +277,7 @@ try {
     await page.goto(`${origin}/term-tests/teacher-dashboard/index.html#exams`);
     await page.locator('.retake-forms-section').waitFor({ state: 'visible' });
     assert.ok(calls.some(c => c.path === '/retake-forms' && /^\?courseCode=(03|34|45)&scope=studio$/.test(c.search)), 'tải đề thi lại của khối kèm bản nháp');
-    assert.equal(await page.locator('[data-retake-form-delete]').count(), 0, 'đề đang dùng trong buổi không có nút Xóa');
+    assert.equal(await page.locator(`[data-retake-form-delete="${FORM_ID}"]`).count(), 0, 'đề đang dùng trong buổi không có nút Xóa');
     assert.equal(await page.locator('#btn-add-test').isVisible(), true, 'lộ trình vẫn hiện');
 
     await page.click('#btn-add-retake-form');
@@ -303,6 +311,15 @@ try {
     assert.equal(publishBody.formVersionId, NEW_FORM);
     assert.ok(dialogs.some(d => /đề thi lại/.test(d)), 'hỏi xác nhận trước khi phát hành');
     assert.equal(calls.some(c => c.path === '/forms/publish-preview'), false, 'không phân tích tác động lên lớp');
+
+    // Đề thi lại có câu đầu đang là Câu 4: mở ra rồi bấm "Đánh số lại từ Câu 1".
+    await page.goto(`${origin}/term-tests/teacher-dashboard/index.html?reload=2#exams`);
+    await page.locator(`[data-retake-form-edit="${OFFSET_FORM}"]`).click();
+    await page.locator('#btn-renumber-from-one').waitFor({ state: 'visible' });
+    const numbers = () => page.locator('.builder-item-card').evaluateAll(cards => cards.map(c => (c.textContent.match(/Câu (\d+)/) || [])[1]));
+    assert.deepEqual(await numbers(), ['4', '5'], 'trước khi đánh số lại: bắt đầu từ Câu 4');
+    await page.click('#btn-renumber-from-one');
+    await waitFor(async () => JSON.stringify(await numbers()) === JSON.stringify(['1', '2']), 'đánh số lại từ Câu 1');
 
     // Đề trong lộ trình: hộp công bố không có lựa chọn "Phát hành làm đề thi lại".
     await page.goto(`${origin}/term-tests/teacher-dashboard/index.html?reload=1#exams`);

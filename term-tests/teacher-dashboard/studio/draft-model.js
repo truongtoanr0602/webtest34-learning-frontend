@@ -313,10 +313,17 @@ export function computeTestBuilderScoreSummary(blocks = []) {
         ]
     };
 }
+// Bản nháp luôn đánh số từ Câu 1 (đề thi lại thay cho bài chính thức bắt đầu từ Câu 1). Các đề khác giữ số bắt đầu > 2
+// (đề cố ý bắt đầu giữa chừng, ví dụ Câu 51) cho tới khi người soạn bấm "Đánh số lại từ Câu 1".
+const draftsStartingAtOne = new WeakSet();
+export function markDraftStartsAtOne(draftState) {
+    if (draftState)
+        draftsStartingAtOne.add(draftState);
+}
 export function resequenceItemPositions(draftState, options = {}) {
     if (!draftState || !Array.isArray(draftState.blocks))
         return;
-    const forceStartAtOne = options.forceStartAtOne ?? false;
+    const forceStartAtOne = options.forceStartAtOne ?? draftsStartingAtOne.has(draftState);
     const firstPos = draftState.blocks[0]?.items?.[0]?.position;
     let pos = (!forceStartAtOne && typeof firstPos === 'number' && firstPos > 2) ? firstPos : 1;
     for (const b of draftState.blocks) {

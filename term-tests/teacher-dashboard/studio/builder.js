@@ -19,7 +19,7 @@ import { createPublishing } from './publishing.js';
 import { createDraftInputSync } from './draft-inputs.js';
 import { bindDraftSaving } from './draft-saving.js';
 import { mountedBuilders, registerUnsavedChangesGuard, openUnsavedChangesModal, unregisterUnsavedChangesGuard, disposeBuilderModals } from '../navigation/unsaved-changes.js';
-import { generateUuid } from './draft-model.js';
+import { generateUuid, markDraftStartsAtOne } from './draft-model.js';
 import { renderSvgIcon } from '../ui/icons.js';
 import { updatePromptPosition, isComprehensionExercise, pruneOrphanClozeKeys, getItemSpanCount, computeTestBuilderScoreSummary, scaleRubricCriteriaScores } from './draft-model.js';
 import { escapeHtml } from '../ui/presentation.js';
@@ -280,8 +280,12 @@ export function mountBuilder(containerArg, formVersionData = {}, options = {}) {
     function updatePromptPositionLocal(prompt, newPos, span = 1) {
         return updatePromptPosition(prompt, newPos, span);
     }
-    function resequenceItemPositions(options = {}) {
-        const forceStartAtOne = options.forceStartAtOne ?? false;
+    // Đề thi lại luôn đánh số từ Câu 1 (kể cả khi câu đầu bị xoá); đề khác giữ số bắt đầu > 2 cho tới khi bấm "Đánh số lại từ Câu 1".
+    const startsAtOne = Boolean(options.retakeForm);
+    if (startsAtOne)
+        markDraftStartsAtOne(draftState);
+    function resequenceItemPositions(resequenceOptions = {}) {
+        const forceStartAtOne = resequenceOptions.forceStartAtOne ?? startsAtOne;
         const firstPos = draftState.blocks[0]?.items?.[0]?.position;
         let pos = (!forceStartAtOne && typeof firstPos === 'number' && firstPos > 2) ? firstPos : 1;
         for (const b of draftState.blocks) {
@@ -709,6 +713,9 @@ export function mountBuilder(containerArg, formVersionData = {}, options = {}) {
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-expand-all" title="Mở rộng toàn bộ bài tập trong phần thi này">
                   Mở rộng bài tập
                 </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-renumber-from-one" title="Đánh số lại toàn bộ câu hỏi của đề, bắt đầu từ Câu 1">
+                  Đánh số lại từ Câu 1
+                </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-import-test-excel" title="Nhập nhiều Phần từ một file Excel (mỗi sheet là một Phần)">
                   ${renderSvgIcon('upload', 'icon-inline')} <span>Nhập cả đề từ Excel</span>
                 </button>
@@ -959,6 +966,14 @@ export function mountBuilder(containerArg, formVersionData = {}, options = {}) {
         const openPublishingModal = createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved });
         // Execution Report Dialog
         bindToolbarActions({ container, builderOwner, draftState, markSaved, handle, openCandidateSimulationModal, openPublishingModal, formVersionData, options });
+        // Đánh số lại toàn đề từ Câu 1 (ví dụ sau khi xoá các câu đầu, câu còn lại đầu tiên không phải Câu 1).
+        const renumberBtn = typeof container.querySelector === 'function' ? container.querySelector('#btn-renumber-from-one') : null;
+        renumberBtn?.addEventListener?.('click', () => {
+            syncInputs();
+            resequenceItemPositions({ forceStartAtOne: true });
+            markAsDirty();
+            render();
+        });
         bindRichEditorControls({ container, draftState, markAsDirty, isBuilderDisposed, addCleanup, render });
     }
     const handle = {
