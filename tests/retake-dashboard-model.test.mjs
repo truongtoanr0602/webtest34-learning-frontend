@@ -63,6 +63,8 @@ test('cột Portal theo loại thi và nút Chặn điểm chỉ cho thi nâng �
   assert.equal(portalColumnLabel('thi_bu'), 'Cột Portal bài test gốc');
   assert.equal(portalColumnLabel('nang_diem'), 'Cột Portal "(Thi lại)"');
   assert.match(missingPortalColumnText('nang_diem'), /\(Thi lại\)/);
+  assert.match(missingPortalColumnText('nang_diem', ['Test 1', 'Test 2']), /Các cột Portal của lớp: Test 1; Test 2\./);
+  assert.match(missingPortalColumnText('nang_diem', []), /Portal chưa có cột nào cho lớp này\./);
   assert.equal(scoreCapControlHtml({ retakeType: 'thi_bu', scoreCap: null, entryId: 'e1' }), '');
   const off = scoreCapControlHtml({ retakeType: 'nang_diem', scoreCap: 60, scoreCapApplied: false, entryId: 'abc-1' });
   assert.match(off, /data-score-cap="abc-1" data-applied="false"/);

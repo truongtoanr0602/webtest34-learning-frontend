@@ -408,7 +408,7 @@ export function mountRetakePage(root) {
             <button type="button" class="btn-primary btn-sm" data-portal-link data-class="${escapeHtml(classId)}" data-assignment="${escapeHtml(assignment)}">${ICONS.check} Xác nhận gắn cột</button>
             ${s.linkedPortalClassTestId ? '<span class="retake-muted">Đã gắn trước đó.</span>' : ''}
           </div>`
-                    : `<p class="retake-error">${escapeHtml(missingPortalColumnText(s.retakeType))}</p>`;
+                    : `<p class="retake-error">${escapeHtml(missingPortalColumnText(s.retakeType, s.portalTestNames))}</p>`;
             }
             catch (error) {
                 slot.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;

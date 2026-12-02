@@ -75,10 +75,14 @@ export function portalColumnLabel(type: string | null | undefined): string {
   return type === 'thi_bu' ? 'Cột Portal bài test gốc' : 'Cột Portal "(Thi lại)"';
 }
 
-export function missingPortalColumnText(type: string | null | undefined): string {
-  return type === 'thi_bu'
+// Kèm tên các cột Webtest đọc được từ Portal để QM/IT đối chiếu khi cột có trên Portal mà không được nhận.
+export function missingPortalColumnText(type: string | null | undefined, portalTestNames?: string[] | null): string {
+  const base = type === 'thi_bu'
     ? 'Không tìm thấy cột bài test gốc của lớp trên Portal. Hãy kiểm tra lại với IT trước khi đẩy điểm.'
-    : 'Lớp gốc chưa có cột "(Thi lại)" trên Portal. Hãy nhờ IT tạo cột trước khi đẩy điểm.';
+    : 'Không tìm thấy cột "(Thi lại)" của lớp gốc trên Portal. Tên cột cần có chữ "Thi lại", ví dụ "Test 3 (Thi lại)".';
+  if (!Array.isArray(portalTestNames)) return base;
+  const names = portalTestNames.map(n => String(n ?? '').trim() || '(cột không tên)');
+  return `${base} ${names.length ? `Các cột Portal của lớp: ${names.join('; ')}.` : 'Portal chưa có cột nào cho lớp này.'}`;
 }
 
 // Nút "Chặn điểm" cạnh điểm học viên thi nâng điểm: điểm Portal = min(điểm thi lại, mức trần chuẩn đầu ra của khối).
