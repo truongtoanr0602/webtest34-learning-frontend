@@ -70,15 +70,14 @@ export function retakeTypeLabel(type: string | null | undefined): string {
   return type === 'thi_bu' ? 'Thi bù' : (type === 'nang_diem' ? 'Thi nâng điểm' : '—');
 }
 
-// Cột Portal ghi điểm theo loại thi: thi bù ghi vào cột bài test gốc, thi nâng điểm ghi vào cột "(Thi lại)".
+// Cả hai loại thi đều gắn cột bài test gốc. Portal lưu điểm thi nâng điểm là lần ghi thứ 2 của cùng ô,
+// hiện thành ô "[Tên bài] (Thi lại)"; thi bù ghi lần ghi đầu.
 export function portalColumnLabel(type: string | null | undefined): string {
-  return type === 'thi_bu' ? 'Cột Portal bài test gốc' : 'Cột Portal "(Thi lại)"';
+  return type === 'thi_bu' ? 'Cột Portal bài test gốc' : 'Ô "(Thi lại)" của cột bài test gốc';
 }
 
-export function missingPortalColumnText(type: string | null | undefined): string {
-  return type === 'thi_bu'
-    ? 'Không tìm thấy cột bài test gốc của lớp trên Portal. Hãy kiểm tra lại với IT trước khi đẩy điểm.'
-    : 'Lớp gốc chưa có cột "(Thi lại)" trên Portal. Hãy nhờ IT tạo cột trước khi đẩy điểm.';
+export function missingPortalColumnText(_type?: string | null): string {
+  return 'Không tìm thấy cột bài test gốc của lớp trên Portal. Hãy kiểm tra lại với IT trước khi đẩy điểm.';
 }
 
 // Nút "Chặn điểm" cạnh điểm học viên thi nâng điểm: điểm Portal = min(điểm thi lại, mức trần chuẩn đầu ra của khối).

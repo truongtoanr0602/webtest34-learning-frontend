@@ -119,3 +119,9 @@ test('xem trước Portal ghi chú điểm đã chặn theo chuẩn đầu ra (t
   const plain = previewRowView({ studentRef: 'c', status: 'ready', webtestEarned: 50, webtestMaximum: 100, convertedScore: 50, portalScore: null });
   assert.equal(plain.webtestText, '50/100 → 50');
 });
+
+test('thi nâng điểm: học viên chưa có điểm gốc trên Portal bị chặn với lý do rõ ràng', () => {
+  const view = previewRowView({ studentRef: 'a', name: 'A', status: 'blocked', reason: 'portal_original_missing', webtestEarned: 80, webtestMaximum: 100, convertedScore: 80, portalScore: null });
+  assert.match(view.reasonText, /Chưa có điểm gốc trên Portal/);
+  assert.equal(view.selectable, false);
+});
