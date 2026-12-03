@@ -41,10 +41,10 @@ export const ICONS = {
 const ANSWER_TEXT_ATTRS = 'autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none"';
 // Cuộn bằng JS: không trượt mượt khi người dùng bật giảm chuyển động (nguồn: candidate/motion.ts, để module có kiểu
 // không phải import file này).
-export { scrollBehavior } from './candidate/motion.js?rev=20261201-retake2';
-import { scrollBehavior } from './candidate/motion.js?rev=20261201-retake2';
-import { writingAidsHtml } from './candidate/writing-aids.js?rev=20261201-retake2';
-import { exerciseHeadingHtml } from './candidate/exercise-heading.js?rev=20261201-retake2';
+export { scrollBehavior } from './candidate/motion.js?rev=20261203-order-dropdown';
+import { scrollBehavior } from './candidate/motion.js?rev=20261203-order-dropdown';
+import { writingAidsHtml } from './candidate/writing-aids.js?rev=20261203-order-dropdown';
+import { exerciseHeadingHtml } from './candidate/exercise-heading.js?rev=20261203-order-dropdown';
 function escape(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -607,6 +607,44 @@ function renderBlockStimulusImage(block) {
         return '';
     return `<figure class="cbt-block-image"><img src="${escape(src)}" alt="Hình minh họa đầu phần thi" loading="lazy" decoding="async" /></figure>`;
 }
+// Sắp xếp thứ tự nghe: đáp án dạng {thứ tự: nhãn} (thứ 1 = câu đầu của nhóm). Học viên chọn "Thứ tự" trên từng sự kiện;
+// chọn một thứ tự đang thuộc sự kiện khác thì sự kiện đó về "—". Trả về đối tượng mới, đủ mọi thứ tự (trống là '').
+export function assignEventOrder(current, label, rank, total) {
+    const next = {};
+    for (let slot = 1; slot <= total; slot++) {
+        const value = String(current?.[slot] ?? '');
+        next[slot] = value === label ? '' : value;
+    }
+    if (rank >= 1 && rank <= total)
+        next[rank] = label;
+    return next;
+}
+function rankOfEvent(answer, label, total) {
+    for (let slot = 1; slot <= total; slot++)
+        if (String(answer?.[slot] ?? '') === label)
+            return slot;
+    return 0;
+}
+function orderSummaryChips(item, answer, total) {
+    return Array.from({ length: total }, (_, idx) => {
+        const value = String(answer?.[idx + 1] ?? '');
+        return `<span class="cbt-order-chip${value ? ' is-filled' : ''}" data-slot="${idx + 1}"><b>Câu ${(item.position || 1) + idx}</b> ${escape(value || '—')}</span>`;
+    }).join('');
+}
+function renderOrderSummary(item, answer, total) {
+    return `<div class="cbt-order-summary" aria-live="polite"><span class="cbt-order-summary-label">Thứ tự của bạn:</span> <span class="cbt-order-chips">${orderSummaryChips(item, answer, total)}</span></div>`;
+}
+// Đồng bộ các ô Thứ tự, thẻ đã chọn và dòng tóm tắt sau khi đáp án đổi (sự kiện bị chiếm chỗ về "—").
+function syncListeningOrder(wrap, item, answer, total) {
+    wrap.querySelectorAll('.cbt-event-order-select').forEach(select => {
+        const rank = rankOfEvent(answer, select.getAttribute('data-event-label') || '', total);
+        select.value = rank ? String(rank) : '';
+        select.closest('.cbt-event-card')?.classList.toggle('is-selected-event', rank > 0);
+    });
+    const chips = wrap.querySelector('.cbt-order-chips');
+    if (chips)
+        chips.innerHTML = orderSummaryChips(item, answer, total);
+}
 export function renderQuestionCard(item, answers = {}, block = null) {
     const isPronunciation = item.pedagogicalTypeCode === 'pronunciation_choice' || item.pedagogicalTypeCode === 'pronunciation_word' || item.layoutType === 'ipa_card';
     const isSentenceRewrite = (item.pedagogicalTypeCode === 'sentence_rewrite' || item.layoutType === 'keyword_transformation') && !isPronunciation;
@@ -726,7 +764,6 @@ export function renderQuestionCard(item, answers = {}, block = null) {
         const sectionAudio = String(block?.audioUrl || block?.stimulusAudioUrl || '').trim();
         const audioSrc = sectionAudio ? '' : String(item.audioUrl || '').trim();
         const selectedObj = (typeof rawAns === 'object' && rawAns !== null && !Array.isArray(rawAns)) ? rawAns : {};
-        const usedLabels = new Set(Object.values(selectedObj).filter(Boolean));
         interactiveHtml = `
       <div class="candidate-listening-order-wrap cbt-listening-order-wrap" data-item-id="${escape(item.itemVersionId)}">
         ${audioSrc ? `
@@ -736,52 +773,27 @@ export function renderQuestionCard(item, answers = {}, block = null) {
         ` : ''}
 
         <div class="candidate-events-pool cbt-events-pool">
-          <div class="events-pool-title cbt-pool-title">Các câu / sự kiện cần sắp xếp:</div>
+          <div class="events-pool-title cbt-pool-title">Chọn thứ tự cho từng câu / sự kiện:</div>
           <div class="events-pool-grid cbt-events-pool-grid">
             ${events.map((ev) => {
-            const isUsed = usedLabels.has(ev.label);
+            const rank = rankOfEvent(selectedObj, ev.label, events.length);
             return `
-                <div class="event-pool-card cbt-event-card ${isUsed ? 'is-selected-event' : ''}" data-event-label="${escape(ev.label)}">
+                <div class="event-pool-card cbt-event-card ${rank ? 'is-selected-event' : ''}" data-event-label="${escape(ev.label)}">
                   <span class="event-pool-badge cbt-event-badge">${escape(ev.label)}</span>
                   <span class="event-pool-text cbt-event-text">${escape(ev.text || '')}</span>
-                  ${isUsed ? `<span class="event-used-indicator cbt-event-used" title="Đã chọn">${ICONS.check} Đã chọn</span>` : ''}
+                  <label class="cbt-event-order">
+                    <span class="cbt-event-order-label">Thứ tự</span>
+                    <select class="candidate-event-order-select cbt-event-order-select" data-item-id="${escape(item.itemVersionId)}" data-event-label="${escape(ev.label)}" data-total="${events.length}" aria-label="Thứ tự của ${escape(ev.label)}">
+                      <option value="">—</option>
+                      ${events.map((_, idx) => `<option value="${idx + 1}"${rank === idx + 1 ? ' selected' : ''}>${idx + 1} · Câu ${(item.position || 1) + idx}</option>`).join('')}
+                    </select>
+                  </label>
                 </div>
               `;
         }).join('')}
           </div>
         </div>
-
-        <div class="candidate-timeline-slots cbt-timeline-slots">
-          <div class="timeline-slots-title cbt-slots-title">Trình tự diễn ra theo thời gian:</div>
-          <div class="timeline-slots-grid cbt-slots-grid">
-            ${events.map((_, idx) => {
-            const slotNum = idx + 1;
-            const qPos = (item.position || 1) + idx;
-            const currentVal = selectedObj[slotNum] || '';
-            return `
-                <div class="timeline-slot-card cbt-slot-card" data-slot-num="${slotNum}" data-position="${qPos}" data-item-id="${escape(item.itemVersionId)}">
-                  <div class="slot-badge cbt-slot-badge">
-                    <span class="slot-qnum">Câu ${qPos}</span>
-                    <span class="slot-divider">·</span>
-                    <span class="slot-order">Thứ ${slotNum}</span>
-                  </div>
-                  <select class="form-select form-select-sm candidate-sequence-select cbt-sequence-select" data-slot="${slotNum}" data-position="${qPos}" data-item-id="${escape(item.itemVersionId)}">
-                    <option value="">-- Chọn sự kiện cho Thứ ${slotNum} --</option>
-                    ${events.map((ev) => {
-                const isSelected = currentVal === ev.label;
-                const previewText = ev.text ? (ev.text.length > 50 ? ev.text.substring(0, 50) + '...' : ev.text) : '';
-                return `
-                        <option value="${escape(ev.label)}" ${isSelected ? 'selected' : ''}>
-                          ${escape(ev.label)}: ${escape(previewText)}
-                        </option>
-                      `;
-            }).join('')}
-                  </select>
-                </div>
-              `;
-        }).join('')}
-          </div>
-        </div>
+        ${renderOrderSummary(item, selectedObj, events.length)}
       </div>
     `;
     }
@@ -1313,8 +1325,9 @@ export function initDynamicExamInteractions(rootElArg, { definition, state = { a
                     rootEl.querySelector(`.inline-fill-input[data-position="${pos}"]`);
             }
             else if (slotNum || btn.hasAttribute('data-slot-num')) {
-                targetEl = rootEl.querySelector(`.candidate-sequence-select[data-position="${pos}"]`) ||
-                    rootEl.querySelector(`[data-item-id="${CSS.escape(itemId)}"] .candidate-sequence-select[data-slot="${slotNum}"]`);
+                // Câu của bài sắp xếp: ô Thứ tự đang giữ thứ này, nếu chưa có thì ô đầu tiên còn trống.
+                const selects = Array.from(rootEl.querySelectorAll(`.cbt-listening-order-wrap[data-item-id="${CSS.escape(itemId || '')}"] .cbt-event-order-select`));
+                targetEl = selects.find(select => select.value === slotNum) || selects.find(select => !select.value) || selects[0] || null;
             }
             else if (itemId) {
                 const itemCard = rootEl.querySelector(`.candidate-question-card[data-item-id="${CSS.escape(itemId)}"]`) ||
@@ -1366,11 +1379,6 @@ export function initDynamicExamInteractions(rootElArg, { definition, state = { a
                 const valObj = state.answers[itemId];
                 if (valObj && typeof valObj === 'object' && valObj[slot] && String(valObj[slot]).trim().length > 0) {
                     isAnswered = true;
-                }
-                else {
-                    const select = rootEl.querySelector(`.candidate-sequence-select[data-position="${pos}"]`);
-                    if (select && select.value && select.value.trim().length > 0)
-                        isAnswered = true;
                 }
             }
             else if (itemId) {
@@ -1424,36 +1432,15 @@ export function initDynamicExamInteractions(rootElArg, { definition, state = { a
         if (!itemId)
             return;
         let value = undefined;
-        // Listening Order sequence select
-        if (target.classList.contains('candidate-sequence-select') || target.classList.contains('cbt-sequence-select')) {
-            const slot = target.getAttribute('data-slot');
-            const currentAnswers = typeof state.answers[itemId] === 'object' && state.answers[itemId] !== null && !Array.isArray(state.answers[itemId])
-                ? state.answers[itemId]
-                : {};
-            currentAnswers[slot] = target.value;
-            value = currentAnswers;
+        // Sắp xếp thứ tự nghe: ô "Thứ tự" trên từng sự kiện.
+        if (target.classList.contains('cbt-event-order-select')) {
+            const total = Number(target.getAttribute('data-total')) || 0;
+            value = assignEventOrder(state.answers[itemId], target.getAttribute('data-event-label') || '', Number(target.value) || 0, total);
             state.answers[itemId] = value;
-            // Update is-selected-event highlighting in the pool
-            const wrap = target.closest('.candidate-listening-order-wrap') || target.closest('.cbt-listening-order-wrap');
-            if (wrap) {
-                const used = new Set(Object.values(currentAnswers).filter(Boolean));
-                wrap.querySelectorAll('.event-pool-card, .cbt-event-card').forEach((card) => {
-                    const lbl = card.getAttribute('data-event-label');
-                    const isUsed = used.has(lbl);
-                    card.classList.toggle('is-selected-event', isUsed);
-                    let indicator = card.querySelector('.event-used-indicator');
-                    if (isUsed && !indicator) {
-                        indicator = document.createElement('span');
-                        indicator.className = 'event-used-indicator cbt-event-used';
-                        indicator.title = 'Đã chọn';
-                        indicator.innerHTML = `${ICONS.check} Đã chọn`;
-                        card.appendChild(indicator);
-                    }
-                    else if (!isUsed && indicator) {
-                        indicator.remove();
-                    }
-                });
-            }
+            const wrap = target.closest('.cbt-listening-order-wrap');
+            const item = (definition?.blocks || []).flatMap((b) => b.items || []).find((it) => it.itemVersionId === itemId);
+            if (wrap && item)
+                syncListeningOrder(wrap, item, value, total);
             updateAnsweredState();
             if (onAnswerChange)
                 onAnswerChange(itemId, value);

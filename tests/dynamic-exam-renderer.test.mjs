@@ -269,38 +269,42 @@ test('dynamic-exam-renderer: formatPedagogicalTypeLabel maps technical codes to 
   assert.equal(formatPedagogicalTypeLabel({ graderType: 'rubric_async' }), 'Tự luận');
 });
 
-test('dynamic-exam-renderer: renderQuestionCard outputs structured listening_order layout with event pool and timeline slots', async () => {
+test('dynamic-exam-renderer: sắp xếp thứ tự nghe chọn "Thứ tự" ngay trên từng câu/sự kiện, không còn khu chọn riêng bên dưới', async () => {
   const { renderQuestionCard } = await import('../term-tests/webtest-34-demo/dynamic-exam-renderer.mjs');
-
-  const listeningOrderItem = {
-    itemVersionId: 'lo-item-1',
-    position: 51,
-    pedagogicalTypeCode: 'listening_order',
-    layoutType: 'timeline_sequence',
+  const item = {
+    itemVersionId: 'lo-item-1', position: 51, pedagogicalTypeCode: 'listening_order', layoutType: 'timeline_sequence',
     prompt: 'Nghe và sắp xếp thứ tự chuỗi hoạt động từ A đến E:',
-    events: [
-      { label: 'A', text: 'American families are changing from the way they used to be.' },
-      { label: 'B', text: 'Many US marriages end in divorce.' },
-      { label: 'C', text: 'The changing family types.' },
-      { label: 'D', text: 'An explanation for the decrease.' },
-      { label: 'E', text: 'The main difference is that families are smaller.' }
-    ],
-    audioUrl: 'https://example.com/audio.mp3'
+    events: ['A', 'B', 'C', 'D', 'E'].map(label => ({ label, text: `Event ${label}` }))
   };
+  // Đáp án giữ dạng {thứ tự: nhãn}: Câu 51 (thứ 1) = A, Câu 52 (thứ 2) = E.
+  const html = renderQuestionCard(item, { 'lo-item-1': { 1: 'A', 2: 'E' } });
+  const selects = [...html.matchAll(/<select[^>]*cbt-event-order-select[^>]*data-event-label="([A-E])"[^>]*>([\s\S]*?)<\/select>/g)];
+  assert.deepEqual(selects.map(m => m[1]), ['A', 'B', 'C', 'D', 'E'], 'mỗi sự kiện một ô Thứ tự');
+  const selected = Object.fromEntries(selects.map(m => [m[1], /<option value="(\d*)"[^>]*selected/.exec(m[2])?.[1] || '']));
+  assert.deepEqual(selected, { A: '1', B: '', C: '', D: '', E: '2' });
+  assert.match(selects[0][2], /<option value="">—<\/option>/);
+  assert.match(selects[0][2], /<option value="5"[^>]*>5 · Câu 55<\/option>/);
+  assert.match(html, /is-selected-event[^"]*" data-event-label="A"/);
+  assert.doesNotMatch(html, /cbt-timeline-slots|cbt-sequence-select/, 'bỏ khu chọn riêng bên dưới');
+  // Dòng tóm tắt: Câu 51–55 và thứ tự đã chọn.
+  assert.match(html, /Thứ tự của bạn:/);
+  assert.match(html, /data-slot="1"[^>]*>\s*<b>Câu 51<\/b>\s*A/);
+  assert.match(html, /data-slot="3"[^>]*>\s*<b>Câu 53<\/b>\s*—/);
+});
 
-  const html = renderQuestionCard(listeningOrderItem, { 'lo-item-1': { 1: 'A', 2: 'E' } });
-
-  assert.ok(html.includes('cbt-listening-order-wrap'), 'Must contain listening order wrap');
-  assert.ok(html.includes('cbt-events-pool'), 'Must contain events pool');
-  assert.ok(html.includes('American families are changing'), 'Must contain event text');
-  assert.ok(html.includes('cbt-timeline-slots'), 'Must contain timeline slots');
-  assert.ok(html.includes('Câu 51'), 'Must render slot for position 51');
-  assert.ok(html.includes('Câu 55'), 'Must render slot for position 55');
-  assert.ok(html.includes('Thứ 1'), 'Must render label for step 1');
-  assert.ok(html.includes('Thứ 5'), 'Must render label for step 5');
-  assert.ok(html.includes('cbt-sequence-select'), 'Must render sequence select dropdown');
-  assert.ok(html.includes('is-selected-event'), 'Must mark selected events A and E as used in pool');
-  assert.ok(!html.includes('Gõ câu trả lời của bạn...'), 'Must NOT fall back to short text input!');
+test('dynamic-exam-renderer: assignEventOrder giữ dạng {thứ tự: nhãn}, chọn trùng thì câu kia về "—"', async () => {
+  const { assignEventOrder } = await import('../term-tests/webtest-34-demo/dynamic-exam-renderer.mjs');
+  assert.deepEqual(assignEventOrder({}, 'A', 1, 3), { 1: 'A', 2: '', 3: '' });
+  // B chiếm thứ 1 của A: A về "—".
+  assert.deepEqual(assignEventOrder({ 1: 'A', 2: '', 3: '' }, 'B', 1, 3), { 1: 'B', 2: '', 3: '' });
+  // A đổi từ thứ 1 sang thứ 3: thứ 1 trống.
+  assert.deepEqual(assignEventOrder({ 1: 'A', 2: 'B', 3: '' }, 'A', 3, 3), { 1: '', 2: 'B', 3: 'A' });
+  // Chọn "—": bỏ A khỏi thứ tự.
+  assert.deepEqual(assignEventOrder({ '1': 'A', '2': 'B', '3': 'C' }, 'A', 0, 3), { 1: '', 2: 'B', 3: 'C' });
+  // Bản nháp cũ (khoá chuỗi) vẫn đọc được; không làm thay đổi đối tượng cũ.
+  const old = { '1': 'C', '2': 'A' };
+  assert.deepEqual(assignEventOrder(old, 'B', 2, 3), { 1: 'C', 2: 'B', 3: '' });
+  assert.deepEqual(old, { '1': 'C', '2': 'A' });
 });
 
 // Q11: mỗi phần thi chỉ một audio. Trình phát ở cấp câu chỉ dùng khi phần thi không có audio.
