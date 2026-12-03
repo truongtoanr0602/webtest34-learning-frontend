@@ -10,7 +10,8 @@ import {
   renderSidePanel,
   renderDynamicExam,
   renderQuestionCard,
-  initDynamicExamInteractions
+  initDynamicExamInteractions,
+  renderInlineCloze
 } from '../term-tests/webtest-34-demo/dynamic-exam-renderer.mjs';
 
 test('dynamic-exam-renderer: computes total items and answered count accurately', () => {
@@ -300,6 +301,27 @@ test('dynamic-exam-renderer: renderQuestionCard outputs structured listening_ord
   assert.ok(html.includes('cbt-sequence-select'), 'Must render sequence select dropdown');
   assert.ok(html.includes('is-selected-event'), 'Must mark selected events A and E as used in pool');
   assert.ok(!html.includes('Gõ câu trả lời của bạn...'), 'Must NOT fall back to short text input!');
+});
+
+// Q11: mỗi phần thi chỉ một audio. Trình phát ở cấp câu chỉ dùng khi phần thi không có audio.
+test('dynamic-exam-renderer: sắp xếp thứ tự nghe không dựng trình phát thứ hai khi phần thi đã có audio', () => {
+  const events = [{ label: 'A', text: 'One' }, { label: 'B', text: 'Two' }];
+  const item = { itemVersionId: 'lo-1', position: 51, pedagogicalTypeCode: 'listening_order', events };
+  const docks = html => (html.match(/strict-audio-dock/g) || []).length;
+
+  assert.equal(docks(renderQuestionCard(item, {}, { audioUrl: 'https://example.com/section.mp3' })), 0, 'câu không có audio riêng: không phát lại audio phần thi');
+  assert.equal(docks(renderQuestionCard({ ...item, audioUrl: 'assets/34/test-1/listening.mp3' }, {}, { audioUrl: 'https://example.com/section.mp3' })), 0, 'audio gắn nhầm ở câu bị bỏ qua khi phần thi có audio');
+  assert.equal(docks(renderQuestionCard({ ...item, audioUrl: 'https://example.com/item.mp3' }, {}, { title: 'L' })), 1, 'phần thi không có audio: dùng audio của câu');
+});
+
+test('dynamic-exam-renderer: bảng điền từ bỏ hàng toàn ô rỗng và dòng trống cuối đề khi hiển thị', () => {
+  const prompt = '<table><thead><tr><th colspan="2">Title</th></tr><tr><th style="width:35%"><br></th><th><br></th></tr></thead>' +
+    '<tbody><tr><td><b>Look</b></td><td>dark hair (56)_____ legs</td></tr><tr><td>&nbsp;</td><td> </td></tr></tbody></table><p><br></p><br>';
+  const html = renderInlineCloze({ itemVersionId: 'c1', position: 56, layoutType: 'inline_cloze', interactionType: 'short_text', prompt });
+  assert.equal((html.match(/<tr/g) || []).length, 2, 'chỉ còn hàng tiêu đề và hàng có nội dung');
+  assert.match(html, /Title/);
+  assert.match(html, /data-position="56"/);
+  assert.doesNotMatch(html, /<\/table>\s*(<p>\s*<br\s*\/?>\s*<\/p>|<br\s*\/?>)/, 'không còn dòng trống sau bảng');
 });
 
 test('dynamic-exam-renderer: đề đọc ghép dựng hai tab Bài đọc/Câu hỏi, mặc định mở Bài đọc', () => {

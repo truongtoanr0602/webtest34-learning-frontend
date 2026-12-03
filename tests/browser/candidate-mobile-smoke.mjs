@@ -243,8 +243,8 @@ export const checks = {
     assert.equal(await scrollY(), 150, 'tab Câu hỏi không nhớ vị trí cuộn');
     assert.equal(await page.locator(`${questions} select.candidate-choice-select`).first().inputValue(), 'a', 'mất đáp án khi chuyển tab');
 
-    // Tab dính ngay dưới thanh trên khi cuộn.
-    await scrollTo(400);
+    // Tab dính ngay dưới thanh trên khi cuộn (tờ đề phẳng nên tab Câu hỏi có thể ngắn hơn 400px cuộn).
+    await scrollTo(await page.evaluate(() => Math.min(400, document.documentElement.scrollHeight - innerHeight)));
     const [bar, tabs] = [await box(page, '.cbt-topbar'), await box(page, '#sim-block-3 .split-pane-mobile-toggle')];
     assert.ok(Math.abs(tabs.y - (bar.y + bar.height)) <= 1, `tab không dính dưới thanh trên (tab.y=${tabs.y}, bar=${bar.y + bar.height})`);
 
@@ -558,7 +558,7 @@ export const checks = {
     await alert.waitFor({ state: 'hidden', timeout: 5000 });
   },
   // Nộp bài làm khóa màn hình nên check này phải đứng cuối.
-  // Ticket #34: trình phát thu gọn dính dưới thanh trên khi cuộn qua câu của phần nghe.
+  // Ticket #34 (+ tờ đề phẳng): trình phát thu gọn dính dưới thanh trên khi cuộn qua câu của phần nghe, ở mọi khổ màn hình.
   async stickyAudioPlayer(page, vp) {
     const sec = '#sim-block-5';
     const dock = page.locator(`${sec} .strict-audio-dock`);
@@ -573,10 +573,15 @@ export const checks = {
     }, sec);
     await clickDom(page, `${sec} .btn-sim-audio-play`);
     await page.waitForSelector(`${sec}[data-audio-unlocked="true"]`);
-    const sticky = vp.width < 1024;
-    assert.equal(await dock.evaluate(el => getComputedStyle(el).position), sticky ? 'sticky' : 'static', `vị trí trình phát sai ở ${vp.width}px`);
-    assert.equal(await page.locator(`${sec} .strict-audio-header`).isVisible(), !sticky, `đầu trình phát sai ở ${vp.width}px`);
-    assert.equal(await page.locator(`${sec} .audio-listens-left`).isVisible(), sticky, `số lượt nghe sai ở ${vp.width}px`);
+    // Thanh nghe dính dưới thanh trên ở mọi khổ màn hình, một dòng từ 1280px; âm lượng chỉ hiện từ 1024px.
+    const sticky = true;
+    assert.equal(await dock.evaluate(el => getComputedStyle(el).position), 'sticky', `vị trí trình phát sai ở ${vp.width}px`);
+    assert.equal(await page.locator(`${sec} .candidate-audio-volume`).isVisible(), vp.width >= 1024, `âm lượng sai ở ${vp.width}px`);
+    assert.equal(await page.locator(`${sec} .audio-listens-left`).isVisible(), true, `số lượt nghe không hiện ở ${vp.width}px`);
+    if (vp.width >= 1280) {
+      const [play, vol] = [await page.locator(`${sec} .btn-sim-audio-play`).boundingBox(), await page.locator(`${sec} .candidate-audio-volume`).boundingBox()];
+      assert.ok(Math.abs(play.y + play.height / 2 - (vol.y + vol.height / 2)) < 12, `thanh nghe không nằm một dòng ở ${vp.width}px`);
+    }
     if (sticky) {
       assert.equal((await page.locator(`${sec} .audio-listens-left`).textContent()).trim(), 'Còn 0 lượt nghe');
       assert.equal(await page.locator(`${sec} .sim-audio-bar-track input, ${sec} [class*="seek"]`).count(), 0, 'có nút tua');
@@ -585,7 +590,7 @@ export const checks = {
       await page.waitForTimeout(100);
       const [bar, d] = [await box(page, '.cbt-topbar'), await dock.boundingBox()];
       assert.ok(Math.abs(d.y - (bar.y + bar.height)) <= 1, `trình phát không dính dưới thanh trên ở ${vp.width}px: ${d.y} vs ${bar.y + bar.height}`);
-      assert.ok(d.height <= 120, `trình phát chưa thu gọn ở ${vp.width}px: ${d.height}px`);
+      assert.ok(d.height <= (vp.width >= 1280 ? 80 : 120), `trình phát chưa thu gọn ở ${vp.width}px: ${d.height}px`);
       // Ô đang nhập không bị trình phát che khi được cuộn vào tầm nhìn.
       const mid = page.locator('input[type="text"][data-item-id="it-15"]');
       await mid.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
