@@ -1,14 +1,16 @@
 // NGUỒN: file .ts này; page.js do `npm run build` sinh ra. Import nội bộ viết không có `?rev=`.
-// Trang Buổi thi lại (QM/Admin): tạo buổi, thêm học viên, phòng thi gộp, kết quả và gắn cột Portal bài test gốc.
-// Chấm chi tiết và xem trước/đẩy điểm Portal mở màn sẵn có của Teacher Dashboard cho từng bài được giao thi lại.
+// Trang Buổi thi lại (QM/Admin), thiết kế v2: một trang cho cả quy trình xếp học viên → coi thi → chấm → đẩy Portal.
+// Bảng học viên trung tâm; điểm Portal (quy đổi, chặn điểm) luôn lấy từ bản xem trước của máy chủ, không tính ở trình duyệt.
+// Màn chấm chi tiết vẫn mở Teacher Dashboard sẵn có.
 import { createApiRequest } from '../api/client.js';
 import { authHeaders, defaultApiBase } from '../api/teacher.js';
-import { ICONS } from '../ui/icons.js';
 import { escapeHtml } from '../ui/presentation.js';
-import { formatDashboardScore, resultStatusLabel } from '../results/presentation.js';
+import { formatDashboardScore } from '../results/presentation.js';
 import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } from '../exam-room/presentation.js';
-import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, retakeFormOptionsHtml, missingPortalColumnText, portalColumnLabel, scoreCapControlHtml, gradingUrl, groupByClass, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStudentLink, retakeTypeLabel } from './model.js';
-const ROOM_POLL_MS = 5000;
+import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
+import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeTypeLabel, sessionProgress } from './model.js';
+const ROOM_POLL_MS = 8000;
+const SEARCH_DELAY_MS = 300;
 export function mountRetakePage(root) {
     const $ = (sel) => root.querySelector(sel);
     const token = (() => { try {
@@ -27,41 +29,85 @@ export function mountRetakePage(root) {
     const json = (method, body) => ({
         method, headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
-    const guard = $('#retake-guard');
-    const listView = $('#retake-list-view');
-    const detailView = $('#retake-detail-view');
+    const views = { list: $('#retake-list-view'), detail: $('#retake-detail-view'), proctor: $('#retake-proctor-view') };
     const flash = $('#retake-flash');
     let roomTimer = null;
+    // Trạng thái buổi đang mở: thông tin buổi, kết quả, bản xem trước Portal theo bài được giao, các dòng đã gộp.
     let current = null;
+    let resultGroups = [];
+    let previews = new Map();
+    let previewErrors = [];
+    let rows = [];
+    let filter = '';
+    const selected = new Set();
+    let listStatus = 'open';
+    function showView(name) {
+        for (const [key, el] of Object.entries(views))
+            el.hidden = key !== name;
+        if (name !== 'proctor')
+            stopRoomPolling();
+    }
     function showGuard(message) {
-        guard.hidden = false;
+        $('#retake-guard').hidden = false;
         $('#retake-guard-text').textContent = message;
-        listView.hidden = true;
-        detailView.hidden = true;
-        stopRoomPolling();
+        showView(null);
     }
     function notify(message, tone = 'ok') {
         flash.textContent = message;
         flash.dataset.tone = tone;
         flash.hidden = false;
     }
-    function errorText(error) {
-        return error?.apiMessage || error?.message || 'Có lỗi xảy ra.';
-    }
+    const errorText = (error) => error?.apiMessage || error?.message || 'Có lỗi xảy ra.';
+    const forbidden = (error) => error?.code === 'RETAKE_FORBIDDEN';
+    const badge = (label, tone = '') => `<span class="retake-badge"${tone ? ` data-tone="${tone}"` : ''}>${escapeHtml(label)}</span>`;
     function stopRoomPolling() {
         if (roomTimer)
             clearInterval(roomTimer);
         roomTimer = null;
     }
-    // ---------- Danh sách buổi + tạo buổi ----------
+    // Đóng hộp thoại bằng nút [data-dialog-close].
+    root.querySelectorAll('[data-dialog-close]').forEach(btn => btn.addEventListener('click', () => btn.closest('dialog')?.close()));
+    // ---------- Danh sách buổi ----------
+    async function renderList() {
+        showView('list');
+        const box = $('#retake-session-cards');
+        root.querySelectorAll('[data-status-filter]').forEach(btn => btn.classList.toggle('active', btn.dataset.statusFilter === listStatus));
+        box.innerHTML = '<p class="retake-muted">Đang tải…</p>';
+        try {
+            const { sessions } = await request(retakePaths.sessions(listStatus));
+            box.innerHTML = sessions.length ? sessions.map((s) => {
+                const p = sessionProgress(s);
+                const pct = (n) => (p.total ? (n / p.total) * 100 : 0);
+                return `<a class="retake-session-card" href="#session=${escapeHtml(s.sessionId)}">
+          <div><h3>${escapeHtml(s.title)}</h3><span class="retake-sub">${escapeHtml(retakeModeLabel(s.mode))} · ${p.total} học viên · tạo bởi ${escapeHtml(s.createdBy || '')}</span></div>
+          <div class="retake-hide-narrow">${badge(retakeSessionStatusLabel(s.status), s.status === 'open' ? 'ok' : '')}</div>
+          <div class="retake-hide-narrow"><div class="retake-bar" aria-hidden="true"><i class="synced" style="width:${pct(p.synced)}%"></i><i class="submitted" style="width:${pct(p.submittedOnly)}%"></i></div>
+            <span class="retake-sub">${escapeHtml(p.text)}</span></div>
+          <span aria-hidden="true">›</span>
+        </a>`;
+            }).join('') : `<p class="retake-muted">${listStatus === 'open' ? 'Chưa có buổi nào đang mở. Bấm "+ Tạo buổi" để bắt đầu.' : 'Chưa có buổi nào đã đóng.'}</p>`;
+        }
+        catch (error) {
+            if (forbidden(error)) {
+                showGuard('Chỉ tài khoản QM/Admin được quản lý buổi thi lại.');
+                return;
+            }
+            box.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;
+        }
+    }
+    root.querySelectorAll('[data-status-filter]').forEach(btn => btn.addEventListener('click', () => {
+        listStatus = btn.dataset.statusFilter || 'open';
+        void renderList();
+    }));
+    // ---------- Tạo buổi (hộp thoại) ----------
     const slotSelect = $('#retake-slot');
     slotSelect.innerHTML = RETAKE_SLOT_PRESETS.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('')
         + '<option value="__custom">Khung giờ khác…</option>';
     const slotCustom = $('#retake-slot-custom');
     const modeSelect = $('#retake-mode');
-    const exitLimitField = $('#retake-exit-limit-field');
     slotSelect.addEventListener('change', () => { slotCustom.hidden = slotSelect.value !== '__custom'; });
-    modeSelect.addEventListener('change', () => { exitLimitField.hidden = modeSelect.value !== 'self'; });
+    modeSelect.addEventListener('change', () => { $('#retake-exit-limit-field').hidden = modeSelect.value !== 'self'; });
+    $('#retake-new-btn').addEventListener('click', () => $('#retake-create-dialog').showModal());
     $('#retake-create-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const parsed = buildCreateSessionBody({
@@ -77,6 +123,7 @@ export function mountRetakePage(root) {
         }
         try {
             const { session } = await request(retakePaths.sessions(), json('POST', parsed.body));
+            $('#retake-create-dialog').close();
             notify(`Đã tạo ${session.title}.`);
             location.hash = `session=${session.sessionId}`;
         }
@@ -84,119 +131,228 @@ export function mountRetakePage(root) {
             notify(errorText(error), 'error');
         }
     });
-    async function renderList() {
-        stopRoomPolling();
-        listView.hidden = false;
-        detailView.hidden = true;
-        const body = $('#retake-session-rows');
-        body.innerHTML = '<tr><td colspan="5" class="retake-muted">Đang tải…</td></tr>';
-        try {
-            const { sessions } = await request(retakePaths.sessions());
-            body.innerHTML = sessions.length ? sessions.map((s) => `
-        <tr>
-          <td><a href="#session=${escapeHtml(s.sessionId)}" class="retake-link">${escapeHtml(s.title)}</a></td>
-          <td>${escapeHtml(retakeModeLabel(s.mode))}</td>
-          <td>${s.studentCount ?? 0}</td>
-          <td><span class="retake-badge" data-status="${escapeHtml(s.status)}">${escapeHtml(retakeSessionStatusLabel(s.status))}</span></td>
-          <td class="retake-muted">${escapeHtml(s.createdBy || '')}</td>
-        </tr>`).join('') : '<tr><td colspan="5" class="retake-muted">Chưa có buổi thi lại nào.</td></tr>';
-        }
-        catch (error) {
-            if (error?.code === 'RETAKE_FORBIDDEN') {
-                showGuard('Chỉ tài khoản QM/Admin được quản lý buổi thi lại.');
-                return;
-            }
-            body.innerHTML = `<tr><td colspan="5" class="retake-error">${escapeHtml(errorText(error))}</td></tr>`;
-        }
-    }
     // ---------- Chi tiết buổi ----------
-    const tabs = Array.from(root.querySelectorAll('[data-retake-tab]'));
-    tabs.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.retakeTab || 'students')));
-    function switchTab(tab) {
-        tabs.forEach(btn => {
-            const active = btn.dataset.retakeTab === tab;
-            btn.classList.toggle('active', active);
-            btn.setAttribute('aria-selected', String(active));
-        });
-        for (const name of ['students', 'room', 'results'])
-            $(`#retake-panel-${name}`).hidden = name !== tab;
-        stopRoomPolling();
-        if (tab === 'room') {
-            void loadRoom();
-            roomTimer = setInterval(() => { if (!document.hidden)
-                void loadRoom(); }, ROOM_POLL_MS);
-        }
-        if (tab === 'results')
-            void loadResults();
-    }
     async function renderDetail(sessionId) {
-        listView.hidden = true;
-        detailView.hidden = false;
+        showView('detail');
         try {
-            const { session } = await request(retakePaths.session(sessionId));
+            const [{ session }, { assignments }] = await Promise.all([
+                request(retakePaths.session(sessionId)),
+                request(retakePaths.results(sessionId))
+            ]);
             current = session;
-            $('#retake-title').textContent = session.title;
-            $('#retake-meta').textContent = [
-                retakeModeLabel(session.mode),
-                session.mode === 'self' ? `Rời màn hình tối đa ${session.exitLimit} lần` : '',
-                session.closesAt ? `Hạn nộp ${formatExamDeadline(session.closesAt)}` : '',
-                retakeSessionStatusLabel(session.status)
-            ].filter(Boolean).join(' · ');
-            const link = retakeStudentLink(session.publicToken, location);
-            $('#retake-student-link').value = link;
-            $('#retake-close-btn').hidden = session.status !== 'open';
-            $('#retake-add-form').hidden = session.status !== 'open';
-            renderStudents(session.students || []);
-            switchTab(tabs.find(t => t.classList.contains('active'))?.dataset.retakeTab || 'students');
+            resultGroups = assignments || [];
+            renderHead();
+            rebuildRows();
+            void loadPreviews();
         }
         catch (error) {
-            if (error?.code === 'RETAKE_FORBIDDEN') {
+            if (forbidden(error)) {
                 showGuard('Chỉ tài khoản QM/Admin được quản lý buổi thi lại.');
                 return;
             }
             notify(errorText(error), 'error');
         }
     }
-    function renderStudents(students) {
-        $('#retake-student-count').textContent = `${students.length} học viên`;
-        $('#retake-student-rows').innerHTML = students.length ? students.map(s => `
-      <tr>
-        <td>${escapeHtml(s.name)}</td>
-        <td>${escapeHtml(s.className || '')}</td>
-        <td>${escapeHtml(s.originalTitle || '')}</td>
-        <td>${escapeHtml(s.formTitle || '')}</td>
-        <td>${escapeHtml(retakeTypeLabel(s.retakeType))}</td>
-        <td>${s.hasAttempt ? '<span class="retake-muted">Đã làm bài</span>'
-            : (current?.status === 'open' ? `<button type="button" class="btn-secondary btn-sm" data-remove-entry="${escapeHtml(s.entryId)}">${ICONS.trash} Gỡ</button>` : '')}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="retake-muted">Chưa có học viên. Thêm học viên ở form phía trên.</td></tr>';
+    function renderHead() {
+        const s = current;
+        $('#retake-title').textContent = s.title;
+        $('#retake-meta').innerHTML = [
+            badge(s.mode === 'self' ? `Tự giám sát · cho rời màn hình ${s.exitLimit ?? 0} lần` : 'Thi tập trung', 'info'),
+            badge(retakeSessionStatusLabel(s.status), s.status === 'open' ? 'ok' : ''),
+            s.closesAt ? `<span class="retake-muted">Hạn nộp ${escapeHtml(formatExamDeadline(s.closesAt))}</span>` : '',
+            `<span class="retake-muted">Tạo bởi ${escapeHtml(s.createdBy || '')}</span>`
+        ].join('');
+        const link = retakeStudentLink(s.publicToken, location);
+        $('#retake-student-link').value = link;
+        $('#retake-open-student').href = link;
+        $('#retake-add-btn').hidden = s.status !== 'open';
+        $('#retake-close-btn').hidden = s.status !== 'open';
     }
-    $('#retake-student-rows').addEventListener('click', async (event) => {
-        const btn = event.target.closest('[data-remove-entry]');
-        if (!btn || !current)
+    // Tải bản xem trước Portal của từng bài song song; bảng đã hiện trước, cột Portal điền dần.
+    async function loadPreviews() {
+        const sessionId = current?.sessionId;
+        const groups = resultGroups.filter(g => g.ok);
+        previewErrors = [];
+        await Promise.all(groups.map(async (g) => {
+            try {
+                const { preview } = await request(portalSyncPreviewPath(g.classId, g.assignmentId));
+                if (current?.sessionId !== sessionId)
+                    return;
+                previews.set(g.assignmentId, preview);
+            }
+            catch (error) {
+                previews.delete(g.assignmentId);
+                previewErrors.push(`${g.className}: ${portalSyncErrorView(error).message}`);
+            }
+            if (current?.sessionId === sessionId)
+                rebuildRows();
+        }));
+    }
+    function rebuildRows() {
+        rows = buildRetakeRows(current?.students || [], resultGroups, previews, current || {});
+        for (const id of [...selected])
+            if (!rows.some(r => r.entryId === id && r.state.selectable))
+                selected.delete(id);
+        renderStats();
+        renderRows();
+        const note = $('#retake-portal-note');
+        note.hidden = !previewErrors.length;
+        note.textContent = previewErrors.length ? `Chưa đọc được Portal — ${previewErrors.join('; ')}` : '';
+        const doing = rows.filter(r => r.state.key === 'doing').length;
+        const closeBtn = $('#retake-close-btn');
+        closeBtn.disabled = doing > 0;
+        const hint = $('#retake-close-hint');
+        hint.hidden = !(current?.status === 'open' && doing > 0);
+        hint.textContent = `Đóng buổi bật khi không còn ai đang thi (còn ${doing}).`;
+    }
+    function renderStats() {
+        const s = retakeStats(rows);
+        const items = [
+            ['', s.all, 'Học viên', ''], ['submitted', s.submitted, 'Chờ chấm', 'warn'], ['notSubmitted', s.notSubmitted, 'Chưa nộp', ''],
+            ['toPush', s.toPush, 'Chờ đẩy Portal', 'warn'], ['error', s.error, 'Lỗi Portal', 'bad']
+        ];
+        $('#retake-stats').innerHTML = items.map(([key, n, label, tone]) => `<button type="button" class="retake-stat${filter === key ? ' active' : ''}" data-filter="${key}"${tone && n ? ` data-tone="${tone}"` : ''} aria-pressed="${filter === key}"><b>${n}</b><span>${label}</span></button>`).join('');
+    }
+    function portalCell(row) {
+        const p = row.preview;
+        if (!p || ['todo', 'doing', 'submitted'].includes(row.state.key))
+            return '—';
+        if (row.state.key === 'pushed')
+            return `<strong>${escapeHtml(String(p.portalScore))}</strong>`;
+        if (p.convertedScore === null || p.convertedScore === undefined)
+            return '—';
+        const capped = p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
+        return `<span class="retake-muted">→ ${escapeHtml(String(p.convertedScore))}</span>${capped ? `<span class="retake-sub">chặn từ ${escapeHtml(String(p.uncappedScore))}</span>` : ''}`;
+    }
+    // Công tắc Chặn điểm (thi nâng điểm). "Vượt trần" dựa trên điểm quy đổi của máy chủ khi chưa chặn.
+    function capControl(row) {
+        if (row.retakeType !== 'nang_diem' || !row.scoreCap)
+            return '';
+        const on = Boolean(row.scoreCapApplied);
+        const over = !on && row.preview?.convertedScore !== null && row.preview?.convertedScore !== undefined && row.preview.convertedScore > row.scoreCap;
+        return `<button type="button" class="retake-switch" role="switch" aria-checked="${on}" data-cap="${escapeHtml(row.entryId)}"${current?.status !== 'open' && !on ? ' disabled' : ''}><span class="track"></span>Chặn điểm · trần ${row.scoreCap}</button>${over ? '<span class="retake-over">Vượt trần</span>' : ''}`;
+    }
+    function rowHtml(row) {
+        const open = current?.status === 'open';
+        const canEdit = open && !row.hasAttempt;
+        const original = String(row.originalTitle || '').split(' · ').slice(0, -1).join(' · ') || row.originalTitle || '';
+        return `<tr>
+      <td class="retake-check"><input type="checkbox" data-select="${escapeHtml(row.entryId)}" ${row.state.selectable ? '' : 'disabled'} ${selected.has(row.entryId) ? 'checked' : ''} aria-label="Chọn ${escapeHtml(row.name)}"></td>
+      <td class="retake-who"><strong>${escapeHtml(row.name)}</strong><span class="retake-sub">${escapeHtml(row.className || '')}${row.email ? ` · ${escapeHtml(row.email)}` : ''}</span></td>
+      <td>${escapeHtml(original)}<span class="retake-sub">${escapeHtml(row.formTitle || '')}</span></td>
+      <td>${escapeHtml(retakeTypeLabel(row.retakeType))}${capControl(row)}</td>
+      <td>${badge(row.state.label, row.state.tone)}${row.state.absent ? ` ${badge('Vắng', 'bad')}` : ''}${row.state.reason ? `<span class="retake-reason">${escapeHtml(row.state.reason)}</span>` : ''}</td>
+      <td class="num">${row.total ? escapeHtml(formatDashboardScore(row.total)) : '—'}</td>
+      <td class="num">${portalCell(row)}${row.retakeType === 'nang_diem' && row.preview ? '<span class="retake-sub">ô (Thi lại)</span>' : ''}</td>
+      <td><div class="retake-menu"><button type="button" class="retake-menu-btn" data-menu aria-haspopup="true" aria-label="Thao tác khác cho ${escapeHtml(row.name)}">⋯</button>
+        <div class="retake-menu-pop" role="menu">
+          ${row.attemptId ? `<a role="menuitem" href="${escapeHtml(gradingUrl(row.classId, row.retakeAssignmentId, row.attemptId, location))}">Chấm chi tiết (Teacher Dashboard)</a>` : '<button type="button" role="menuitem" disabled>Chấm chi tiết (chưa có bài làm)</button>'}
+          <button type="button" role="menuitem" data-change-type="${escapeHtml(row.entryId)}" data-to="${row.retakeType === 'nang_diem' ? 'thi_bu' : 'nang_diem'}" ${canEdit ? '' : 'disabled'}>Đổi sang ${row.retakeType === 'nang_diem' ? 'Thi bù' : 'Thi nâng điểm'}</button>
+          <button type="button" role="menuitem" class="danger" data-remove="${escapeHtml(row.entryId)}" ${canEdit ? '' : 'disabled'}>Xoá khỏi buổi</button>
+        </div></div></td>
+    </tr>`;
+    }
+    function renderRows() {
+        const list = rows.filter(r => matchesRetakeFilter(r, filter));
+        $('#retake-student-count').textContent = `· ${list.length}${filter ? ` / ${rows.length}` : ''}`;
+        $('#retake-rows').innerHTML = list.length ? list.map(rowHtml).join('')
+            : `<tr><td colspan="8" class="retake-muted">${rows.length ? 'Không có học viên ở trạng thái này.' : 'Chưa có học viên. Bấm "+ Thêm học viên".'}</td></tr>`;
+        const pushBtn = $('#retake-push-btn');
+        pushBtn.disabled = !selected.size;
+        pushBtn.textContent = `Đẩy điểm Portal (${selected.size})`;
+        const selectable = list.filter(r => r.state.selectable);
+        const all = $('#retake-select-all');
+        all.disabled = !selectable.length;
+        all.checked = Boolean(selectable.length) && selectable.every(r => selected.has(r.entryId));
+    }
+    $('#retake-stats').addEventListener('click', event => {
+        const btn = event.target.closest('[data-filter]');
+        if (!btn)
             return;
-        if (!confirm('Gỡ học viên này khỏi buổi thi lại?'))
+        filter = filter === btn.dataset.filter ? '' : (btn.dataset.filter || '');
+        renderStats();
+        renderRows();
+    });
+    $('#retake-select-all').addEventListener('change', event => {
+        const on = event.target.checked;
+        for (const r of rows.filter(x => matchesRetakeFilter(x, filter) && x.state.selectable))
+            (on ? selected.add(r.entryId) : selected.delete(r.entryId));
+        renderRows();
+    });
+    $('#retake-rows').addEventListener('change', event => {
+        const box = event.target.closest('[data-select]');
+        if (!box)
             return;
-        try {
-            await request(retakePaths.student(current.sessionId, btn.dataset.removeEntry), json('DELETE'));
-            notify('Đã gỡ học viên.');
-            await renderDetail(current.sessionId);
+        (box.checked ? selected.add(box.dataset.select) : selected.delete(box.dataset.select));
+        renderRows();
+    });
+    // Menu "⋯", công tắc chặn điểm, đổi loại thi, xoá.
+    root.addEventListener('click', event => {
+        const target = event.target;
+        const menuBtn = target.closest('[data-menu]');
+        root.querySelectorAll('.retake-menu.open').forEach(m => { if (!menuBtn || m !== menuBtn.parentElement)
+            m.classList.remove('open'); });
+        if (menuBtn)
+            menuBtn.parentElement.classList.toggle('open');
+    });
+    $('#retake-rows').addEventListener('click', async (event) => {
+        const target = event.target;
+        const cap = target.closest('[data-cap]');
+        const change = target.closest('[data-change-type]');
+        const remove = target.closest('[data-remove]');
+        if (!current)
+            return;
+        if (cap) {
+            const applied = cap.getAttribute('aria-checked') !== 'true';
+            cap.disabled = true;
+            try {
+                await request(retakePaths.scoreCap(current.sessionId, cap.dataset.cap), json('POST', { applied }));
+                notify(applied ? 'Đã chặn điểm: điểm Portal lấy mức thấp hơn giữa điểm thi lại và mức trần.' : 'Đã bỏ chặn điểm.');
+                await renderDetail(current.sessionId);
+            }
+            catch (error) {
+                cap.disabled = false;
+                notify(errorText(error), 'error');
+            }
         }
-        catch (error) {
-            notify(errorText(error), 'error');
+        if (change && !change.disabled) {
+            const to = change.dataset.to;
+            if (!confirm(`Đổi học viên này sang ${retakeTypeLabel(to)}?`))
+                return;
+            try {
+                await request(retakePaths.changeType(current.sessionId, change.dataset.changeType), json('POST', { retakeType: to }));
+                notify(`Đã đổi sang ${retakeTypeLabel(to)}.`);
+                await renderDetail(current.sessionId);
+            }
+            catch (error) {
+                notify(errorText(error), 'error');
+            }
+        }
+        if (remove && !remove.disabled) {
+            if (!confirm('Xoá học viên này khỏi buổi thi lại?'))
+                return;
+            try {
+                await request(retakePaths.student(current.sessionId, remove.dataset.remove), json('DELETE'));
+                notify('Đã xoá học viên khỏi buổi.');
+                await renderDetail(current.sessionId);
+            }
+            catch (error) {
+                notify(errorText(error), 'error');
+            }
         }
     });
     $('#retake-copy-link').addEventListener('click', async () => {
-        const value = $('#retake-student-link').value;
+        const input = $('#retake-student-link');
         try {
-            await navigator.clipboard.writeText(value);
+            await navigator.clipboard.writeText(input.value);
             notify('Đã sao chép link chung của buổi.');
         }
         catch {
-            $('#retake-student-link').select();
+            input.select();
         }
     });
     $('#retake-close-btn').addEventListener('click', async () => {
-        if (!current || !confirm('Đóng buổi thi lại? Sau khi đóng, học viên không bắt đầu được lần làm mới (trừ khi được cấp quyền làm lại).'))
+        if (!current || !confirm('Đóng buổi thi lại? Sau khi đóng, học viên không bắt đầu được lần làm mới.'))
             return;
         try {
             await request(retakePaths.close(current.sessionId), json('POST'));
@@ -207,83 +363,238 @@ export function mountRetakePage(root) {
             notify(errorText(error), 'error');
         }
     });
-    // ---------- Thêm học viên: lớp → bài gốc → học viên → đề thi lại → loại ----------
-    const classSel = $('#retake-add-class');
+    // ---------- Thêm học viên: tìm → bài gốc (gợi ý loại thi) → đề thi lại tự chọn ----------
+    const addDialog = $('#retake-add-dialog');
+    const search = $('#retake-search');
+    const hits = $('#retake-hits');
     const originalSel = $('#retake-add-original');
-    const studentSel = $('#retake-add-student');
-    const formSel = $('#retake-add-form-version');
-    let classesLoaded = false;
-    const resetSelect = (sel, label) => { sel.innerHTML = `<option value="">${escapeHtml(label)}</option>`; sel.disabled = true; };
-    async function ensureClasses() {
-        if (classesLoaded)
-            return;
-        const { classes } = await request(retakePaths.classes());
-        classSel.innerHTML = '<option value="">— Chọn lớp gốc —</option>' + classes.map((c) => `<option value="${escapeHtml(c.classId)}" data-course="${escapeHtml(c.courseCode || '')}">${escapeHtml(c.name)} · Khối ${escapeHtml(c.courseCode || '')}</option>`).join('');
-        classesLoaded = true;
+    const addOk = $('#retake-add-ok');
+    let searchTimer = null;
+    let searchSeq = 0;
+    let found = [];
+    let picked = null;
+    let options = [];
+    let pickedForm = null;
+    function addError(message = '') {
+        const el = $('#retake-add-error');
+        el.hidden = !message;
+        el.textContent = message;
     }
-    classSel.addEventListener('change', async () => {
-        resetSelect(originalSel, '— Chọn bài test gốc —');
-        resetSelect(studentSel, '— Chọn học viên —');
-        resetSelect(formSel, '— Chọn đề thi lại —');
-        const classId = classSel.value;
-        if (!classId)
+    $('#retake-add-btn').addEventListener('click', () => {
+        search.value = '';
+        hits.hidden = true;
+        $('#retake-add-details').hidden = true;
+        picked = null;
+        addOk.disabled = true;
+        addError();
+        addDialog.showModal();
+        search.focus();
+    });
+    search.addEventListener('input', () => {
+        if (searchTimer)
+            clearTimeout(searchTimer);
+        const q = search.value.trim();
+        if (q.length < 2) {
+            hits.hidden = true;
             return;
+        }
+        searchTimer = setTimeout(async () => {
+            const seq = ++searchSeq;
+            try {
+                const { students } = await request(retakePaths.searchStudents(q));
+                if (seq !== searchSeq)
+                    return;
+                found = students;
+                hits.hidden = false;
+                hits.innerHTML = students.length ? students.map((s, i) => `<button type="button" class="retake-hit" role="option" data-hit="${i}">${escapeHtml(s.name)} - ${escapeHtml(s.className)} - ${escapeHtml(s.email || 'Chưa có email')}</button>`).join('')
+                    : '<p class="retake-muted retake-pad">Không tìm thấy học viên.</p>';
+            }
+            catch (error) {
+                addError(errorText(error));
+            }
+        }, SEARCH_DELAY_MS);
+    });
+    hits.addEventListener('click', async (event) => {
+        const hit = event.target.closest('[data-hit]');
+        if (!hit || !current)
+            return;
+        hits.querySelectorAll('[data-hit]').forEach(h => h.setAttribute('aria-selected', String(h === hit)));
+        picked = found[Number(hit.dataset.hit)];
+        addOk.disabled = true;
+        addError();
         try {
-            const { assignments } = await request(retakePaths.classAssignments(classId));
-            // Chỉ bài chính thức mới làm bài gốc (QM/Admin cũng thấy bài thi lại trong danh sách lớp).
-            const originals = assignments.filter((a) => !a.retakeSessionId);
-            originalSel.innerHTML = '<option value="">— Chọn bài test gốc —</option>' + originals.map((a) => `<option value="${escapeHtml(a.assignmentId)}">${escapeHtml(a.title)}</option>`).join('');
-            originalSel.disabled = false;
+            ({ options } = await request(retakePaths.studentOptions(current.sessionId, picked.classId, picked.studentRef)));
+            $('#retake-add-picked').textContent = `${picked.name} · ${picked.className} · Khối ${picked.courseCode}`;
+            $('#retake-add-details').hidden = false;
+            const firstFree = options.findIndex((o) => !o.alreadyInSession);
+            originalSel.innerHTML = options.length ? options.map((o, i) => `<option value="${i}" ${o.alreadyInSession ? 'disabled' : ''}>${escapeHtml(o.title)} — ${escapeHtml(o.alreadyInSession ? 'đã có trong buổi' : o.resultLabel)}</option>`).join('')
+                : '<option value="">Lớp này chưa có bài được giao nào cho học viên</option>';
+            if (firstFree >= 0)
+                originalSel.value = String(firstFree);
+            await onOriginalChange();
         }
         catch (error) {
-            notify(errorText(error), 'error');
+            addError(errorText(error));
         }
     });
-    // Chọn bài gốc: tải học viên của bài và đề thi lại của đúng bài test đó (mỗi bài test một đề thi lại, tự chọn sẵn).
-    originalSel.addEventListener('change', async () => {
-        resetSelect(studentSel, '— Chọn học viên —');
-        resetSelect(formSel, '— Chọn đề thi lại —');
-        if (!originalSel.value)
+    async function onOriginalChange() {
+        const option = options[Number(originalSel.value)];
+        const suggest = $('#retake-add-suggest');
+        pickedForm = null;
+        addOk.disabled = true;
+        if (!option || option.alreadyInSession) {
+            suggest.hidden = true;
+            $('#retake-add-form-info').textContent = '';
             return;
-        const courseCode = classSel.selectedOptions[0]?.dataset.course || '';
+        }
+        suggest.hidden = false;
+        suggest.innerHTML = `<strong>Gợi ý: ${escapeHtml(retakeTypeLabel(option.suggestedType))}</strong> — ${escapeHtml(option.suggestedType === 'nang_diem' ? 'học viên đã có điểm chính thức bài này.' : 'học viên chưa có điểm chính thức bài này.')}`;
+        const radio = root.querySelector(`input[name="retake-type"][value="${option.suggestedType}"]`);
+        if (radio)
+            radio.checked = true;
+        const info = $('#retake-add-form-info');
+        info.textContent = 'Đang tìm đề thi lại…';
         try {
-            const [{ students }, { forms }] = await Promise.all([
-                request(retakePaths.assignmentStudents(classSel.value, originalSel.value)),
-                request(retakePaths.forms(courseCode, originalSel.value))
-            ]);
-            studentSel.innerHTML = '<option value="">— Chọn học viên —</option>' + students.map((s) => `<option value="${escapeHtml(s.studentRef)}">${escapeHtml(s.name)} · ${escapeHtml(resultStatusLabel(s.status))}</option>`).join('');
-            studentSel.disabled = false;
-            formSel.innerHTML = retakeFormOptionsHtml(forms);
-            formSel.disabled = !forms.length;
-            if (forms.length === 1)
-                formSel.value = forms[0].formVersionId;
+            const { forms } = await request(retakePaths.forms(option.courseCode, option.assignmentId));
+            pickedForm = forms[0] || null;
+            info.innerHTML = pickedForm
+                ? `Đề thi lại: <strong>${escapeHtml(pickedForm.title)}${pickedForm.version ? ` · v${pickedForm.version}` : ''}</strong> (tự chọn, mỗi bài test có một đề thi lại).`
+                : '<span class="retake-error">Bài test này chưa có đề thi lại đã phát hành. Tạo ở Test Studio → Đề thi lại.</span>';
+            addOk.disabled = !pickedForm;
         }
         catch (error) {
-            notify(errorText(error), 'error');
+            info.textContent = '';
+            addError(errorText(error));
         }
-    });
+    }
+    originalSel.addEventListener('change', () => { void onOriginalChange(); });
     $('#retake-add-form').addEventListener('submit', async (event) => {
         event.preventDefault();
-        if (!current)
-            return;
+        const option = options[Number(originalSel.value)];
         const retakeType = root.querySelector('input[name="retake-type"]:checked')?.value;
-        if (!originalSel.value || !studentSel.value || !formSel.value || !retakeType) {
-            notify('Hãy chọn đủ lớp, bài gốc, học viên, đề thi lại và loại thi.', 'error');
+        if (!current || !picked || !option || !pickedForm || !retakeType)
             return;
-        }
+        addOk.disabled = true;
         try {
             await request(retakePaths.students(current.sessionId), json('POST', {
-                originalAssignmentId: originalSel.value, studentRef: studentSel.value, formVersionId: formSel.value, retakeType
+                originalAssignmentId: option.assignmentId, studentRef: picked.studentRef, formVersionId: pickedForm.formVersionId, retakeType
             }));
-            notify(`Đã thêm ${studentSel.selectedOptions[0]?.textContent?.split(' · ')[0] || 'học viên'}.`);
-            studentSel.value = '';
+            addDialog.close();
+            notify(`Đã thêm ${picked.name} (${retakeTypeLabel(retakeType)}).`);
             await renderDetail(current.sessionId);
         }
         catch (error) {
-            notify(errorText(error), 'error');
+            addOk.disabled = false;
+            addError(errorText(error));
         }
     });
-    // ---------- Phòng thi gộp ----------
+    // ---------- Đẩy điểm Portal theo lô ----------
+    const pushDialog = $('#retake-push-dialog');
+    const pushOk = $('#retake-push-ok');
+    let plan = [];
+    $('#retake-push-btn').addEventListener('click', async () => {
+        if (!current || !selected.size)
+            return;
+        plan = pushGroups(rows, selected);
+        const body = $('#retake-push-body');
+        body.innerHTML = '<p class="retake-muted">Đang kiểm tra cột Portal…</p>';
+        pushOk.disabled = true;
+        pushOk.hidden = false;
+        pushDialog.showModal();
+        // Mỗi bài: cột đã gắn, hoặc cột gợi ý (gắn khi xác nhận), hoặc để QM chọn.
+        await Promise.all(plan.map(async (group) => {
+            try {
+                const s = await request(retakePaths.portalSuggestion(group.classId, group.assignmentId));
+                group.suggestion = s;
+                group.columnId = s.linkedPortalClassTestId || s.suggested?.portalClassTestId || null;
+            }
+            catch (error) {
+                group.error = errorText(error);
+            }
+        }));
+        renderPushPlan();
+    });
+    function columnName(group) {
+        const tests = group.suggestion?.candidates || [];
+        const test = tests.find((t) => t.portalClassTestId === group.columnId);
+        return test ? `${test.name}${group.rows[0].retakeType === 'nang_diem' ? ' (Thi lại)' : ''}` : '';
+    }
+    function renderPushPlan() {
+        const blocked = rows.filter(r => r.state.key === 'error' && plan.some(g => g.assignmentId === r.retakeAssignmentId));
+        $('#retake-push-body').innerHTML = plan.map((group, gi) => {
+            const first = group.rows[0];
+            const candidates = group.suggestion?.candidates || [];
+            const column = group.error
+                ? `<p class="retake-error">${escapeHtml(group.error)}</p>`
+                : (group.suggestion?.linkedPortalClassTestId || group.suggestion?.suggested
+                    ? `<span class="retake-muted">ô Portal "${escapeHtml(columnName(group))}"${group.suggestion.linkedPortalClassTestId ? '' : ' · sẽ gắn khi xác nhận'}</span>`
+                    : `<label class="retake-muted">Không tìm thấy cột bài gốc, hãy chọn: <select data-column="${gi}"><option value="">— Chọn cột —</option>${candidates.map((t) => `<option value="${t.portalClassTestId}">${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('')}</select></label>`);
+            return `<section class="retake-push-group">
+        <h3>${escapeHtml(first.className)} · ${escapeHtml(retakeTypeLabel(first.retakeType))} · ${escapeHtml(String(first.originalTitle || '').split(' · ').slice(0, -1).join(' · '))}</h3>
+        ${column}
+        <table><tbody>${group.rows.map((r) => {
+                const p = r.preview || {};
+                const capped = p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
+                return `<tr><td>${escapeHtml(r.name)}</td><td class="num">${escapeHtml(formatDashboardScore(r.total))}</td>
+            <td class="num"><strong>→ ${escapeHtml(String(p.convertedScore ?? '—'))}</strong>${capped ? ` <span class="retake-muted">(chặn từ ${escapeHtml(String(p.uncappedScore))})</span>` : ''}</td></tr>`;
+            }).join('')}</tbody></table>
+        <p class="retake-push-status" data-push-status="${gi}"></p>
+      </section>`;
+        }).join('') + (blocked.length ? `<p class="retake-muted">Không đẩy: ${blocked.map(r => `${escapeHtml(r.name)} — ${escapeHtml(r.state.reason)}`).join('; ')}.</p>` : '');
+        pushOk.disabled = !plan.some(g => !g.error && g.columnId);
+    }
+    $('#retake-push-body').addEventListener('change', event => {
+        const select = event.target.closest('[data-column]');
+        if (!select)
+            return;
+        plan[Number(select.dataset.column)].columnId = select.value ? Number(select.value) : null;
+        pushOk.disabled = !plan.some(g => !g.error && g.columnId);
+    });
+    // Từng bài: gắn cột nếu chưa gắn → xem trước mới (vân tay mới) → đồng bộ đúng các học viên đã chọn còn "điền được".
+    pushOk.addEventListener('click', async () => {
+        pushOk.disabled = true;
+        let failures = 0;
+        for (const [gi, group] of plan.entries()) {
+            const status = root.querySelector(`[data-push-status="${gi}"]`);
+            const say = (text, tone = '') => { status.textContent = text; status.dataset.tone = tone; };
+            if (group.error || !group.columnId) {
+                say('Bỏ qua: chưa có cột Portal.', 'bad');
+                failures += 1;
+                continue;
+            }
+            try {
+                if (group.suggestion?.linkedPortalClassTestId !== group.columnId) {
+                    say('Đang gắn cột Portal…');
+                    await request(retakePaths.portalLink(group.classId, group.assignmentId), json('POST', { portalClassTestId: group.columnId }));
+                }
+                say('Đang xem trước…');
+                const { preview } = await request(portalSyncPreviewPath(group.classId, group.assignmentId));
+                const ready = new Set((preview.rows || []).filter((r) => r.status === 'ready').map((r) => r.studentRef));
+                const refs = group.refs.filter((r) => ready.has(r));
+                if (!refs.length) {
+                    say('Không còn học viên nào điền được (ô Portal đã có điểm hoặc bị chặn).', 'bad');
+                    failures += 1;
+                    continue;
+                }
+                say('Đang ghi điểm và đọc lại xác nhận…');
+                const { sync } = await request(portalSyncPath(group.classId, group.assignmentId), json('POST', syncRequestBody(preview.fingerprint, refs)));
+                const bad = (sync.summary.failed || 0) + (sync.summary.mismatch || 0) + (sync.summary.blocked || 0);
+                if (bad || sync.stopped)
+                    failures += 1;
+                say(`${sync.stopped ? `Đã dừng: ${portalSyncErrorView({ code: sync.stopped }).message} ` : ''}${syncSummaryText(sync.summary)}`, bad || sync.stopped ? 'bad' : 'ok');
+            }
+            catch (error) {
+                failures += 1;
+                say(portalSyncErrorView(error).message, 'bad');
+            }
+        }
+        pushOk.hidden = true;
+        selected.clear();
+        notify(failures ? 'Đã đẩy điểm, có bài chưa thành công — xem chi tiết trong hộp thoại.' : 'Đã đẩy điểm và đọc lại xác nhận trên Portal.', failures ? 'error' : 'ok');
+        if (current)
+            await renderDetail(current.sessionId);
+    });
+    // ---------- Chế độ coi thi ----------
     async function loadRoom() {
         if (!current)
             return;
@@ -296,22 +607,36 @@ export function mountRetakePage(root) {
             const errors = (room.assignments || []).filter((a) => !a.ok);
             box.innerHTML = (current.mode !== 'exam' ? '<p class="retake-muted">Buổi tự giám sát: học viên tự bắt đầu trong hạn, không có phòng chờ.</p>' : '')
                 + errors.map((a) => `<p class="retake-error">${escapeHtml(a.className)} · ${escapeHtml(a.formTitle)}: ${escapeHtml(a.message || a.error)}</p>`).join('')
-                + groupByClass(room.students || []).map(group => `
-          <h4 class="retake-group-title">${ICONS.classes} Lớp ${escapeHtml(group.className)}</h4>
-          <table class="retake-table"><thead><tr><th>Học viên</th><th>Bài gốc</th><th>Đề</th><th>Trạng thái</th><th>Kết nối</th><th>Sự cố</th><th>Hạn nộp</th></tr></thead><tbody>
-          ${group.rows.map((s) => `<tr>
-            <td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.originalTitle || '')}</td><td>${escapeHtml(s.formTitle || '')}</td>
-            <td>${escapeHtml(formatExamRoomStatus(s.status))}</td>
-            <td>${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}</td>
-            <td>${Number(s.incidentCount) || 0}</td>
-            <td class="retake-muted">${s.deadlineAt ? escapeHtml(formatExamDeadline(s.deadlineAt)) : '—'}</td>
-          </tr>`).join('')}</tbody></table>`).join('')
-                || '<p class="retake-muted">Chưa có học viên trong phòng thi.</p>';
+                + (groupByClass(room.students || []).map(group => `<section class="retake-card retake-room-group">
+            <h3>Lớp ${escapeHtml(group.className)} <span class="retake-muted">· ${group.rows.length} học viên</span></h3>
+            ${group.rows.map((s) => `<div class="retake-room-row"><span>${escapeHtml(s.name)}<span class="retake-sub">${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}${s.deadlineAt ? ` · hạn ${escapeHtml(formatExamDeadline(s.deadlineAt))}` : ''}</span></span>
+              <span class="retake-badges">${Number(s.incidentCount) ? badge(`Rời ${Number(s.incidentCount)}`, 'warn') : ''}${badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''))}</span></div>`).join('')}
+          </section>`).join('') || '<p class="retake-muted">Chưa có học viên trong phòng thi.</p>');
         }
         catch (error) {
             box.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;
         }
     }
+    async function renderProctor(sessionId) {
+        showView('proctor');
+        if (current?.sessionId !== sessionId) {
+            try {
+                ({ session: current } = await request(retakePaths.session(sessionId)));
+            }
+            catch (error) {
+                notify(errorText(error), 'error');
+                return;
+            }
+        }
+        $('#retake-proctor-title').textContent = `Coi thi · ${current.title}`;
+        $('#retake-proctor-back').href = `#session=${sessionId}`;
+        await loadRoom();
+        stopRoomPolling();
+        roomTimer = setInterval(() => { if (!document.hidden)
+            void loadRoom(); }, ROOM_POLL_MS);
+    }
+    $('#retake-proctor-btn').addEventListener('click', () => { if (current)
+        location.hash = `session=${current.sessionId}&view=proctor`; });
     $('#retake-start-btn').addEventListener('click', async () => {
         if (!current || !confirm('Bắt đầu bài cho toàn bộ học viên đang chờ trong buổi?'))
             return;
@@ -341,112 +666,31 @@ export function mountRetakePage(root) {
             notify(errorText(error), 'error');
         }
     });
-    // ---------- Kết quả + Portal ----------
-    async function loadResults() {
-        if (!current)
-            return;
-        const box = $('#retake-results-body');
-        box.innerHTML = '<p class="retake-muted">Đang tải…</p>';
-        try {
-            const { assignments } = await request(retakePaths.results(current.sessionId));
-            box.innerHTML = assignments.length ? assignments.map((a) => {
-                const header = `<div class="retake-result-head">
-            <div><strong>Lớp ${escapeHtml(a.className)}</strong> · ${escapeHtml(retakeTypeLabel(a.retakeType))} · ${escapeHtml(a.originalTitle)} → ${escapeHtml(a.formTitle)}</div>
-            <div class="retake-actions">
-              <button type="button" class="btn-secondary btn-sm" data-portal-suggest data-class="${escapeHtml(a.classId)}" data-assignment="${escapeHtml(a.assignmentId)}">${ICONS.link} ${escapeHtml(portalColumnLabel(a.retakeType))}</button>
-              <a class="btn-secondary btn-sm" href="${escapeHtml(gradingUrl(a.classId, a.assignmentId, null, location))}">${ICONS.externalLink} Chấm &amp; đẩy điểm</a>
-            </div>
-          </div>
-          <div class="retake-portal-slot" data-portal-slot="${escapeHtml(a.assignmentId)}"></div>`;
-                if (!a.ok)
-                    return `<section class="retake-card">${header}<p class="retake-error">${escapeHtml(a.message || a.error)}</p></section>`;
-                const rows = a.results.students.map((s) => `<tr>
-            <td>${escapeHtml(s.name)}</td>
-            <td>${escapeHtml(retakeTypeLabel(s.retakeType))}</td>
-            <td>${escapeHtml(resultStatusLabel(s.status))}</td>
-            <td><strong>${escapeHtml(formatDashboardScore(s.total))}</strong>${scoreCapControlHtml(s)}</td>
-            <td>${s.attemptId ? `<a class="retake-link" href="${escapeHtml(gradingUrl(a.classId, a.assignmentId, s.attemptId, location))}">Chấm chi tiết</a>` : '—'}</td>
-          </tr>`).join('');
-                return `<section class="retake-card">${header}
-          <table class="retake-table"><thead><tr><th>Học viên</th><th>Loại thi</th><th>Trạng thái</th><th>Điểm</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-        </section>`;
-            }).join('') : '<p class="retake-muted">Chưa có bài thi lại nào trong buổi.</p>';
-        }
-        catch (error) {
-            box.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;
-        }
-    }
-    $('#retake-results-body').addEventListener('click', async (event) => {
-        const target = event.target;
-        const suggestBtn = target.closest('[data-portal-suggest]');
-        const linkBtn = target.closest('[data-portal-link]');
-        const capBtn = target.closest('[data-score-cap]');
-        if (capBtn && current) {
-            const applied = capBtn.dataset.applied !== 'true';
-            capBtn.disabled = true;
-            try {
-                await request(retakePaths.scoreCap(current.sessionId, capBtn.dataset.scoreCap), json('POST', { applied }));
-                notify(applied ? 'Đã chặn điểm: điểm Portal lấy mức thấp hơn giữa điểm thi lại và mức trần.' : 'Đã bỏ chặn điểm.');
-                await loadResults();
-            }
-            catch (error) {
-                capBtn.disabled = false;
-                notify(errorText(error), 'error');
-            }
-            return;
-        }
-        if (suggestBtn) {
-            const { class: classId, assignment } = suggestBtn.dataset;
-            const slot = root.querySelector(`[data-portal-slot="${CSS.escape(assignment)}"]`);
-            slot.innerHTML = '<p class="retake-muted">Đang tìm cột trên Portal…</p>';
-            try {
-                const s = await request(retakePaths.portalSuggestion(classId, assignment));
-                const options = (s.candidates || []).map((t) => `<option value="${t.portalClassTestId}" ${s.suggested?.portalClassTestId === t.portalClassTestId ? 'selected' : ''}>${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('');
-                slot.innerHTML = s.candidates?.length ? `<div class="retake-portal-row">
-            <span>${s.suggested ? 'Gợi ý:' : 'Không tìm thấy cột đúng tên, hãy chọn:'}</span>
-            <select data-portal-select>${options}</select>
-            <button type="button" class="btn-primary btn-sm" data-portal-link data-class="${escapeHtml(classId)}" data-assignment="${escapeHtml(assignment)}">${ICONS.check} Xác nhận gắn cột</button>
-            ${s.linkedPortalClassTestId ? '<span class="retake-muted">Đã gắn trước đó.</span>' : ''}
-          </div>`
-                    : `<p class="retake-error">${escapeHtml(missingPortalColumnText(s.retakeType))}</p>`;
-            }
-            catch (error) {
-                slot.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;
-            }
-        }
-        if (linkBtn) {
-            const { class: classId, assignment } = linkBtn.dataset;
-            const select = linkBtn.parentElement?.querySelector('[data-portal-select]');
-            if (!select?.value)
-                return;
-            try {
-                await request(retakePaths.portalLink(classId, assignment), json('POST', { portalClassTestId: Number(select.value) }));
-                notify('Đã gắn cột Portal. Bấm "Chấm & đẩy điểm" để xem trước và đẩy điểm.');
-                linkBtn.closest('.retake-portal-row').insertAdjacentHTML('beforeend', '<span class="retake-ok">Đã gắn.</span>');
-            }
-            catch (error) {
-                notify(errorText(error), 'error');
-            }
-        }
-    });
-    // ---------- Điều hướng theo fragment ----------
+    // ---------- Điều hướng theo fragment: #session=<id>[&view=proctor] ----------
     function route() {
         flash.hidden = true;
         const match = /session=([0-9a-f-]{36})/i.exec(location.hash);
-        if (match) {
-            void ensureClasses().catch(error => notify(errorText(error), 'error'));
-            void renderDetail(match[1]);
-        }
-        else {
+        if (!match) {
             current = null;
             void renderList();
+            return;
         }
+        if (/view=proctor/.test(location.hash)) {
+            void renderProctor(match[1]);
+            return;
+        }
+        if (current?.sessionId !== match[1]) {
+            previews = new Map();
+            selected.clear();
+            filter = '';
+        }
+        void renderDetail(match[1]);
     }
     if (!token) {
         showGuard('Hãy đăng nhập Teacher Dashboard bằng tài khoản QM/Admin trước khi mở trang này.');
         return;
     }
-    guard.hidden = true;
+    $('#retake-guard').hidden = true;
     window.addEventListener('hashchange', route);
     route();
 }

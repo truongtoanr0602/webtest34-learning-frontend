@@ -27,7 +27,10 @@ export const retakePaths = {
     assignmentStudents: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/results?pageSize=100`,
     scoreCap: (id, entryId) => `/api/teacher/retake-sessions/${enc(id)}/students/${enc(entryId)}/score-cap`,
     portalSuggestion: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-suggestion`,
-    portalLink: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-link`
+    portalLink: (classId, assignmentId) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-link`,
+    searchStudents: (q) => `/api/teacher/retake-students?q=${enc(q)}`,
+    studentOptions: (id, classId, studentRef) => `/api/teacher/retake-sessions/${enc(id)}/student-options?classId=${enc(classId)}&studentRef=${enc(studentRef)}`,
+    changeType: (id, entryId) => `/api/teacher/retake-sessions/${enc(id)}/students/${enc(entryId)}/type`
 };
 // Đọc form tạo buổi thành thân yêu cầu; trả lỗi tiếng Việt khi thiếu trường (máy chủ vẫn kiểm tra lại).
 export function buildCreateSessionBody(form) {
@@ -57,32 +60,6 @@ export function buildCreateSessionBody(form) {
 }
 export function retakeTypeLabel(type) {
     return type === 'thi_bu' ? 'Thi bù' : (type === 'nang_diem' ? 'Thi nâng điểm' : '—');
-}
-// Cả hai loại thi đều gắn cột bài test gốc. Portal lưu điểm thi nâng điểm là lần ghi thứ 2 của cùng ô,
-// hiện thành ô "[Tên bài] (Thi lại)"; thi bù ghi lần ghi đầu.
-export function portalColumnLabel(type) {
-    return type === 'thi_bu' ? 'Cột Portal bài test gốc' : 'Ô "(Thi lại)" của cột bài test gốc';
-}
-export function missingPortalColumnText(_type) {
-    return 'Không tìm thấy cột bài test gốc của lớp trên Portal. Hãy kiểm tra lại với IT trước khi đẩy điểm.';
-}
-// Nút "Chặn điểm" cạnh điểm học viên thi nâng điểm: điểm Portal = min(điểm thi lại, mức trần chuẩn đầu ra của khối).
-export function scoreCapControlHtml(student) {
-    if (student.retakeType !== 'nang_diem' || !student.scoreCap || !student.entryId)
-        return '';
-    const applied = Boolean(student.scoreCapApplied);
-    const entry = String(student.entryId).replace(/[^0-9a-f-]/gi, '');
-    return applied
-        ? `<div class="retake-cap"><span class="retake-badge" data-status="open">Đã chặn · trần ${student.scoreCap}</span> <button type="button" class="btn-secondary btn-sm" data-score-cap="${entry}" data-applied="true">Bỏ chặn</button></div>`
-        : `<div class="retake-cap"><button type="button" class="btn-secondary btn-sm" data-score-cap="${entry}" data-applied="false">Chặn điểm (trần ${student.scoreCap})</button></div>`;
-}
-// Đề thi lại của bài gốc đã chọn; chưa có thì hướng dẫn tạo ở Test Studio.
-export function retakeFormOptionsHtml(forms) {
-    if (!forms.length)
-        return '<option value="">Bài test này chưa có đề thi lại đã phát hành (tạo ở Test Studio → Đề thi lại)</option>';
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    return (forms.length > 1 ? '<option value="">— Chọn đề thi lại —</option>' : '')
-        + forms.map(f => `<option value="${esc(f.formVersionId)}">${esc(f.title)}${f.version ? ` · v${f.version}` : ''}</option>`).join('');
 }
 export function retakeModeLabel(mode) {
     return mode === 'exam' ? 'Thi tập trung' : (mode === 'self' ? 'Tự giám sát' : '—');
@@ -126,4 +103,104 @@ export function groupByClass(rows) {
         groups.get(key).push(row);
     }
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'vi')).map(([className, items]) => ({ className, rows: items }));
+}
+const ROW_LABEL = {
+    todo: ['Chưa vào thi', 'muted'], doing: ['Đang thi', 'info'], submitted: ['Đã nộp · chờ chấm', 'warn'],
+    graded: ['Đã chấm', 'ok'], pushed: ['Đã đẩy Portal', 'ok'], error: ['Lỗi Portal', 'bad']
+};
+const PORTAL_BLOCK_TEXT = {
+    portal_original_missing: 'Chưa có điểm gốc trên Portal (thi nâng điểm cần điểm gốc trước)',
+    not_in_portal_class: 'Học viên không có trong lớp trên Portal',
+    portal_test_missing: 'Cột Portal đã gắn không còn trong lớp',
+    score_out_of_range: 'Điểm ngoài thang Portal'
+};
+// Trạng thái một dòng: bài làm (kết quả) quyết định tới "Đã chấm"; sau đó bản xem trước Portal của server quyết định.
+export function retakeRowState({ result, preview = null, sessionClosed = false, closesAt = null, now = Date.now() }) {
+    const status = result?.status || 'not_started';
+    let key = 'todo';
+    let reason = '';
+    let selectable = false;
+    if (status === 'in_progress' || status === 'retaking')
+        key = 'doing';
+    else if (status === 'review_required' || status === 'grading')
+        key = 'submitted';
+    else if (status === 'complete')
+        key = result?.total?.status === 'final' ? 'graded' : 'submitted';
+    if (key === 'graded' && preview) {
+        if (preview.status === 'matched')
+            key = 'pushed';
+        else if (preview.status === 'ready' || (preview.status === 'blocked' && preview.reason === 'link_missing'))
+            selectable = true;
+        else if (preview.status === 'mismatch' || preview.status === 'changed_after_sync') {
+            key = 'error';
+            reason = `Điểm lệch: Portal đang có ${preview.portalScore ?? '—'}, không ghi đè`;
+        }
+        else if (preview.status === 'blocked' && PORTAL_BLOCK_TEXT[preview.reason]) {
+            key = 'error';
+            reason = PORTAL_BLOCK_TEXT[preview.reason];
+        }
+    }
+    const expired = Boolean(closesAt) && Date.parse(closesAt) <= now;
+    const [label, tone] = ROW_LABEL[key];
+    return { key, label, tone, selectable, absent: (key === 'todo' || key === 'doing') && (sessionClosed || expired), reason };
+}
+// Một dòng cho mỗi học viên trong buổi (theo entryId: cùng học viên có thể ở hai bài).
+export function buildRetakeRows(students, resultGroups, previews, session = {}, now = Date.now()) {
+    const results = new Map();
+    for (const group of resultGroups || []) {
+        if (!group?.ok)
+            continue;
+        for (const s of group.results?.students || [])
+            results.set(`${group.assignmentId}:${s.studentRef}`, s);
+    }
+    return (students || []).map(s => {
+        const result = results.get(`${s.retakeAssignmentId}:${s.studentRef}`) || null;
+        const preview = (previews.get(s.retakeAssignmentId)?.rows || []).find((r) => r.studentRef === s.studentRef) || null;
+        return {
+            ...s,
+            email: result?.email || '',
+            attemptId: result?.attemptId || null,
+            total: result?.total || null,
+            exitCount: result?.incidentCount ?? null,
+            preview,
+            state: retakeRowState({ result, preview, sessionClosed: session.status === 'closed', closesAt: session.closesAt || null, now })
+        };
+    });
+}
+export function retakeStats(rows) {
+    const count = (...keys) => rows.filter(r => keys.includes(r.state.key)).length;
+    return { all: rows.length, submitted: count('submitted'), notSubmitted: count('todo', 'doing'), toPush: count('graded'), error: count('error') };
+}
+export function matchesRetakeFilter(row, filter) {
+    if (!filter)
+        return true;
+    const keys = { submitted: ['submitted'], notSubmitted: ['todo', 'doing'], toPush: ['graded'], error: ['error'] };
+    return (keys[filter] || []).includes(row.state.key);
+}
+// Học viên được chọn để đẩy Portal, gom theo bài được giao thi lại (mỗi bài một lần xem trước + đồng bộ).
+export function pushGroups(rows, selected) {
+    const groups = new Map();
+    for (const row of rows) {
+        if (!selected.has(row.entryId))
+            continue;
+        const group = groups.get(row.retakeAssignmentId) ?? { assignmentId: row.retakeAssignmentId, classId: String(row.classId), rows: [], refs: [] };
+        group.rows.push(row);
+        group.refs.push(row.studentRef);
+        groups.set(row.retakeAssignmentId, group);
+    }
+    return [...groups.values()];
+}
+// Thẻ buổi trong danh sách: việc còn lại.
+export function sessionProgress(session) {
+    const total = Number(session.studentCount) || 0;
+    const submitted = Math.min(Number(session.submittedCount) || 0, total);
+    const synced = Math.min(Number(session.syncedCount) || 0, submitted);
+    const waiting = total - submitted;
+    const submittedOnly = submitted - synced;
+    let text = 'Chưa có học viên';
+    if (total && synced === total)
+        text = `Đã đẩy Portal đủ ${synced}/${total}`;
+    else if (total)
+        text = [waiting ? `${waiting} chưa nộp` : '', submittedOnly ? `${submittedOnly} chờ đẩy Portal` : '', `đã đẩy ${synced}/${total}`].filter(Boolean).join(' · ');
+    return { total, synced, submittedOnly, waiting, text };
 }
