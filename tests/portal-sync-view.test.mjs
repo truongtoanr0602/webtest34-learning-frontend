@@ -125,3 +125,10 @@ test('thi nâng điểm: học viên chưa có điểm gốc trên Portal bị c
   assert.match(view.reasonText, /Chưa có điểm gốc trên Portal/);
   assert.equal(view.selectable, false);
 });
+
+test('bài thi lại gắn chung cột với bài chính thức vẫn được coi là đã gắn', () => {
+  const tests = [{ portalClassTestId: 7, linkedAssignmentId: 'official', retakeAssignmentIds: ['retake-1'] }];
+  assert.equal(linkedPortalTest(tests, 'retake-1').portalClassTestId, 7);
+  assert.equal(linkedPortalTest(tests, 'official').portalClassTestId, 7);
+  assert.equal(linkedPortalTest(tests, 'other'), null);
+});
