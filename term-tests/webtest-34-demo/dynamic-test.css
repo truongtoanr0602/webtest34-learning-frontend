@@ -296,8 +296,8 @@ body {
 @media (hover: hover) {
   .btn-submit-top:hover,
   .cbt-btn-submit:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(225, 29, 72, 0.42) !important;
+    /* Nút nền gradient: hover chỉ đậm nhẹ, không nâng nút, không bóng màu. */
+    filter: brightness(0.94);
   }
 }
 
@@ -351,7 +351,6 @@ body {
     background: #f8fafc;
     color: #0f172a;
     border-color: #cbd5e1;
-    transform: translateY(-1px);
   }
 }
 
@@ -389,7 +388,6 @@ body {
 .cbt-section-hero {
   background: #ffffff;
   border: 1px solid var(--izone-border, #e2e8f0);
-  border-left: 5px solid var(--izone-primary, #e11d48);
   border-radius: 12px;
   padding: 22px 28px;
   margin-bottom: 24px;
@@ -508,7 +506,6 @@ body {
   .cbt-question-card:hover {
     border-color: #cbd5e1;
     box-shadow: var(--izone-shadow-hover);
-    transform: translateY(-1px);
   }
 }
 
@@ -800,7 +797,6 @@ body {
   .cbt-choice-tile:hover {
     border-color: #cbd5e1;
     background: #f8fafc;
-    transform: translateY(-1px);
   }
 }
 
@@ -1029,7 +1025,6 @@ body {
     border-color: var(--izone-primary, #e11d48);
     color: var(--izone-primary, #e11d48);
     background: #fff1f2;
-    transform: translateY(-1px);
   }
 }
 
@@ -1227,8 +1222,8 @@ body {
 
 @media (hover: hover) {
   .btn-sim-audio-play:hover {
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35) !important;
-    transform: translateY(-1px);
+    /* Nút nền gradient: hover chỉ đậm nhẹ, không nâng nút, không bóng màu. */
+    filter: brightness(0.94);
   }
 }
 
@@ -1830,7 +1825,6 @@ body {
     border-color: #94a3b8;
     background: #f8fafc;
     color: #0f172a;
-    transform: scale(1.05);
   }
 }
 
@@ -1932,8 +1926,8 @@ body {
 
 @media (hover: hover) {
   .cbt-btn-next:hover {
-    box-shadow: 0 6px 18px rgba(225, 29, 72, 0.45) !important;
-    transform: translateY(-1px);
+    /* Nút nền gradient: hover chỉ đậm nhẹ, không nâng nút, không bóng màu. */
+    filter: brightness(0.94);
   }
 }
 
@@ -2376,8 +2370,8 @@ body {
 
 @media (hover: hover) {
   .btn-start-exam:not(:disabled):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
+    /* Nút nền gradient: hover chỉ đậm nhẹ, không nâng nút, không bóng màu. */
+    filter: brightness(0.94);
   }
 }
 
@@ -3056,7 +3050,8 @@ body {
 .sim-req-comment { grid-column: 1 / -1; margin: 0; color: var(--izone-muted); }
 
 /* Đề bài của từng bài tập (exercise) trên màn làm bài. */
-.cbt-exercise-heading { margin: 16px 0 8px; padding: 10px 12px; border-left: 3px solid var(--izone-primary); background: var(--izone-card-bg); border-radius: 0 8px 8px 0; }
+/* Tiêu đề bài tập: nền xám nhạt, không vạch đỏ (giao diện làm bài tối giản). */
+.cbt-exercise-heading { margin: 16px 0 8px; padding: 10px 12px; background: var(--izone-slate-bg, #f8fafc); border: 1px solid var(--izone-border-subtle, #f1f5f9); border-radius: 8px; }
 .cbt-exercise-title { margin: 0 0 4px; font-size: 1rem; color: var(--izone-navy); }
 .cbt-exercise-instructions { font-size: 0.95rem; color: var(--izone-slate); overflow-wrap: anywhere; }
 

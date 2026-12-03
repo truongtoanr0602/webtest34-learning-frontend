@@ -53,7 +53,6 @@ button.btn-icon:hover:not(:disabled),
   background: #f1f5f9 !important;
   color: var(--izone-navy, #174266) !important;
   border-color: #cbd5e1 !important;
-  transform: translateY(-1px);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06) !important;
 }
 
@@ -64,8 +63,6 @@ button.btn-icon:hover:not(:disabled),
   background: var(--izone-soft-red, #fff1f2) !important;
   color: var(--izone-primary, #db0829) !important;
   border-color: var(--izone-soft-border, #f8ced4) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(219, 8, 41, 0.15) !important;
 }
 
 /* Disabled State for Icon Buttons: Clean Neutral Slate, No Red/Pink Tint */
@@ -238,8 +235,6 @@ button.btn-icon:disabled,
   background: var(--izone-soft-red, #fff1f2);
   color: var(--izone-primary, #db0829);
   border-color: var(--izone-soft-border, #f8ced4);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(219, 8, 41, 0.12);
 }
 
 /* Stepper Input Accent */

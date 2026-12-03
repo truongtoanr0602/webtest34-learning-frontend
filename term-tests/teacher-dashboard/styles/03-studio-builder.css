@@ -46,8 +46,6 @@
 
 .btn-add-test:hover:not(:disabled) {
   background: var(--izone-primary-hover, #b90622);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(219, 8, 41, 0.28);
 }
 
 /* ──── Course Tab Bar ──── */
@@ -109,9 +107,8 @@
 }
 
 .test-card:hover {
-  border-color: var(--izone-soft-border, #f8ced4);
-  box-shadow: 0 4px 20px rgba(219, 8, 41, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
-  transform: translateY(-2px);
+  border-color: var(--izone-slate-300, #cbd5e1);
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.08);
 }
 
 .test-card-header {
@@ -248,7 +245,6 @@
   background: var(--izone-soft-red, #fff1f2);
   border-color: var(--izone-soft-border, #f8ced4);
   color: var(--izone-primary, #db0829);
-  transform: translateY(-1px);
 }
 
 /* ──── Empty Catalog State ──── */
@@ -373,7 +369,6 @@
   background: #fef2f2;
   border-color: #ef4444;
   color: #b91c1c;
-  transform: translateY(-1px);
 }
 
 .btn-outline-danger svg {
@@ -671,7 +666,6 @@
 .score-skill-chip.has-jump:hover {
   background: #f1f5f9;
   border-color: #94a3b8;
-  transform: translateY(-1px);
 }
 
 /* Score Breakdown Bar: Block Jump Tags Row */
@@ -757,8 +751,6 @@
   background: #fff1f2;
   border-color: var(--izone-soft-border, #fecdd3);
   color: var(--izone-primary-crimson, #db0829);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 5px rgba(225, 29, 72, 0.08);
 }
 
 .btn-block-jump-chip:focus-visible {

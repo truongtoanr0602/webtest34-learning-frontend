@@ -166,29 +166,29 @@ test('Teacher Dashboard Redesign: styles.css contains required design system sty
 });
 
 
-test('Teacher Dashboard Assessment Tabs: hover and active styles use brand colors and items tab triggers item_analysis', () => {
+test('Teacher Dashboard Assessment Tabs: active tab is underlined, hover stays neutral, and items tab triggers item_analysis', () => {
   const cssPath = path.join(__dirname, '../term-tests/teacher-dashboard/styles.css');
   const css = readDashboardCss();
   const dashboardJsPath = path.join(__dirname, '../term-tests/teacher-dashboard/shell/dashboard.js');
   const dashboardJs = readDashboardSource();
 
-  // Verify active style uses brand color, not black
+  // Tab đang chọn: gạch chân đỏ, nền trong suốt (DESIGN_SYSTEM.md §5.3), không tô nền đỏ đặc hay đen.
   assert.match(
     css,
-    /\.assessment-tab-btn\.active\s*\{[^}]*background:\s*var\(--izone-primary/,
-    '.assessment-tab-btn.active must use brand color var(--izone-primary)'
+    /\.assessment-tab-btn\.active\s*\{[^}]*border-bottom-color:\s*var\(--izone-primary/,
+    '.assessment-tab-btn.active must be underlined with var(--izone-primary)'
   );
   assert.doesNotMatch(
     css,
-    /\.assessment-tab-btn\.active\s*\{[^}]*background:\s*#0f172a/,
-    '.assessment-tab-btn.active must not be black #0f172a'
+    /\.assessment-tab-btn\.active\s*\{[^}]*background:\s*(var\(--izone-primary|#0f172a)/,
+    '.assessment-tab-btn.active must not use a solid red or black background'
   );
 
-  // Verify hover style uses brand colors
-  assert.match(
+  // Hover: chỉ đổi màu chữ, không đổi sang nền đỏ.
+  assert.doesNotMatch(
     css,
-    /\.assessment-tab-btn:hover\s*\{[^}]*var\(--izone-soft-red/,
-    '.assessment-tab-btn:hover must use soft brand tint'
+    /\.assessment-tab-btn:hover[^{]*\{[^}]*background:\s*var\(--izone-(soft-red|primary)/,
+    '.assessment-tab-btn:hover must not tint the background red'
   );
 
   // Verify dashboard.js renders assessmentTabItems and switches reportState.mode

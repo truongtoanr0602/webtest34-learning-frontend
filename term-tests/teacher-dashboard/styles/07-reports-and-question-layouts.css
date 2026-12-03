@@ -712,8 +712,6 @@
 .btn-token-chip:hover:not(.is-used) {
   background: #3b82f6;
   color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 3px 6px rgba(59, 130, 246, 0.25);
 }
 
 .btn-token-chip:active:not(.is-used) {
@@ -983,7 +981,6 @@
   background: #eff6ff;
   border-color: #3b82f6;
   color: #1d4ed8;
-  transform: translateY(-1px);
 }
 
 .ipa-phonetic-badge-wrap {
