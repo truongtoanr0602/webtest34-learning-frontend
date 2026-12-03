@@ -3151,7 +3151,7 @@ body {
 }
 
 .cbt-exam-shell .cbt-exercise-wrap {
-  background: #ffffff;
+  background: var(--izone-card-bg, #ffffff);
   border: 1px solid var(--izone-border, #e2e8f0);
   border-radius: 12px;
   box-shadow: none;
@@ -3299,6 +3299,33 @@ body {
 
 .cbt-exam-shell .simulation-section-card[data-audio-unlocked="true"] .audio-listens-left {
   display: inline;
+}
+
+/* Đang phát bình thường: nút đã ghi "Đang phát", chỉ giữ chấm đỏ. Báo lỗi (dòng chữ có style riêng) vẫn hiện đủ. */
+.cbt-exam-shell .strict-audio-dock .audio-live-status .status-text:not([style]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Khổ hẹp: bỏ tổng thời lượng để thanh nghe vừa một dòng. */
+@media (max-width: 1279.98px) {
+  .cbt-exam-shell .strict-audio-dock .sim-audio-time-total {
+    display: none;
+  }
+  .cbt-exam-shell .sim-audio-timeline {
+    min-width: 56px;
+  }
+  .cbt-exam-shell .strict-audio-body {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+  .cbt-exam-shell .btn-sim-audio-play {
+    padding: 6px 10px !important;
+  }
 }
 
 /* Sau khi bắt đầu nghe: dính ngay dưới thanh trên ở mọi khổ màn hình. */
