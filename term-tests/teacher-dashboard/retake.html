@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?rev=20261125-clean-urls">
-  <link rel="stylesheet" href="./styles/retake.css?rev=20261203-retake-ui-v2">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261203-retake-tabs">
 </head>
 <body>
   <header class="global-navbar">
@@ -61,7 +61,6 @@
             <div id="retake-meta" class="retake-badges"></div>
           </div>
           <div class="retake-actions">
-            <button type="button" id="retake-proctor-btn" class="btn-secondary">Chế độ coi thi</button>
             <button type="button" id="retake-close-btn" class="btn-secondary">Đóng buổi</button>
           </div>
         </div>
@@ -73,6 +72,12 @@
         <p id="retake-close-hint" class="retake-muted" hidden></p>
       </div>
 
+      <nav class="retake-tabs" aria-label="Phần của buổi">
+        <a id="retake-tab-detail" class="retake-tab" href="#">Chi tiết buổi</a>
+        <a id="retake-tab-proctor" class="retake-tab" href="#">Coi thi</a>
+      </nav>
+
+      <div id="retake-panel-detail" class="retake-panel">
       <div id="retake-stats" class="retake-stats" role="group" aria-label="Tiến độ buổi"></div>
 
       <section class="retake-card retake-table-card">
@@ -96,22 +101,19 @@
         </div>
       </section>
       <p class="retake-muted retake-foot">Điểm Webtest dạng đạt/tối đa; điểm Portal là số trên thang Portal do máy chủ quy đổi. Thi nâng điểm ghi vào ô "(Thi lại)" của cột bài gốc.</p>
-    </section>
-
-    <!-- Chế độ coi thi -->
-    <section id="retake-proctor-view" hidden>
-      <a href="#" id="retake-proctor-back" class="retake-back">← Về chi tiết buổi</a>
-      <div class="retake-heading-row">
-        <div>
-          <h1 id="retake-proctor-title">Coi thi</h1>
-          <p class="retake-muted"><span class="retake-live">Tự làm mới mỗi 8 giây</span> · <span id="retake-room-summary"></span></p>
-        </div>
-        <div class="retake-actions">
-          <button type="button" id="retake-start-btn" class="btn-primary" disabled>Bắt đầu cả buổi</button>
-          <button type="button" id="retake-self-btn" class="btn-secondary">Chuyển sang Tự giám sát</button>
-        </div>
       </div>
-      <div id="retake-room-body" class="retake-room-grid"></div>
+
+      <!-- Coi thi -->
+      <div id="retake-panel-proctor" class="retake-panel" hidden>
+        <div class="retake-card retake-room-bar">
+          <p class="retake-muted"><span class="retake-live">Tự làm mới mỗi 8 giây</span> · <span id="retake-room-summary"></span></p>
+          <div class="retake-actions">
+            <button type="button" id="retake-start-btn" class="btn-primary" disabled>Bắt đầu cả buổi</button>
+            <button type="button" id="retake-self-btn" class="btn-secondary">Chuyển sang Tự giám sát</button>
+          </div>
+        </div>
+        <div id="retake-room-body" class="retake-room-grid"></div>
+      </div>
     </section>
   </main>
 
@@ -183,6 +185,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./retake/main.js?rev=20261203-retake-ui-v2"></script>
+  <script type="module" src="./retake/main.js?rev=20261203-retake-tabs"></script>
 </body>
 </html>
