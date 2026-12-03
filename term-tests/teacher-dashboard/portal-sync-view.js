@@ -102,7 +102,8 @@ export const selectAllState = (selectable, picked) => ({
 // Vân tay cũ hoặc không nhận được phản hồi (mất mạng, hết thời gian): kết quả ghi không rõ, phải xem trước lại.
 export const shouldReloadPreviewAfterSyncError = (error) => error?.code === 'PORTAL_PREVIEW_STALE' || error?.status === undefined;
 export const scaleWarningText = (w) => (w ? `Thang điểm Portal đã đổi từ ${w.linkedMaxScore} thành ${w.currentMaxScore} kể từ lúc gắn bài test; điểm vẫn được quy đổi theo thang cũ (${w.linkedMaxScore}). Hãy gỡ gắn và gắn lại nếu cần dùng thang mới.` : '');
-export const linkedPortalTest = (tests, assignmentId) => (tests || []).find(t => t.linkedAssignmentId === assignmentId) || null;
+// Bài thi lại dùng chung cột với bài chính thức: nằm trong retakeAssignmentIds của cột.
+export const linkedPortalTest = (tests, assignmentId) => (tests || []).find(t => t.linkedAssignmentId === assignmentId || (t.retakeAssignmentIds || []).includes(assignmentId)) || null;
 export function syncSummaryText(summary = {}) {
     const parts = [`Đã đồng bộ ${summary.synced || 0}`];
     for (const [key, label] of [['skipped', 'Bỏ qua'], ['mismatch', 'Điểm lệch'], ['failed', 'Lỗi'], ['blocked', 'Bị chặn'], ['not_attempted', 'Chưa thử'], ['pending', 'Đang chờ'], ['processing', 'Đang xử lý'], ['unresolved', 'Chưa xác định']]) {
