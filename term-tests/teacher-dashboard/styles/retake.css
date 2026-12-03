@@ -1,42 +1,134 @@
-/* Trang Buổi thi lại: chỉ dùng token --izone-*; bo góc card 10px, nút/ô nhập 6px. */
-.retake-page { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; color: var(--izone-text-body); }
-.retake-heading h1 { margin: 0 0 4px; font-size: 22px; color: var(--izone-navy); }
-.retake-card { background: var(--izone-surface); border: 1px solid var(--izone-border); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
-.retake-card h2 { margin: 0; font-size: 16px; color: var(--izone-navy); }
-.retake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.retake-form label, .retake-share { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--izone-slate-600); }
-.retake-form input, .retake-form select, .retake-share input, .retake-portal-row select {
-  min-height: 40px; padding: 0 10px; border: 1px solid var(--izone-slate-300); border-radius: 6px; font: inherit; color: var(--izone-text-body); background: var(--izone-surface);
+/* Trang Buổi thi lại (thiết kế v2): bảng học viên trung tâm, thanh tiến độ bấm-để-lọc, hộp thoại thêm học viên/đẩy Portal.
+   Chỉ dùng token --izone-*; card 10–12px, nút/ô nhập 6–8px; 4 màu trạng thái theo DESIGN_SYSTEM.md. */
+.retake-page {
+  --izone-success-text: #16a34a; --izone-success-bg: #f0fdf4; --izone-success-border: #bbf7d0;
+  --izone-warning-text: #d97706; --izone-warning-border: #fde68a;
+  --izone-info-text: #0284c7; --izone-info-bg: #f0f9ff; --izone-info-border: #bae6fd;
+  max-width: 1240px; margin: 0 auto; padding: 24px 16px 56px; display: grid; gap: 16px; color: var(--izone-text-body);
 }
-.retake-form select:disabled { background: var(--izone-slate-bg); }
-.retake-radio { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.retake-radio legend { font-size: 13px; font-weight: 600; color: var(--izone-slate-600); margin-bottom: 6px; }
-.retake-radio label { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
-.retake-form > .btn-primary { justify-self: start; }
-.retake-share-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.retake-share-row input { flex: 1 1 280px; font-family: ui-monospace, monospace; font-size: 12px; }
+.retake-page h1 { margin: 0 0 4px; font-size: 24px; line-height: 1.2; color: var(--izone-navy); }
+.retake-page h2 { margin: 0; font-size: 16px; color: var(--izone-navy); }
+.retake-muted { color: var(--izone-text-muted); font-weight: 400; font-size: 13px; margin: 0; }
+.retake-error { color: var(--izone-danger); margin: 0; font-size: 13px; }
+.retake-card { background: var(--izone-surface); border: 1px solid var(--izone-border); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; }
+.retake-heading-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.retake-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.retake-actions a, .retake-share-row a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.retake-back { color: var(--izone-text-muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+.retake-back:hover { color: var(--izone-navy); }
+.retake-flash { margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--izone-context-inherited-border); background: var(--izone-context-inherited-bg); color: var(--izone-context-inherited-text); }
+.retake-flash[data-tone="error"] { border-color: var(--izone-soft-border); background: var(--izone-soft-red); color: var(--izone-primary); }
+
+/* Badge trạng thái: xám, xanh dương, vàng, xanh lá, đỏ. */
+.retake-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.retake-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--izone-border); font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--izone-slate-100); color: var(--izone-slate-600); }
+.retake-badge[data-tone="info"] { background: var(--izone-info-bg); border-color: var(--izone-info-border); color: var(--izone-info-text); }
+.retake-badge[data-tone="warn"] { background: var(--izone-warning-bg); border-color: var(--izone-warning-border); color: var(--izone-warning-text); }
+.retake-badge[data-tone="ok"] { background: var(--izone-success-bg); border-color: var(--izone-success-border); color: var(--izone-success-text); }
+.retake-badge[data-tone="bad"] { background: var(--izone-soft-red); border-color: var(--izone-soft-border); color: var(--izone-danger); }
+
+/* Danh sách buổi */
+.retake-chips { display: flex; gap: 8px; }
+.retake-chip { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--izone-border); background: var(--izone-surface); color: var(--izone-text-body); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.retake-chip.active { background: var(--izone-soft-red); border-color: var(--izone-soft-border); color: var(--izone-primary); }
+.retake-session-cards { display: grid; gap: 10px; }
+.retake-session-card { display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 1.6fr) auto; gap: 16px; align-items: center; padding: 14px 18px; background: var(--izone-surface); border: 1px solid var(--izone-border); border-radius: 12px; color: inherit; text-decoration: none; }
+.retake-session-card:hover { border-color: var(--izone-slate-300); }
+.retake-session-card h3 { margin: 0; font-size: 15px; color: var(--izone-navy); }
+.retake-bar { height: 8px; border-radius: 999px; background: var(--izone-slate-100); display: flex; overflow: hidden; margin-bottom: 4px; }
+.retake-bar i { display: block; height: 100%; }
+.retake-bar .synced { background: var(--izone-success-text); }
+.retake-bar .submitted { background: var(--izone-warning-text); }
+
+/* Chi tiết buổi */
+.retake-head h1 { font-size: 22px; }
+.retake-share-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.retake-share-row input { flex: 1 1 300px; min-height: 36px; padding: 0 10px; border: 1px solid var(--izone-border); border-radius: 8px; background: var(--izone-slate-bg); font: inherit; font-size: 13px; color: var(--izone-text-body); }
+.retake-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.retake-stat { font: inherit; text-align: left; border: 1px solid var(--izone-border); background: var(--izone-surface); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.retake-stat b { display: block; font-size: 24px; line-height: 1.15; color: var(--izone-navy); }
+.retake-stat span { font-size: 13px; color: var(--izone-text-muted); }
+.retake-stat[data-tone="warn"] b { color: var(--izone-warning-text); }
+.retake-stat[data-tone="bad"] b { color: var(--izone-danger); }
+.retake-stat.active { border-color: var(--izone-primary); box-shadow: 0 0 0 1px var(--izone-primary); }
+.retake-stat:hover { background: var(--izone-slate-bg); border-color: var(--izone-slate-300); }
+.retake-table-card { padding: 0; gap: 0; overflow: hidden; }
+.retake-table-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--izone-border); }
+.retake-pad { padding: 10px 16px 0; }
 .retake-table-wrap { overflow-x: auto; }
 .retake-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.retake-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; color: var(--izone-text-muted); padding: 8px; border-bottom: 1px solid var(--izone-border); }
-.retake-table td { padding: 8px; border-bottom: 1px solid var(--izone-slate-100); vertical-align: middle; }
-.retake-note { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-top: 2px; }
-.retake-muted { color: var(--izone-text-muted); font-weight: 400; }
-.retake-error { color: var(--izone-primary); }
-.retake-ok { color: var(--izone-context-action); font-weight: 600; }
-.retake-link { color: var(--izone-navy); font-weight: 600; text-decoration: none; }
-.retake-link:hover { text-decoration: underline; }
-.retake-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--izone-slate-100); color: var(--izone-slate-600); }
-.retake-badge[data-status="open"] { background: var(--izone-context-inherited-bg); color: var(--izone-context-inherited-text); }
-.retake-flash { margin: 0; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--izone-context-inherited-border); background: var(--izone-context-inherited-bg); color: var(--izone-context-inherited-text); }
-.retake-flash[data-tone="error"] { border-color: var(--izone-soft-border); background: var(--izone-soft-red); color: var(--izone-primary); }
-.retake-result-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.retake-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.retake-actions a.btn-secondary, .retake-guard a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-.retake-portal-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
-.retake-group-title { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; font-size: 14px; color: var(--izone-navy); }
-@media (max-width: 640px) {
+.retake-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--izone-text-muted); padding: 10px 12px; border-bottom: 1px solid var(--izone-border); white-space: nowrap; }
+.retake-table td { padding: 10px 12px; border-bottom: 1px solid var(--izone-slate-100); vertical-align: middle; }
+.retake-table tr:last-child td { border-bottom: 0; }
+.retake-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.retake-check { width: 36px; }
+.retake-who strong { display: block; color: var(--izone-navy); }
+.retake-sub { display: block; font-size: 12px; color: var(--izone-text-muted); }
+.retake-reason { display: block; font-size: 12px; color: var(--izone-danger); margin-top: 2px; max-width: 260px; }
+.retake-over { display: block; font-size: 12px; font-weight: 600; color: var(--izone-warning-text); }
+.retake-switch { display: flex; align-items: center; gap: 6px; margin-top: 4px; font: inherit; font-size: 12px; color: var(--izone-text-muted); background: none; border: 0; padding: 0; cursor: pointer; }
+.retake-switch .track { width: 30px; height: 18px; border-radius: 999px; background: var(--izone-slate-300); position: relative; flex: none; }
+.retake-switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--izone-surface); transition: transform .15s; }
+.retake-switch[aria-checked="true"] .track { background: var(--izone-primary); }
+.retake-switch[aria-checked="true"] .track::after { transform: translateX(12px); }
+.retake-switch:disabled { cursor: not-allowed; opacity: .6; }
+.retake-menu { position: relative; }
+.retake-menu-btn { font: inherit; background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--izone-text-muted); }
+.retake-menu-btn:hover { border-color: var(--izone-border); }
+.retake-menu-pop { position: absolute; right: 0; top: 100%; z-index: 5; min-width: 220px; padding: 6px; background: var(--izone-surface); border: 1px solid var(--izone-border); border-radius: 10px; box-shadow: 0 20px 48px -8px var(--izone-shadow-modal-color); display: none; }
+.retake-menu.open .retake-menu-pop { display: block; }
+.retake-menu-pop a, .retake-menu-pop button { display: flex; width: 100%; gap: 8px; align-items: center; font: inherit; font-size: 14px; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--izone-text-body); text-decoration: none; }
+.retake-menu-pop a:hover, .retake-menu-pop button:hover:not(:disabled) { background: var(--izone-slate-bg); }
+.retake-menu-pop button:disabled { color: var(--izone-slate-400); cursor: not-allowed; }
+.retake-menu-pop .danger { color: var(--izone-danger); }
+.retake-foot { padding: 0 2px; }
+.retake-table td input[type="checkbox"], .retake-table th input[type="checkbox"] { width: 16px; height: 16px; }
+
+/* Chế độ coi thi */
+.retake-live { color: var(--izone-success-text); font-weight: 600; }
+.retake-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.retake-room-group h3 { margin: 0; font-size: 15px; color: var(--izone-navy); }
+.retake-room-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding-top: 8px; border-top: 1px solid var(--izone-slate-100); font-size: 14px; }
+
+/* Hộp thoại */
+.retake-dialog { border: 0; border-radius: 12px; padding: 0; width: min(600px, 94vw); color: var(--izone-text-body); box-shadow: 0 20px 48px -8px var(--izone-shadow-modal-color); }
+.retake-dialog-wide { width: min(720px, 94vw); }
+.retake-dialog::backdrop { background: var(--izone-overlay-backdrop); }
+.retake-dialog-head { padding: 18px 20px 4px; display: grid; gap: 4px; }
+.retake-dialog-body { padding: 10px 20px; max-height: 62vh; overflow: auto; display: grid; gap: 12px; }
+.retake-dialog-foot { padding: 12px 20px; display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--izone-border); }
+.retake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.retake-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--izone-slate-600); }
+.retake-form input, .retake-form select, .retake-push-group select {
+  min-height: 40px; padding: 0 10px; border: 1px solid var(--izone-slate-300); border-radius: 8px; font: inherit; font-weight: 400; color: var(--izone-text-body); background: var(--izone-surface);
+}
+.retake-hits { border: 1px solid var(--izone-border); border-radius: 8px; overflow: hidden; margin-top: -4px; }
+.retake-hit { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; background: var(--izone-surface); color: var(--izone-navy); border: 0; border-bottom: 1px solid var(--izone-slate-100); padding: 9px 12px; cursor: pointer; }
+.retake-hit:last-child { border-bottom: 0; }
+.retake-hit:hover, .retake-hit[aria-selected="true"] { background: var(--izone-soft-red); color: var(--izone-navy); }
+.retake-hit[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--izone-primary); font-weight: 600; }
+.retake-picked { margin: 0; font-weight: 600; color: var(--izone-navy); }
+.retake-suggest { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--izone-info-bg); border: 1px solid var(--izone-info-border); font-size: 14px; }
+.retake-seg { border: 0; padding: 0; margin: 0; display: flex; gap: 18px; }
+.retake-seg label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; font-weight: 500; color: var(--izone-text-body); }
+.retake-seg input { min-height: 0; }
+.retake-push-group { display: grid; gap: 6px; }
+.retake-push-group h3 { margin: 4px 0 0; font-size: 14px; color: var(--izone-navy); }
+.retake-push-group table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.retake-push-group td { padding: 6px 8px; border-top: 1px solid var(--izone-slate-100); }
+.retake-push-group td.num { text-align: right; white-space: nowrap; }
+.retake-push-status { font-size: 13px; font-weight: 600; }
+.retake-push-status[data-tone="ok"] { color: var(--izone-success-text); }
+.retake-push-status[data-tone="bad"] { color: var(--izone-danger); }
+
+@media (max-width: 900px) {
+  .retake-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .retake-session-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .retake-session-card .retake-hide-narrow { display: none; }
+}
+@media (max-width: 600px) {
   .retake-page { padding: 16px 12px 40px; }
-  .retake-share-row button { flex: 1 1 auto; }
+  .retake-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Khu "Đề thi lại" trong Test Studio (index.html). */

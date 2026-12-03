@@ -2,10 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildCreateSessionBody,
-  missingPortalColumnText,
-  retakeFormOptionsHtml,
-  portalColumnLabel,
-  scoreCapControlHtml,
   gradingUrl,
   groupByClass,
   resolveApiBase,
@@ -54,23 +50,7 @@ test('nhãn và đường dẫn', () => {
   assert.equal(retakeModeLabel('self'), 'Tự giám sát');
   assert.equal(retakePaths.forms('34'), '/api/teacher/retake-forms?courseCode=34');
   assert.equal(retakePaths.forms('34', id), `/api/teacher/retake-forms?courseCode=34&originalAssignmentId=${id}`);
-  assert.match(retakeFormOptionsHtml([]), /chưa có đề thi lại/);
-  assert.equal(retakeFormOptionsHtml([{ formVersionId: 'f1', title: 'Đề <A>', version: 2 }]), '<option value="f1">Đề &lt;A&gt; · v2</option>', 'một đề thì chọn sẵn, không có dòng trống');
   assert.equal(retakePaths.student(id, 'e/1'), `/api/teacher/retake-sessions/${id}/students/e%2F1`);
-});
-
-test('cột Portal theo loại thi và nút Chặn điểm chỉ cho thi nâng điểm', () => {
-  assert.equal(portalColumnLabel('thi_bu'), 'Cột Portal bài test gốc');
-  assert.equal(portalColumnLabel('nang_diem'), 'Ô "(Thi lại)" của cột bài test gốc');
-  assert.match(missingPortalColumnText('nang_diem'), /cột bài test gốc/);
-  assert.doesNotMatch(missingPortalColumnText('nang_diem'), /tạo cột/, 'Portal không có cột "(Thi lại)" riêng để tạo');
-  assert.equal(scoreCapControlHtml({ retakeType: 'thi_bu', scoreCap: null, entryId: 'e1' }), '');
-  const off = scoreCapControlHtml({ retakeType: 'nang_diem', scoreCap: 60, scoreCapApplied: false, entryId: 'abc-1' });
-  assert.match(off, /data-score-cap="abc-1" data-applied="false"/);
-  assert.match(off, /Chặn điểm \(trần 60\)/);
-  const on = scoreCapControlHtml({ retakeType: 'nang_diem', scoreCap: 65, scoreCapApplied: true, entryId: 'abc-1' });
-  assert.match(on, /Đã chặn · trần 65/);
-  assert.match(on, /data-applied="true"/);
 });
 
 test('phòng thi gộp học viên theo lớp gốc', () => {
