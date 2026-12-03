@@ -3,7 +3,7 @@
 import { readDashboardTab } from './dashboard-state.js';
 import type { AuthState, TeacherActor } from './dashboard-state.js';
 import type { Lifecycle } from './lifecycle.js';
-import { teacherRoleLabel, getRoleCapabilities } from '../results/presentation.js';
+import { teacherRoleLabel, getRoleCapabilities, canManageTests } from '../results/presentation.js';
 
 type El = HTMLElement | null | undefined;
 
@@ -34,6 +34,8 @@ export function createProfilePanel({ root, lifecycle, authState, document, windo
     authState.currentTeacher = teacher;
     // Mục chỉ dành cho QM/Admin (Buổi thi lại); máy chủ vẫn tự kiểm tra quyền.
     root.querySelectorAll<HTMLElement>('[data-admin-only]').forEach(el => { el.hidden = teacher.role !== 'admin'; });
+    // Quản lý bài thi: chỉ Lead Khối và Admin/QM.
+    root.querySelectorAll<HTMLElement>('[data-author-only]').forEach(el => { el.hidden = !canManageTests(teacher.role); });
     setupClassFilterToolbar();
     if (teacherProfileName) teacherProfileName.textContent = teacher.name || teacher.email;
     const popoverUserName = root.querySelector('#popover-user-name');

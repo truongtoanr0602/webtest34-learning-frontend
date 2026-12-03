@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?rev=20261203-calm-ui">
+  <link rel="stylesheet" href="./styles.css?rev=20261203-role-tips">
   <link rel="stylesheet" href="./styles/retake.css?rev=20261203-retake-tabs">
   <script>
     (function () {
@@ -59,7 +59,7 @@
         </a>
         <nav class="navbar-menu" aria-label="Điều hướng phân hệ">
           <a href="#dashboard" class="nav-item active">Teacher Dashboard</a>
-          <a href="#test-studio" class="nav-item">Quản lý bài thi</a>
+          <a href="#test-studio" class="nav-item" data-author-only hidden>Quản lý bài thi</a>
           <a href="#grading" class="nav-item">Chấm điểm &amp; Đánh giá</a>
           <a href="./retake.html" class="nav-item" data-external-nav data-admin-only hidden>Buổi thi lại</a>
         </nav>
@@ -259,28 +259,30 @@
           <div class="showcase-details">
             <div class="showcase-exam-controls">
               <div class="exam-mode-switch-wrap">
-                <label class="exam-mode-toggle" for="exam-mode-toggle" title="Kích hoạt chế độ thi tập trung có giám sát">
+                <label class="exam-mode-toggle" for="exam-mode-toggle">
                   <input id="exam-mode-toggle" type="checkbox">
                   <span class="toggle-slider" aria-hidden="true"></span>
-                  <span class="toggle-label-text">Chế độ thi tập trung (Exam Mode)</span>
+                  <span class="toggle-label-text">Thi tập trung (Exam Mode)</span>
                 </label>
+                <span class="info-tip"><button type="button" class="info-tip-btn" aria-label="Giải thích Thi tập trung" aria-describedby="tip-exam-mode" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button><span class="info-tip-pop" role="tooltip" id="tip-exam-mode">Có giáo viên coi thi: học viên vào Phòng thi và chờ giáo viên bấm bắt đầu.</span></span>
                 <span id="exam-mode-status-pill" class="exam-mode-status-pill">Đang tắt</span>
                 <small id="exam-mode-lock-hint" class="proctoring-lock-hint" hidden></small>
               </div>
               <div class="exam-mode-switch-wrap" id="self-proctoring-controls">
-                <label class="exam-mode-toggle" for="self-proctoring-toggle" title="Không có giáo viên trông: vượt số lần thoát thì bài tự nộp">
+                <label class="exam-mode-toggle" for="self-proctoring-toggle">
                   <input id="self-proctoring-toggle" type="checkbox">
                   <span class="toggle-slider" aria-hidden="true"></span>
-                  <span class="toggle-label-text">Tự giám sát (không có giáo viên)</span>
+                  <span class="toggle-label-text">Tự giám sát</span>
                 </label>
-                <label for="self-proctoring-limit">Cho phép thoát tối đa</label>
+                <span class="info-tip"><button type="button" class="info-tip-btn" aria-label="Giải thích Tự giám sát" aria-describedby="tip-self-proctoring" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button><span class="info-tip-pop" role="tooltip" id="tip-self-proctoring">Không có giáo viên coi thi: học viên thoát khỏi màn hình làm bài quá số lần cho phép thì bài tự nộp.</span></span>
+                <label for="self-proctoring-limit">Thoát tối đa</label>
                 <input id="self-proctoring-limit" type="number" min="0" step="1" inputmode="numeric" required disabled style="width:5rem">
                 <span>lần</span>
                 <button id="self-proctoring-save" class="btn-secondary" type="button" disabled>Lưu</button>
                 <small id="self-proctoring-lock-hint" class="proctoring-lock-hint" hidden></small>
               </div>
               <div class="exam-switch-panel" id="exam-switch-controls" hidden>
-                <strong>Chuyển sang Tự giám sát</strong>
+                <strong class="exam-switch-title">Chuyển sang Tự giám sát <span class="info-tip"><button type="button" class="info-tip-btn" aria-label="Giải thích Chuyển sang Tự giám sát" aria-describedby="tip-exam-switch" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button><span class="info-tip-pop" role="tooltip" id="tip-exam-switch">Giữ nguyên link, điểm, lịch sử phiên thi và quyền làm lại. Chế độ mới chỉ áp dụng cho lượt làm bắt đầu sau khi chuyển; học viên đã nộp vẫn cần được cấp làm lại.</span></span></strong>
                 <p id="exam-switch-hint" class="exam-switch-hint"></p>
                 <div class="exam-mode-switch-wrap">
                   <label for="exam-switch-limit">Cho phép thoát tối đa</label>
@@ -288,7 +290,6 @@
                   <span>lần</span>
                   <button id="exam-switch-btn" class="btn-secondary" type="button">Chuyển sang Tự giám sát</button>
                 </div>
-                <p class="exam-switch-note">Giữ nguyên link, điểm, lịch sử phiên thi và quyền làm lại. Chế độ mới chỉ áp dụng cho lượt làm bắt đầu sau khi chuyển; học viên đã nộp vẫn cần được cấp làm lại.</p>
               </div>
               <p id="exam-switch-message" class="exam-switch-message" role="status" aria-live="polite"></p>
               <button id="exam-room-open" class="btn-secondary btn-exam-room" type="button" hidden>
@@ -739,6 +740,6 @@
   </main>
 
   <script src="./vendor/xlsx.full.min.js"></script>
-  <script type="module" src="./main.js?rev=20261125-clean-urls"></script>
+  <script type="module" src="./main.js?rev=20261203-role-tips"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // NGUỒN: file .ts này; profile-panel.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import { readDashboardTab } from './dashboard-state.js';
-import { teacherRoleLabel, getRoleCapabilities } from '../results/presentation.js';
+import { teacherRoleLabel, getRoleCapabilities, canManageTests } from '../results/presentation.js';
 export function createProfilePanel({ root, lifecycle, authState, document, window, loadAndRenderTestStudio, loginForm, loginError, teacherProfile, teacherProfileName, teacherProfileMeta, teacherRoleBadge, roleBadgeWrap, roleInfoBtn, roleCapabilitiesPopover, closeRolePopoverBtn, setupClassFilterToolbar }) {
     function renderTeacherProfile(teacher) {
         if (!teacher)
@@ -10,6 +10,8 @@ export function createProfilePanel({ root, lifecycle, authState, document, windo
         authState.currentTeacher = teacher;
         // Mục chỉ dành cho QM/Admin (Buổi thi lại); máy chủ vẫn tự kiểm tra quyền.
         root.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = teacher.role !== 'admin'; });
+        // Quản lý bài thi: chỉ Lead Khối và Admin/QM.
+        root.querySelectorAll('[data-author-only]').forEach(el => { el.hidden = !canManageTests(teacher.role); });
         setupClassFilterToolbar();
         if (teacherProfileName)
             teacherProfileName.textContent = teacher.name || teacher.email;

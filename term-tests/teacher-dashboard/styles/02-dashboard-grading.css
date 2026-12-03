@@ -1253,7 +1253,16 @@
 .exam-mode-switch-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+/* Nhãn, trạng thái và ô số lần thoát không gãy chữ; gợi ý khoá (flex-basis 100%) xuống dòng riêng. */
+.exam-mode-switch-wrap .toggle-label-text,
+.exam-mode-switch-wrap > label:not(.exam-mode-toggle),
+.exam-mode-switch-wrap > span:not(.info-tip),
+.exam-mode-status-pill {
+  white-space: nowrap;
 }
 
 .exam-mode-toggle {
@@ -1345,11 +1354,73 @@
   background: #fff;
 }
 
-.exam-switch-hint,
-.exam-switch-note {
+.exam-switch-hint {
   margin: 0;
   font-size: 0.82rem;
   color: #475569;
+}
+
+/* Tooltip ⓘ (ui/info-tip.ts): hiện khi hover/focus, bấm để ghim; Esc hoặc bấm ra ngoài để đóng. */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.info-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: help;
+}
+.info-tip-btn:hover:not(:disabled),
+.info-tip.open .info-tip-btn {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.info-tip-btn:focus-visible {
+  outline: 2px solid #db0829;
+  outline-offset: 1px;
+}
+.info-tip-pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -8px;
+  z-index: 30;
+  width: max-content;
+  max-width: min(300px, 80vw);
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.12);
+}
+.info-tip:hover .info-tip-pop,
+.info-tip:focus-within .info-tip-pop,
+.info-tip.open .info-tip-pop {
+  display: block;
+}
+.info-tip.dismissed .info-tip-pop {
+  display: none;
+}
+.exam-switch-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .exam-switch-message {

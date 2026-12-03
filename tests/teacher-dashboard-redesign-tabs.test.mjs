@@ -18,7 +18,7 @@ const indexHtml = fs.readFileSync(indexPath, 'utf-8');
 test('Teacher Dashboard Redesign: Top Navbar has only 3 sections and removes standalone #reports', () => {
   // Check that navbar contains exactly the 3 core items
   assert.match(indexHtml, /<a href="#dashboard" class="nav-item[^"]*">Teacher Dashboard<\/a>/);
-  assert.match(indexHtml, /<a href="#test-studio" class="nav-item[^"]*">Quản lý bài thi<\/a>/);
+  assert.match(indexHtml, /<a href="#test-studio" class="nav-item[^"]*"[^>]*>Quản lý bài thi<\/a>/);
   assert.match(indexHtml, /<a href="#grading" class="nav-item[^"]*">Chấm điểm &amp; Đánh giá<\/a>/);
   
   // Navbar menu must NOT have standalone #reports link

@@ -2,6 +2,7 @@
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import { createApiRequest } from '../api/client.js';
 import { createLifecycle } from './lifecycle.js';
+import { bindInfoTips } from '../ui/info-tip.js';
 import { createQueryCoordinator } from './query-coordinator.js';
 import { createResultsView } from '../results/view.js';
 import { createAttemptReview } from '../grading/attempt-review.js';
@@ -55,6 +56,7 @@ export function mountDashboard(root: DashboardRoot = globalThis.document): Dashb
   const view = ((root.ownerDocument || root) as Document).defaultView;
   const lifecycle = createLifecycle(view?.AbortController || globalThis.AbortController);
   const queryCoordinator = createQueryCoordinator(lifecycle, view?.AbortController || globalThis.AbortController);
+  bindInfoTips(root as ParentNode & EventTarget, lifecycle);
   const handle: DashboardHandle = {
     dispose() {
       lifecycle.dispose();

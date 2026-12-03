@@ -789,7 +789,9 @@ button.btn-icon:disabled,
   .showcase-exam-controls .exam-mode-switch-wrap { flex-wrap: wrap; gap: 8px 10px; min-width: 0; }
   .showcase-exam-controls .exam-mode-switch-wrap > label:not(.exam-mode-toggle) { display: inline; white-space: nowrap; }
   .showcase-exam-controls .exam-mode-toggle { min-height: 44px; }
-  #self-proctoring-controls .exam-mode-toggle { flex: 1 1 100%; order: 0; }
+  #self-proctoring-controls .exam-mode-toggle { flex: 0 1 auto; order: 0; }
+  /* ⓘ đứng cạnh công tắc và lấp hết hàng đầu, để ô số lần thoát xuống hàng sau như cũ. */
+  #self-proctoring-controls > .info-tip { order: 0; flex: 1 1 auto; }
   #self-proctoring-controls > label:not(.exam-mode-toggle) { order: 1; flex: 1 1 0; min-width: 0; white-space: normal; }
   #self-proctoring-controls > input { order: 1; flex: 0 0 auto; }
   #self-proctoring-controls > span { order: 1; flex: 0 0 auto; white-space: nowrap; }

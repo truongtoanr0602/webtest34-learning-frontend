@@ -55,6 +55,11 @@ export interface ClassSkillPayload {
 
 export interface IncidentRecord { incidentId?: string, type?: string, startedAt?: string, endedAt?: string | null, durationSeconds?: number }
 
+// Quản lý bài thi (Test Studio): chỉ Lead Khối và Admin/QM; backend cũng chặn giáo viên (403).
+export function canManageTests(role?: string | null): boolean {
+  return role === 'admin' || role === 'lead';
+}
+
 export function teacherRoleLabel(role?: string, courseCodes: string[] = []): string {
   if (role === 'admin') return 'Quản trị viên (Toàn quyền)';
   if (role === 'lead') {
