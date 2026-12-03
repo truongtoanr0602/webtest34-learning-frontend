@@ -205,6 +205,8 @@ try {
     // Danh sách buổi trống → tạo buổi qua hộp thoại.
     await page.goto(`${origin}/term-tests/teacher-dashboard/retake.html`);
     await page.locator('#retake-list-view').waitFor({ state: 'visible' });
+    await page.hover('[data-status-filter="closed"]');
+    assert.equal(await page.locator('[data-status-filter="closed"]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)', 'hover chip không đỏ đậm');
     await waitFor(async () => /Chưa có buổi nào đang mở/.test(await page.locator('#retake-session-cards').textContent()), 'danh sách trống');
     assert.equal(calls.find(c => c.path === '/retake-sessions').search, '?status=open', 'mặc định lọc buổi đang mở');
     await page.click('#retake-new-btn');
@@ -279,11 +281,24 @@ try {
     await waitFor(async () => /Đã đẩy Portal/.test(await page.locator('#retake-rows').textContent()), 'dòng chuyển sang Đã đẩy Portal');
 
     // Chế độ coi thi: gộp theo lớp, có số lần rời màn hình, bật Bắt đầu cả buổi.
-    await page.click('#retake-proctor-btn');
-    await page.locator('#retake-proctor-view').waitFor({ state: 'visible' });
+    // Hover thẻ tiến độ/chip không được ra nền đỏ đậm của style nút chung.
+    await page.hover('[data-filter="toPush"]');
+    assert.equal(await page.locator('[data-filter="toPush"]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+
+    // Tab nhỏ Coi thi trong cùng trang buổi: không tải lại bảng, đầu buổi vẫn hiện.
+    assert.equal(await page.locator('#retake-tab-detail').getAttribute('aria-current'), 'page');
+    await page.click('#retake-tab-proctor');
+    await page.locator('#retake-panel-proctor').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#retake-panel-detail').isHidden(), true);
+    assert.equal(await page.locator('#retake-title').isVisible(), true, 'đầu buổi dùng chung cho hai tab');
+    assert.equal(await page.locator('#retake-tab-proctor').getAttribute('aria-current'), 'page');
     await waitFor(async () => /Lớp IC-1/.test(await page.locator('#retake-room-body').textContent()), 'phòng thi gộp theo lớp');
     assert.match(await page.locator('#retake-room-body').textContent(), /Rời 1/);
     await shot(page, 'proctor');
+    const resultCalls = calls.filter(c => c.path.endsWith('/results')).length;
+    await page.click('#retake-tab-detail');
+    await page.locator('#retake-panel-detail').waitFor({ state: 'visible' });
+    assert.equal(calls.filter(c => c.path.endsWith('/results')).length, resultCalls, 'đổi tab không tải lại kết quả');
     assert.equal(await page.locator('#retake-start-btn').isDisabled(), false, 'có bài đang chờ thì bật Bắt đầu cả buổi');
     assert.deepEqual(page.errors, []);
     await page.context().close();

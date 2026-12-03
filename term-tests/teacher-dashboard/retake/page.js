@@ -1,6 +1,6 @@
 // NGUỒN: file .ts này; page.js do `npm run build` sinh ra. Import nội bộ viết không có `?rev=`.
 // Trang Buổi thi lại (QM/Admin), thiết kế v2: một trang cho cả quy trình xếp học viên → coi thi → chấm → đẩy Portal.
-// Bảng học viên trung tâm; điểm Portal (quy đổi, chặn điểm) luôn lấy từ bản xem trước của máy chủ, không tính ở trình duyệt.
+// Trang buổi có 2 tab nhỏ: Chi tiết buổi (bảng học viên) và Coi thi. Bảng học viên trung tâm; điểm Portal (quy đổi, chặn điểm) luôn lấy từ bản xem trước của máy chủ, không tính ở trình duyệt.
 // Màn chấm chi tiết vẫn mở Teacher Dashboard sẵn có.
 import { createApiRequest } from '../api/client.js';
 import { authHeaders, defaultApiBase } from '../api/teacher.js';
@@ -29,7 +29,7 @@ export function mountRetakePage(root) {
     const json = (method, body) => ({
         method, headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
-    const views = { list: $('#retake-list-view'), detail: $('#retake-detail-view'), proctor: $('#retake-proctor-view') };
+    const views = { list: $('#retake-list-view'), detail: $('#retake-detail-view') };
     const flash = $('#retake-flash');
     let roomTimer = null;
     // Trạng thái buổi đang mở: thông tin buổi, kết quả, bản xem trước Portal theo bài được giao, các dòng đã gộp.
@@ -41,10 +41,11 @@ export function mountRetakePage(root) {
     let filter = '';
     const selected = new Set();
     let listStatus = 'open';
+    let tab = 'detail';
     function showView(name) {
         for (const [key, el] of Object.entries(views))
             el.hidden = key !== name;
-        if (name !== 'proctor')
+        if (name !== 'detail')
             stopRoomPolling();
     }
     function showGuard(message) {
@@ -144,6 +145,7 @@ export function mountRetakePage(root) {
             renderHead();
             rebuildRows();
             void loadPreviews();
+            setTab(tab);
         }
         catch (error) {
             if (forbidden(error)) {
@@ -167,6 +169,28 @@ export function mountRetakePage(root) {
         $('#retake-open-student').href = link;
         $('#retake-add-btn').hidden = s.status !== 'open';
         $('#retake-close-btn').hidden = s.status !== 'open';
+        $('#retake-tab-detail').href = `#session=${s.sessionId}`;
+        $('#retake-tab-proctor').href = `#session=${s.sessionId}&view=proctor`;
+    }
+    // Tab nhỏ trong trang buổi; tab Coi thi tự làm mới phòng thi khi đang mở.
+    function setTab(next) {
+        tab = next;
+        $('#retake-panel-detail').hidden = next !== 'detail';
+        $('#retake-panel-proctor').hidden = next !== 'proctor';
+        for (const key of ['detail', 'proctor']) {
+            const link = $(`#retake-tab-${key}`);
+            link.classList.toggle('active', key === next);
+            if (key === next)
+                link.setAttribute('aria-current', 'page');
+            else
+                link.removeAttribute('aria-current');
+        }
+        stopRoomPolling();
+        if (next !== 'proctor')
+            return;
+        void loadRoom();
+        roomTimer = setInterval(() => { if (!document.hidden)
+            void loadRoom(); }, ROOM_POLL_MS);
     }
     // Tải bản xem trước Portal của từng bài song song; bảng đã hiện trước, cột Portal điền dần.
     async function loadPreviews() {
@@ -617,26 +641,6 @@ export function mountRetakePage(root) {
             box.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;
         }
     }
-    async function renderProctor(sessionId) {
-        showView('proctor');
-        if (current?.sessionId !== sessionId) {
-            try {
-                ({ session: current } = await request(retakePaths.session(sessionId)));
-            }
-            catch (error) {
-                notify(errorText(error), 'error');
-                return;
-            }
-        }
-        $('#retake-proctor-title').textContent = `Coi thi · ${current.title}`;
-        $('#retake-proctor-back').href = `#session=${sessionId}`;
-        await loadRoom();
-        stopRoomPolling();
-        roomTimer = setInterval(() => { if (!document.hidden)
-            void loadRoom(); }, ROOM_POLL_MS);
-    }
-    $('#retake-proctor-btn').addEventListener('click', () => { if (current)
-        location.hash = `session=${current.sessionId}&view=proctor`; });
     $('#retake-start-btn').addEventListener('click', async () => {
         if (!current || !confirm('Bắt đầu bài cho toàn bộ học viên đang chờ trong buổi?'))
             return;
@@ -675,8 +679,10 @@ export function mountRetakePage(root) {
             void renderList();
             return;
         }
-        if (/view=proctor/.test(location.hash)) {
-            void renderProctor(match[1]);
+        const nextTab = /view=proctor/.test(location.hash) ? 'proctor' : 'detail';
+        // Chỉ đổi tab trong cùng buổi đã tải: không tải lại bảng.
+        if (current?.sessionId === match[1] && !views.detail.hidden) {
+            setTab(nextTab);
             return;
         }
         if (current?.sessionId !== match[1]) {
@@ -684,6 +690,7 @@ export function mountRetakePage(root) {
             selected.clear();
             filter = '';
         }
+        tab = nextTab;
         void renderDetail(match[1]);
     }
     if (!token) {
