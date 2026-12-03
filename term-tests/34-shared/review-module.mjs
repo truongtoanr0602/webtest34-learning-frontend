@@ -1,7 +1,7 @@
 // NGUỒN: file .mts này; review-module.mjs do `npm run build` sinh ra (build tự thêm ?rev= vào import nội bộ).
 // Module thuần dựng Màn hình xem kết quả (view model + HTML), mobile-first, một cột.
 // Chưa nối vào index.html. Dữ liệu vào: kết quả từ /attempts/result và định nghĩa đề.
-import { requirementFeedbackHtml, resultViewModel } from '../webtest-34-demo/candidate/result-view.js?rev=20261201-retake2';
+import { requirementFeedbackHtml, resultViewModel } from '../webtest-34-demo/candidate/result-view.js?rev=20261203-flat-sheet';
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const round = (value) => Number(value.toFixed(2));
 const isPending = (item) => item.verdict === 'pending' || item.verdict === 'manual_review';

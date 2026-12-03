@@ -573,14 +573,18 @@ export const checks = {
     }, sec);
     await clickDom(page, `${sec} .btn-sim-audio-play`);
     await page.waitForSelector(`${sec}[data-audio-unlocked="true"]`);
-    // Thanh nghe dính dưới thanh trên ở mọi khổ màn hình, một dòng từ 1280px; âm lượng chỉ hiện từ 1024px.
+    // Thanh nghe một dòng, dính dưới thanh trên ở mọi khổ màn hình; âm lượng chỉ hiện từ 1024px.
     const sticky = true;
     assert.equal(await dock.evaluate(el => getComputedStyle(el).position), 'sticky', `vị trí trình phát sai ở ${vp.width}px`);
     assert.equal(await page.locator(`${sec} .candidate-audio-volume`).isVisible(), vp.width >= 1024, `âm lượng sai ở ${vp.width}px`);
     assert.equal(await page.locator(`${sec} .audio-listens-left`).isVisible(), true, `số lượt nghe không hiện ở ${vp.width}px`);
-    if (vp.width >= 1280) {
-      const [play, vol] = [await page.locator(`${sec} .btn-sim-audio-play`).boundingBox(), await page.locator(`${sec} .candidate-audio-volume`).boundingBox()];
-      assert.ok(Math.abs(play.y + play.height / 2 - (vol.y + vol.height / 2)) < 12, `thanh nghe không nằm một dòng ở ${vp.width}px`);
+    // Một dòng: nút nghe, thanh tiến độ và số lượt nghe cùng hàng ở mọi khổ màn hình.
+    {
+      const mid = async sel => { const b = await page.locator(`${sec} ${sel}`).boundingBox(); return b.y + b.height / 2; };
+      const playMid = await mid('.btn-sim-audio-play');
+      for (const sel of ['.sim-audio-bar-track', '.audio-listens-left']) {
+        assert.ok(Math.abs((await mid(sel)) - playMid) < 12, `thanh nghe không nằm một dòng ở ${vp.width}px (${sel})`);
+      }
     }
     if (sticky) {
       assert.equal((await page.locator(`${sec} .audio-listens-left`).textContent()).trim(), 'Còn 0 lượt nghe');
@@ -590,7 +594,7 @@ export const checks = {
       await page.waitForTimeout(100);
       const [bar, d] = [await box(page, '.cbt-topbar'), await dock.boundingBox()];
       assert.ok(Math.abs(d.y - (bar.y + bar.height)) <= 1, `trình phát không dính dưới thanh trên ở ${vp.width}px: ${d.y} vs ${bar.y + bar.height}`);
-      assert.ok(d.height <= (vp.width >= 1280 ? 80 : 120), `trình phát chưa thu gọn ở ${vp.width}px: ${d.height}px`);
+      assert.ok(d.height <= 80, `trình phát chưa thu gọn ở ${vp.width}px: ${d.height}px`);
       // Ô đang nhập không bị trình phát che khi được cuộn vào tầm nhìn.
       const mid = page.locator('input[type="text"][data-item-id="it-15"]');
       await mid.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
