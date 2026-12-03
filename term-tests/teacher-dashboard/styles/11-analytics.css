@@ -76,35 +76,36 @@
 .report-skill-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  background: #ffffff;
-  padding: 8px 12px;
-  border: 1px solid var(--izone-border, #e2e8f0);
-  border-radius: 10px;
+  gap: 4px;
+  background: transparent;
+  padding: 0;
+  border-bottom: 1px solid var(--izone-border, #e2e8f0);
 }
+/* Tab kỹ năng: kiểu gạch chân đỏ (như tab Buổi thi lại), không tô nền đỏ khi chọn. */
 .skill-tab-btn {
   background: transparent;
-  color: #475569;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 6px 14px;
+  color: var(--izone-text-muted, #64748b);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  padding: 8px 14px;
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   box-shadow: none;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
-.skill-tab-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-  transform: none;
+.skill-tab-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--izone-navy, #0f172a);
+}
+.skill-tab-btn.active,
+.skill-tab-btn.active:hover:not(:disabled) {
+  background: transparent;
+  color: var(--izone-primary, #db0829);
+  border-bottom-color: var(--izone-primary, #db0829);
   box-shadow: none;
-}
-.skill-tab-btn.active {
-  background: var(--izone-primary, #db0829);
-  color: #ffffff;
-  border-color: var(--izone-primary, #db0829);
-  box-shadow: 0 1px 4px rgba(219, 8, 41, 0.2);
 }
 
 /* Roster Summary Metrics Grid */
@@ -125,7 +126,6 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .report-metric-card:hover {
-  transform: translateY(-1px);
   box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
 }
 .metric-card-header {

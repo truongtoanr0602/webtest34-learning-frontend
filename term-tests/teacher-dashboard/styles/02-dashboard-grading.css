@@ -93,7 +93,6 @@
   background: #fee2e2;
   border-color: #fecaca;
   color: #991b1b;
-  transform: scale(1.05);
   box-shadow: none;
 }
 
@@ -131,7 +130,6 @@
 }
 .audio-play-btn:hover {
   background: #b80521;
-  transform: scale(1.05);
 }
 .audio-waveform-bars {
   display: flex;
@@ -188,10 +186,10 @@
 .skill-tabs {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   overflow-x: auto;
-  padding: 6px 2px 12px;
-  border-bottom: 2px solid #e2e8f0;
+  padding: 0;
+  border-bottom: 1px solid #e2e8f0;
   margin-top: 8px;
 }
 
@@ -203,9 +201,6 @@
   width: auto;
 }
 
-.skill-tab-btn:hover {
-  border-color: #94a3b8;
-}
 
 
 .skill-tab-btn .tab-count {
@@ -217,8 +212,8 @@
 }
 
 .skill-tab-btn.active .tab-count {
-  background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  background: var(--izone-soft-red, #fff1f2);
+  color: var(--izone-primary, #db0829);
 }
 
 .skill-tab-btn .tab-review-pill {
@@ -230,10 +225,6 @@
   font-weight: 800;
 }
 
-.skill-tab-btn.active .tab-review-pill {
-  background: #ffffff;
-  color: #b91c1c;
-}
 
 .skill-summary-card {
   display: flex;
@@ -738,8 +729,8 @@
 }
 
 .class-summary-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.08);
 }
 
 .class-summary-card.card-total {
@@ -975,11 +966,9 @@
 }
 
 .btn-view-attempt:hover {
-  background: #db0829;
-  color: #ffffff;
-  border-color: #b80521;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(219, 8, 41, 0.25);
+  background: var(--izone-soft-red, #fff1f2);
+  color: #db0829;
+  border-color: var(--izone-soft-border, #fecdd3);
 }
 
 .btn-retake {
@@ -996,7 +985,6 @@
 .btn-retake:hover {
   background: #e2e8f0;
   color: #0f172a;
-  transform: translateY(-1px);
 }
 
 /* Issue 20: Smart Class Filtering Controls */
@@ -1630,8 +1618,6 @@
 
 .go-to-grading-btn:hover {
   background: #991b1b;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.35);
 }
 
 .go-to-grading-btn:active {

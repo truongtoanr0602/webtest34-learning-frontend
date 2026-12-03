@@ -268,8 +268,6 @@
 .candidate-choice-label:hover {
   background: #fffafb !important;
   border-color: #ecd3d8 !important;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(219, 8, 41, 0.05);
 }
 
 .candidate-choice-label input[type="radio"],

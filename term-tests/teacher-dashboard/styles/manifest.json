@@ -1,101 +1,101 @@
 {
   "baseline": "8d07311",
-  "sourceSha256": "ad3867439aecc241439aca6e2e8f7403eb9ec941a9955908ae2519ce6280e1d2",
-  "sourceLines": 13114,
+  "sourceSha256": "2d1371d22abe6c2ca64c5a9032b682d64fddfe91de68d59a982799f22e4c9f3b",
+  "sourceLines": 13075,
   "fragments": [
     {
-      "href": "styles/01-foundation.css?rev=20261125-clean-urls",
+      "href": "styles/01-foundation.css?rev=20261203-calm-ui",
       "startLine": 1,
-      "endLine": 1107,
-      "sha256": "42b95c76e931da3ac38a81c7b64332a3fb7e977a332b140e04a7a9890e664970",
+      "endLine": 1108,
+      "sha256": "157e007fbb6112e6743907a13001763edfa83d032f1656da7dae370d1886e998",
       "extractionStartLine": 1,
       "extractionEndLine": 1069
     },
     {
-      "href": "styles/02-dashboard-grading.css?rev=20261125-clean-urls",
-      "startLine": 1108,
-      "endLine": 2747,
-      "sha256": "c2ea5256b70ba84866c7c1aaead3ab356b293bb2d2b7e82ad8578509dc00bb92",
+      "href": "styles/02-dashboard-grading.css?rev=20261203-calm-ui",
+      "startLine": 1109,
+      "endLine": 2734,
+      "sha256": "35c4045783ba54deb14dc23e7df80d3e0b86e6af759cf5877ac821816eb98770",
       "extractionStartLine": 1070,
       "extractionEndLine": 2726
     },
     {
-      "href": "styles/03-studio-builder.css?rev=20261125-clean-urls",
-      "startLine": 2748,
-      "endLine": 4685,
-      "sha256": "122646ac03a5bf5115d0aabbab4b1d8c57621cd4ee66da4cdd617c5a7bdfc4ff",
+      "href": "styles/03-studio-builder.css?rev=20261203-calm-ui",
+      "startLine": 2735,
+      "endLine": 4664,
+      "sha256": "31f1b033d2b077e6901192cb15ce717b8f0cb61a9e90691f730fa76c92ade9e3",
       "extractionStartLine": 2727,
       "extractionEndLine": 4644
     },
     {
-      "href": "styles/04-authoring.css?rev=20261125-clean-urls",
-      "startLine": 4686,
-      "endLine": 5349,
+      "href": "styles/04-authoring.css?rev=20261203-calm-ui",
+      "startLine": 4665,
+      "endLine": 5328,
       "sha256": "b80af14f1f3c10ca7400af86995d5af3ff0818e1c07c70f0f55709465ca0805d",
       "extractionStartLine": 4645,
       "extractionEndLine": 5289
     },
     {
-      "href": "styles/05-simulation-questions.css?rev=20261125-clean-urls",
-      "startLine": 5350,
-      "endLine": 6217,
-      "sha256": "cd0dc4be60d4c3ef4fd3362030cbfaaf0199bbc29a1367d651a121d8700bdb31",
+      "href": "styles/05-simulation-questions.css?rev=20261203-calm-ui",
+      "startLine": 5329,
+      "endLine": 6194,
+      "sha256": "48422d603048e257787b52e21492ff4982abf85eed48b1caf2ff680a08a03dbe",
       "extractionStartLine": 5290,
       "extractionEndLine": 6204
     },
     {
-      "href": "styles/06-publishing.css?rev=20261125-clean-urls",
-      "startLine": 6218,
-      "endLine": 7381,
+      "href": "styles/06-publishing.css?rev=20261203-calm-ui",
+      "startLine": 6195,
+      "endLine": 7358,
       "sha256": "7ce7b2922eb224bcbd00f60ede6bbf37635b29206c1d4cf4dc205338f84416fc",
       "extractionStartLine": 6205,
       "extractionEndLine": 6829
     },
     {
-      "href": "styles/07-reports-and-question-layouts.css?rev=20261125-clean-urls",
-      "startLine": 7382,
-      "endLine": 8961,
-      "sha256": "8cb5cc911b13c9c5319067ac1f559f217fb407b02992a4a816bea3b6ba1739a6",
+      "href": "styles/07-reports-and-question-layouts.css?rev=20261203-calm-ui",
+      "startLine": 7359,
+      "endLine": 8935,
+      "sha256": "0aabb09aa903c30a6228a9da7454cc1d3e1b6a9878c7601d09f22bb9891337e5",
       "extractionStartLine": 6830,
       "extractionEndLine": 7911
     },
     {
-      "href": "styles/08-studio-simulation-shell.css?rev=20261125-clean-urls",
-      "startLine": 8962,
-      "endLine": 10034,
-      "sha256": "80c667ef3d86958ece4fc90cf242bc561597583a06fe7d7bca5c6a3d4c088355",
+      "href": "styles/08-studio-simulation-shell.css?rev=20261203-calm-ui",
+      "startLine": 8936,
+      "endLine": 10001,
+      "sha256": "d13c9860d638fdf884bf5e09d87f9340618d8ecd1bcb8f7f24eb70679bb29781",
       "extractionStartLine": 7912,
       "extractionEndLine": 8949
     },
     {
-      "href": "styles/09-editor-media.css?rev=20261125-clean-urls",
-      "startLine": 10035,
-      "endLine": 10585,
+      "href": "styles/09-editor-media.css?rev=20261203-calm-ui",
+      "startLine": 10002,
+      "endLine": 10552,
       "sha256": "bc8cf66528635916a8d6c48383ebde28595596a434a4196bc48e6d3015d99aeb",
       "extractionStartLine": 8950,
       "extractionEndLine": 9535
     },
     {
-      "href": "styles/10-studio-overrides.css?rev=20261125-clean-urls",
-      "startLine": 10586,
-      "endLine": 11607,
-      "sha256": "117634ef828b3e7699178029417722d65025c38e1918cc8f3b78c1bacb567abb",
+      "href": "styles/10-studio-overrides.css?rev=20261203-calm-ui",
+      "startLine": 10553,
+      "endLine": 11569,
+      "sha256": "339344bebf760b41ac1d40f06cf69ea599096d8f94388db9a4b761a045e6a20c",
       "extractionStartLine": 9536,
       "extractionEndLine": 10306
     },
     {
-      "href": "styles/11-analytics.css?rev=20261125-clean-urls",
-      "startLine": 11608,
-      "endLine": 12436,
-      "sha256": "4194a4c288658dc193d0170fe7e02a3ecf7ffd6d3aa85ebce123ca6e84684d8b",
+      "href": "styles/11-analytics.css?rev=20261203-calm-ui",
+      "startLine": 11570,
+      "endLine": 12398,
+      "sha256": "07bfb01f32eb6018cc3f0792bec88bfb9d06b25ec642cb799a936af950835f80",
       "extractionStartLine": 10307,
       "extractionEndLine": 11174
     },
     {
-      "href": "styles/12-context-and-assessment.css?rev=20261125-clean-urls",
-      "startLine": 12437,
-      "endLine": 13114,
-      "sha256": "49a3f5d3f8c20294c8a37654f15e4244de404dc41257ea9628306b0054737efe",
+      "href": "styles/12-context-and-assessment.css?rev=20261203-calm-ui",
+      "startLine": 12399,
+      "endLine": 13075,
+      "sha256": "6a316f5e198804dc7a510fd0f621d4312174cc8226cc08ecab49578c708f227b",
       "extractionStartLine": 11175,
       "extractionEndLine": 11527
     }
@@ -105,5 +105,5 @@
     "sourceSha256": "da885b46fa7217234d761e32ebf5a47f089508bb0f7097c695f441fd1b6527f2",
     "sourceLines": 11527
   },
-  "revision": "clean-urls"
+  "revision": "calm-ui"
 }

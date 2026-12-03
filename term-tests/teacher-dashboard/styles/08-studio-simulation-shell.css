@@ -43,7 +43,6 @@
   background: #f8fafc !important;
   border-color: #94a3b8 !important;
   color: #0f172a !important;
-  transform: translateY(-1px);
 }
 
 #btn-save-draft,
@@ -58,8 +57,6 @@ button.btn-save-draft {
 button.btn-save-draft:hover:not(:disabled) {
   background-color: var(--izone-primary-hover, #b90622) !important;
   border-color: var(--izone-primary-hover, #b90622) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(219, 8, 41, 0.28) !important;
 }
 #btn-save-draft:disabled,
 button.btn-save-draft:disabled {
@@ -81,8 +78,6 @@ button.btn-publish-test {
 button.btn-publish-test:hover:not(:disabled) {
   background-color: var(--izone-primary-hover, #b90622) !important;
   border-color: var(--izone-primary-hover, #b90622) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(219, 8, 41, 0.28) !important;
 }
 
 /* Save Draft Status Toast Pill */
@@ -730,7 +725,6 @@ button.btn-publish-test:hover:not(:disabled) {
 #btn-close-simulation-footer:hover {
   background-color: var(--izone-primary-hover, #b90622);
   border-color: var(--izone-primary-hover, #b90622);
-  transform: translateY(-1px);
 }
 
 /* =========================================================================
@@ -793,7 +787,6 @@ button.btn-publish-test:hover:not(:disabled) {
   border-color: #94a3b8;
   background: #f8fafc;
   color: #0f172a;
-  transform: translateY(-1px);
 }
 
 .btn-qnav.answered {
