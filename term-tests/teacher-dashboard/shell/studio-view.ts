@@ -5,6 +5,7 @@ import { hasActiveUnsavedChanges, clearActiveUnsavedChanges, openUnsavedChangesM
 import { openCreateTestModal, renderCourseTestCatalogView, filterClassesForCourse } from '../studio/catalog.js';
 import { openExamPreview } from './preview-link.js';
 import { mountRetakeFormsSection } from '../studio/retake-forms.js';
+import { canManageTests } from '../results/presentation.js';
 import type { AuthState, DashboardRequest, ScopeState } from './dashboard-state.js';
 import type { QueryHandle } from './query-coordinator.js';
 
@@ -43,8 +44,13 @@ export function createStudioView({ root, queryCoordinator, authState, scopeState
     }
 
     const teacherRole = authState.currentTeacher ? authState.currentTeacher.role : 'teacher';
-    if (teacherRole !== 'lead' && teacherRole !== 'admin') {
-      renderCourseTestCatalogView(container, [], { teacherRole, courseId: currentStudioCourseId });
+    if (!canManageTests(teacherRole)) {
+      // Giáo viên không có mục "Quản lý bài thi": đường vào thẳng #test-studio/#exams về Dashboard.
+      // replace() để nút Back không quay lại #test-studio rồi bị chuyển hướng lần nữa.
+      const win = ('defaultView' in root ? (root as Document).defaultView : (root as Element).ownerDocument?.defaultView) || globalThis.window;
+      const location = win?.location;
+      if (location && typeof location.replace === 'function') location.replace('#dashboard');
+      else if (location) location.hash = '#dashboard';
       return;
     }
 

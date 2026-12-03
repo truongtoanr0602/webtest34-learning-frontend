@@ -1,6 +1,10 @@
 // NGUỒN: file .ts này; presentation.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import { normalizeSkillCode, CANONICAL_SKILL_LABELS } from '../ui/presentation.js';
+// Quản lý bài thi (Test Studio): chỉ Lead Khối và Admin/QM; backend cũng chặn giáo viên (403).
+export function canManageTests(role) {
+    return role === 'admin' || role === 'lead';
+}
 export function teacherRoleLabel(role, courseCodes = []) {
     if (role === 'admin')
         return 'Quản trị viên (Toàn quyền)';
