@@ -520,6 +520,14 @@ export function renderSimShortQaGroup(shortItems, answers = {}) {
     </div>
   `;
 }
+// Khoảng trống dán từ trình soạn thảo chỉ làm đề dài ra: hàng bảng mà mọi ô rỗng (chỉ <br>, &nbsp;, khoảng trắng)
+// và các dòng trống ở cuối đề. Chỉ bỏ khi hiển thị, dữ liệu đề giữ nguyên.
+const EMPTY_CELL_BODY = String.raw `(?:\s|&nbsp;|&#160;|<br\s*\/?>)*`;
+const EMPTY_ROW = new RegExp(String.raw `<tr\b[^>]*>\s*(?:<t[hd]\b[^>]*>${EMPTY_CELL_BODY}<\/t[hd]>\s*)+<\/tr>`, 'gi');
+const TRAILING_BLANK = new RegExp(String.raw `(?:<p\b[^>]*>${EMPTY_CELL_BODY}<\/p>|<br\s*\/?>|&nbsp;|\s)+$`, 'i');
+export function trimEmptyClozeMarkup(html) {
+    return html.replace(EMPTY_ROW, '').replace(TRAILING_BLANK, '');
+}
 export function renderInlineCloze(item, answers = {}) {
     const text = item.prompt || '';
     const pattern = /(?:\((\d+)\)\s*[_\.\u2026]{2,})|(?:\{\{(\d+)\}\})/g;
@@ -543,7 +551,7 @@ export function renderInlineCloze(item, answers = {}) {
             `</span>`;
     };
     if (containsHtml) {
-        const cleanHtml = sanitizeRichContent(text);
+        const cleanHtml = trimEmptyClozeMarkup(sanitizeRichContent(text));
         let html = '';
         let last = 0;
         for (const match of cleanHtml.matchAll(pattern)) {
@@ -713,7 +721,10 @@ export function renderQuestionCard(item, answers = {}, block = null) {
     }
     else if (isListeningOrder) {
         const events = item.events || [];
-        const audioSrc = item.audioUrl || block?.audioUrl || '';
+        // Mỗi phần thi chỉ một audio (trình phát của phần, dính khi cuộn). Audio ở cấp câu chỉ dùng khi phần thi không có audio;
+        // nếu phần đã có audio thì audio ở câu là gắn nhầm và bị bỏ qua, tránh hai trình phát với hai bộ đếm lượt nghe.
+        const sectionAudio = String(block?.audioUrl || block?.stimulusAudioUrl || '').trim();
+        const audioSrc = sectionAudio ? '' : String(item.audioUrl || '').trim();
         const selectedObj = (typeof rawAns === 'object' && rawAns !== null && !Array.isArray(rawAns)) ? rawAns : {};
         const usedLabels = new Set(Object.values(selectedObj).filter(Boolean));
         interactiveHtml = `
