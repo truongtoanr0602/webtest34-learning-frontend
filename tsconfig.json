@@ -108,6 +108,7 @@
     "term-tests/teacher-dashboard/shell/portal-panel.ts",
     "term-tests/teacher-dashboard/shell/reports.ts",
     "term-tests/teacher-dashboard/retake/model.ts",
+    "term-tests/teacher-dashboard/retake/import-file.ts",
     "term-tests/teacher-dashboard/retake/page.ts",
     "term-tests/teacher-dashboard/retake/main.ts",
     "term-tests/teacher-dashboard/studio/question-content.ts",

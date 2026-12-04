@@ -9,6 +9,8 @@ import { formatDashboardScore } from '../results/presentation.js';
 import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } from '../exam-room/presentation.js';
 import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
 import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeTypeLabel, sessionProgress } from './model.js';
+import { parseCsvRows } from '../studio/content-import.js';
+import { courseCodeOfTestKey, readRetakeImportRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
 const ROOM_POLL_MS = 8000;
 const SEARCH_DELAY_MS = 300;
 export function mountRetakePage(root) {
@@ -511,6 +513,229 @@ export function mountRetakePage(root) {
             addOk.disabled = false;
             addError(errorText(error));
         }
+    });
+    // ---------- Nhập học viên từ file: đọc file → máy chủ giải từng dòng (dry-run) → QM sửa → thêm ----------
+    const importDialog = $('#retake-import-dialog');
+    const importFile = $('#retake-import-file');
+    const importOk = $('#retake-import-ok');
+    let importRows = [];
+    let importResult = null;
+    let importChoices = {};
+    let importFormOverrides = {};
+    const importForms = new Map();
+    let importDone = false;
+    function importError(message = '') {
+        const el = $('#retake-import-error');
+        el.hidden = !message;
+        el.textContent = message;
+    }
+    function downloadText(text, fileName) {
+        const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+        const link = root.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        root.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+    // Đọc sheet đầu của file thành bảng ô. Excel cần thư viện XLSX (tải khi cần), CSV đọc trực tiếp.
+    async function readFileMatrix(file) {
+        const name = file.name.toLowerCase();
+        if (!name.endsWith('.xlsx') && !name.endsWith('.xls'))
+            return parseCsvRows(await file.text());
+        const w = window;
+        if (typeof w.XLSX === 'undefined') {
+            await new Promise((resolve, reject) => {
+                const script = root.createElement('script');
+                script.src = './vendor/xlsx.full.min.js';
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error('Không tải được thư viện đọc Excel. Hãy lưu file dạng CSV UTF-8 rồi chọn lại.'));
+                root.head.appendChild(script);
+            });
+        }
+        const workbook = w.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+        return parseCsvRows(w.XLSX.utils.sheet_to_csv(workbook.Sheets[workbook.SheetNames[0]]));
+    }
+    async function runImport(dryRun) {
+        if (!current || !importRows.length)
+            return;
+        importError();
+        importOk.disabled = true;
+        try {
+            importResult = await request(`${retakePaths.students(current.sessionId)}/import`, json('POST', {
+                dryRun, rows: importRows, choices: importChoices, formOverrides: importFormOverrides
+            }));
+            importDone = !dryRun;
+            if (dryRun)
+                await loadImportForms();
+            renderImport();
+            if (!dryRun) {
+                notify(`Đã thêm ${importResult.added || 0} học viên từ file.`);
+                await renderDetail(current.sessionId);
+            }
+        }
+        catch (error) {
+            importError(errorText(error));
+            importOk.disabled = importDone || !importResult?.summary?.importable;
+        }
+    }
+    // Đề thi lại theo khối, để QM đổi đề cho cả nhóm cùng ô test khi có nhiều đề.
+    async function loadImportForms() {
+        const codes = new Set();
+        for (const row of importResult?.rows || [])
+            if (row.resolved?.testKey)
+                codes.add(courseCodeOfTestKey(row.resolved.testKey));
+        await Promise.all([...codes].filter(code => !importForms.has(code)).map(async (code) => {
+            try {
+                importForms.set(code, (await request(retakePaths.forms(code))).forms || []);
+            }
+            catch {
+                importForms.set(code, []);
+            }
+        }));
+    }
+    function importRowHtml(result) {
+        const input = importRows.find(row => row.row === result.row);
+        const status = retakeImportStatusView(result.status);
+        const r = result.resolved;
+        const student = r
+            ? `<strong>${escapeHtml(r.studentName)}</strong><div class="retake-muted">${escapeHtml(r.className)}</div>`
+            : `${escapeHtml(input?.name || '')}<div class="retake-muted">${escapeHtml(input?.className || '')} · ${escapeHtml(input?.email || '')}</div>`;
+        const original = r ? `${escapeHtml(r.originalTitle)}<div class="retake-muted">${escapeHtml(r.formTitle)}</div>` : escapeHtml(input?.test || '');
+        const fixes = [];
+        if (result.suggestion) {
+            fixes.push(`<button type="button" class="btn-secondary btn-sm" data-import-accept="${result.row}">Dùng ${escapeHtml(result.suggestion.name)} (${escapeHtml(result.suggestion.className)})</button>`);
+        }
+        if (result.candidates?.students?.length) {
+            fixes.push(`<select data-import-student="${result.row}" aria-label="Chọn học viên"><option value="">Chọn học viên…</option>${result.candidates.students.map((s) => `<option value="${escapeHtml(s.studentRef)}">${escapeHtml(s.name)} · ${escapeHtml(s.email || 'chưa có email')}</option>`).join('')}</select>`);
+        }
+        if (result.candidates?.originals?.length) {
+            fixes.push(`<select data-import-original="${result.row}" aria-label="Chọn bài gốc"><option value="">Chọn bài gốc…</option>${result.candidates.originals.map((o) => `<option value="${escapeHtml(o.assignmentId)}">${escapeHtml(o.title)}</option>`).join('')}</select>`);
+        }
+        const messages = (result.messages || []).map((m) => `<li data-level="${m.level}">${escapeHtml(m.text)}</li>`).join('');
+        return `<tr>
+      <td class="num">${result.row}</td>
+      <td>${student}</td>
+      <td>${original}</td>
+      <td>${r ? escapeHtml(retakeTypeLabel(r.retakeType)) : '—'}</td>
+      <td>${badge(status.label, status.tone)}${messages ? `<ul class="retake-import-msgs">${messages}</ul>` : ''}${!importDone && fixes.length ? `<div class="retake-import-fix">${fixes.join('')}</div>` : ''}</td>
+    </tr>`;
+    }
+    function renderImport() {
+        const summary = importResult?.summary;
+        const summaryEl = $('#retake-import-summary');
+        summaryEl.hidden = !summary;
+        if (summary) {
+            const parts = [
+                importDone ? badge(`Đã thêm ${importResult.added || 0}`, 'ok') : badge(`Thêm được ${summary.importable}`, 'ok'),
+                summary.warning ? badge(`${summary.warning} cảnh báo`, 'warn') : '',
+                summary.error ? badge(`${summary.error} lỗi`, 'bad') : '',
+                summary.already ? badge(`${summary.already} đã có`, 'info') : '',
+                summary.duplicate ? badge(`${summary.duplicate} trùng`) : ''
+            ];
+            summaryEl.innerHTML = `<span>${summary.total} dòng:</span> ${parts.filter(Boolean).join(' ')}`;
+        }
+        // Đổi đề theo nhóm ô test (chỉ hiện khi ô đó có nhiều đề thi lại).
+        const formsEl = $('#retake-import-forms');
+        const groups = new Map();
+        for (const row of importResult?.rows || [])
+            if (row.resolved && !groups.has(row.resolved.testKey))
+                groups.set(row.resolved.testKey, row.resolved);
+        const selectable = [...groups.entries()].map(([testKey, resolved]) => ({
+            testKey, resolved, forms: (importForms.get(courseCodeOfTestKey(testKey)) || []).filter((f) => f.testKey === testKey)
+        })).filter(group => group.forms.length > 1);
+        formsEl.hidden = importDone || !selectable.length;
+        formsEl.innerHTML = selectable.map(group => `<label>Đề thi lại ${escapeHtml(group.testKey.toUpperCase())}
+      <select data-import-form="${escapeHtml(group.testKey)}">${group.forms.map((f) => `<option value="${escapeHtml(f.formVersionId)}" ${f.formVersionId === group.resolved.formVersionId ? 'selected' : ''}>${escapeHtml(f.title)}${f.version ? ` · v${f.version}` : ''}</option>`).join('')}</select></label>`).join('');
+        const table = $('#retake-import-table');
+        table.hidden = !importResult;
+        table.innerHTML = importResult ? `<table class="retake-table retake-import-table">
+      <thead><tr><th class="num">Dòng</th><th>Học viên</th><th>Bài gốc · Đề thi lại</th><th>Loại thi</th><th>Trạng thái</th></tr></thead>
+      <tbody>${importResult.rows.map(importRowHtml).join('')}</tbody></table>` : '';
+        $('#retake-import-errors').hidden = !importResult?.rows?.some((row) => row.status === 'error');
+        importOk.textContent = importDone ? 'Đã thêm' : `Thêm ${summary?.importable || 0} học viên vào buổi`;
+        importOk.disabled = importDone || !summary?.importable;
+    }
+    $('#retake-import-btn').addEventListener('click', () => {
+        importRows = [];
+        importResult = null;
+        importChoices = {};
+        importFormOverrides = {};
+        importDone = false;
+        importFile.value = '';
+        importError();
+        renderImport();
+        importOk.textContent = 'Thêm vào buổi';
+        importDialog.showModal();
+    });
+    $('#retake-import-template').addEventListener('click', () => downloadText(retakeImportTemplateCsv(), 'mau-hoc-vien-thi-lai.csv'));
+    $('#retake-import-errors').addEventListener('click', () => {
+        if (importResult)
+            downloadText(retakeImportErrorsCsv(importResult.rows, importRows), 'hoc-vien-thi-lai-loi.csv');
+    });
+    importFile.addEventListener('change', async () => {
+        const file = importFile.files?.[0];
+        importResult = null;
+        importChoices = {};
+        importFormOverrides = {};
+        importDone = false;
+        renderImport();
+        if (!file)
+            return;
+        try {
+            const { rows: parsed, error } = readRetakeImportRows(await readFileMatrix(file));
+            if (error) {
+                importRows = [];
+                importError(error);
+                return;
+            }
+            importRows = parsed;
+            await runImport(true);
+        }
+        catch (error) {
+            importError(errorText(error));
+        }
+    });
+    // Sửa trong bước xem trước: chấp nhận gợi ý, chọn người, chọn bài gốc, đổi đề theo nhóm → giải lại.
+    $('#retake-import-table').addEventListener('click', event => {
+        const btn = event.target.closest('[data-import-accept]');
+        if (!btn)
+            return;
+        const row = btn.dataset.importAccept;
+        const suggestion = importResult?.rows?.find((r) => String(r.row) === row)?.suggestion;
+        if (!suggestion)
+            return;
+        importChoices[row] = { ...importChoices[row], studentRef: suggestion.studentRef };
+        void runImport(true);
+    });
+    $('#retake-import-table').addEventListener('change', event => {
+        const select = event.target;
+        const studentRow = select.dataset.importStudent;
+        const originalRow = select.dataset.importOriginal;
+        if (!select.value || (!studentRow && !originalRow))
+            return;
+        if (studentRow)
+            importChoices[studentRow] = { ...importChoices[studentRow], studentRef: select.value };
+        if (originalRow)
+            importChoices[originalRow] = { ...importChoices[originalRow], originalAssignmentId: select.value };
+        void runImport(true);
+    });
+    $('#retake-import-forms').addEventListener('change', event => {
+        const select = event.target;
+        if (!select.dataset.importForm)
+            return;
+        importFormOverrides[select.dataset.importForm] = select.value;
+        void runImport(true);
+    });
+    importOk.addEventListener('click', () => {
+        const summary = importResult?.summary;
+        if (!summary?.importable)
+            return;
+        const skipped = summary.total - summary.importable;
+        if (!confirm(`Thêm ${summary.importable} học viên vào buổi?${skipped ? ` ${skipped} dòng lỗi / đã có / trùng sẽ bị bỏ qua.` : ''}`))
+            return;
+        void runImport(false);
     });
     // ---------- Đẩy điểm Portal theo lô ----------
     const pushDialog = $('#retake-push-dialog');
