@@ -165,6 +165,18 @@ try {
         return json(route, 200, { ok: true, options: [{ assignmentId: ORIGINAL_ID, title: 'Test 1 · IC-1', courseCode: '34', resultLabel: 'Đã có điểm chính thức', suggestedType: 'nang_diem', alreadyInSession: students.length > 0 }] });
       }
       if (path === '/retake-forms') return json(route, 200, { ok: true, forms: [{ formVersionId: FORM_ID, title: 'Test 1 – Đề thi lại', courseCode: '34', version: 1 }] });
+      if (path === `/retake-sessions/${SESSION_ID}/students/import` && method === 'POST') {
+        const accepted = body.choices?.['3']?.studentRef === STUDENT_REF;
+        const resolved = { studentRef: STUDENT_REF, studentName: 'Học Viên A', classId: '101', className: 'IC-1', originalAssignmentId: ORIGINAL_ID, originalTitle: 'Test 1 · IC-1', testKey: '34-p1t1', formVersionId: FORM_ID, formTitle: 'Test 1 – Đề thi lại', retakeType: 'thi_bu' };
+        const rowsOut = [
+          { row: 2, status: 'warning', messages: [{ level: 'warning', code: 'EMAIL_MISMATCH', text: 'Gmail trong file khác email đã đăng ký: hva@example.test.' }], resolved },
+          accepted
+            ? { row: 3, status: 'duplicate', messages: [], resolved }
+            : { row: 3, status: 'error', messages: [{ level: 'error', code: 'STUDENT_NOT_FOUND', text: 'Không có "A Học" trong lớp IC-1. Gmail này là của Học Viên A (lớp IC-1).' }], suggestion: { studentRef: STUDENT_REF, name: 'Học Viên A', classId: '101', className: 'IC-1' } }
+        ];
+        const summary = { total: 2, ok: 0, warning: 1, error: accepted ? 0 : 1, already: 0, duplicate: accepted ? 1 : 0, importable: 1 };
+        return json(route, 200, { ok: true, rows: rowsOut, summary, dryRun: body.dryRun !== false, ...(body.dryRun === false ? { added: 1 } : {}) });
+      }
       if (path === `/retake-sessions/${SESSION_ID}/students` && method === 'POST') {
         students = [{ entryId: ENTRY_ID, studentRef: STUDENT_REF, name: 'Học Viên A', retakeType: body.retakeType, classId: '101', className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại', retakeAssignmentId: RETAKE_ID, hasAttempt: true, scoreCap: 60, scoreCapApplied: capApplied }];
         return json(route, 201, { ok: true, student: { entryId: ENTRY_ID, retakeAssignmentId: RETAKE_ID } });
@@ -237,6 +249,38 @@ try {
     await waitFor(async () => /Học Viên A/.test(await page.locator('#retake-rows').textContent()), 'học viên hiện trong bảng');
     assert.deepEqual(calls.find(c => c.method === 'POST' && c.path.endsWith('/students')).body,
       { originalAssignmentId: ORIGINAL_ID, studentRef: STUDENT_REF, formVersionId: FORM_ID, retakeType: 'nang_diem' });
+
+    // Nhập từ file: đọc CSV ở trình duyệt → máy chủ giải (dry-run) → chấp nhận gợi ý → thêm.
+    await page.click('#retake-import-btn');
+    await page.locator('#retake-import-dialog').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#retake-import-ok').isDisabled(), true);
+    await page.setInputFiles('#retake-import-file', { name: 'hoc-vien.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('﻿Họ tên,Gmail,Lớp,Bài test,Loại thi\nHọc Viên A,cu@gmail.com,ic 1,P1T1,\nA Học,hva@example.test,IC-1,Test 1,bù\n') });
+    await waitFor(() => calls.some(c => c.path.endsWith('/students/import')), 'gửi dry-run');
+    const dry = calls.find(c => c.path.endsWith('/students/import')).body;
+    assert.equal(dry.dryRun, true);
+    assert.deepEqual(dry.rows, [
+      { row: 2, name: 'Học Viên A', email: 'cu@gmail.com', className: 'ic 1', test: 'P1T1', retakeType: '' },
+      { row: 3, name: 'A Học', email: 'hva@example.test', className: 'IC-1', test: 'Test 1', retakeType: 'bù' }
+    ]);
+    await page.locator('[data-import-accept="3"]').waitFor({ state: 'visible' });
+    const preview = await page.locator('#retake-import-table').textContent();
+    assert.match(preview, /Cảnh báo/);
+    assert.match(preview, /email đã đăng ký: hva@example\.test/);
+    assert.equal(await page.locator('#retake-import-errors').isHidden(), false, 'có lỗi thì cho tải dòng lỗi');
+    await shot(page, 'import-preview');
+    await page.click('[data-import-accept="3"]');
+    await waitFor(() => calls.filter(c => c.path.endsWith('/students/import')).length === 2, 'giải lại sau khi chấp nhận gợi ý');
+    assert.deepEqual(calls.filter(c => c.path.endsWith('/students/import'))[1].body.choices, { 3: { studentRef: STUDENT_REF } });
+    await waitFor(async () => /Trùng trong file/.test(await page.locator('#retake-import-table').textContent()), 'dòng 3 thành trùng');
+    assert.equal(await page.locator('#retake-import-errors').isHidden(), true);
+    assert.equal(await page.locator('#retake-import-ok').textContent(), 'Thêm 1 học viên vào buổi');
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('#retake-import-ok');
+    await waitFor(() => calls.some(c => c.path.endsWith('/students/import') && c.body.dryRun === false), 'gửi lệnh thêm');
+    await waitFor(async () => /Đã thêm 1 học viên từ file/.test(await page.locator('#retake-flash').textContent()), 'báo đã thêm');
+    assert.equal(await page.locator('#retake-import-ok').isDisabled(), true, 'thêm xong không bấm lại được');
+    await page.click('#retake-import-dialog [data-dialog-close]');
 
     // Bảng: điểm dạng đạt/tối đa, trạng thái Đã chấm, chưa gắn cột vẫn chọn được để đẩy; vượt trần thì nhắc.
     await waitFor(async () => /→ 72/.test(await page.locator('#retake-rows').textContent()), 'điểm Portal từ bản xem trước');

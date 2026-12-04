@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?rev=20261203-role-tips">
-  <link rel="stylesheet" href="./styles/retake.css?rev=20261203-retake-tabs">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261204-retake-import">
 </head>
 <body>
   <header class="global-navbar">
@@ -85,6 +85,7 @@
           <h2>Học viên <span id="retake-student-count" class="retake-muted"></span></h2>
           <div class="retake-actions">
             <button type="button" id="retake-add-btn" class="btn-secondary">+ Thêm học viên</button>
+            <button type="button" id="retake-import-btn" class="btn-secondary">Nhập từ file</button>
             <button type="button" id="retake-push-btn" class="btn-primary" disabled>Đẩy điểm Portal (0)</button>
           </div>
         </div>
@@ -172,6 +173,31 @@
     </form>
   </dialog>
 
+  <!-- Nhập học viên từ file -->
+  <dialog id="retake-import-dialog" class="retake-dialog retake-dialog-xl" aria-labelledby="retake-import-title">
+    <div class="retake-form">
+      <div class="retake-dialog-head">
+        <h2 id="retake-import-title">Nhập học viên từ file</h2>
+        <p class="retake-muted">File CSV hoặc Excel, dòng đầu là tiêu đề: <strong>Họ tên, Gmail, Lớp, Bài test</strong>, Loại thi (không bắt buộc). Bài test ghi dạng P1T2, Test 2 phase 1 hoặc Test 2. Loại thi để trống thì hệ thống gợi ý theo kết quả bài gốc.</p>
+      </div>
+      <div class="retake-dialog-body">
+        <div class="retake-import-pick">
+          <label>Chọn file<input id="retake-import-file" type="file" accept=".csv,.xlsx,.xls,text/csv"></label>
+          <button type="button" id="retake-import-template" class="btn-secondary btn-sm">Tải file mẫu</button>
+        </div>
+        <p id="retake-import-summary" class="retake-import-summary" hidden></p>
+        <div id="retake-import-forms" class="retake-import-forms" hidden></div>
+        <div id="retake-import-table" class="retake-table-wrap" hidden></div>
+        <p id="retake-import-error" class="retake-error" role="alert" hidden></p>
+      </div>
+      <div class="retake-dialog-foot">
+        <button type="button" class="btn-secondary" data-dialog-close>Đóng</button>
+        <button type="button" id="retake-import-errors" class="btn-secondary" hidden>Tải các dòng lỗi</button>
+        <button type="button" id="retake-import-ok" class="btn-primary" disabled>Thêm vào buổi</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Đẩy điểm Portal -->
   <dialog id="retake-push-dialog" class="retake-dialog retake-dialog-wide" aria-labelledby="retake-push-title">
     <div class="retake-dialog-head">
@@ -185,6 +211,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="./retake/main.js?rev=20261203-retake-tabs"></script>
+  <script type="module" src="./retake/main.js?rev=20261204-retake-import"></script>
 </body>
 </html>
