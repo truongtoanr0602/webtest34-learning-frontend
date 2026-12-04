@@ -70,7 +70,7 @@ test('điền từ nội tuyến, sửa lỗi, viết lại, sắp xếp câu, n
   const listening = commit(cardsOf('listening_order'));
   assert.equal(listening.items.length, 1);
   assert.equal(listening.items[0].listeningEvents.length, 3);
-  assert.equal(listening.gradingKeyItems[listening.items[0].itemVersionId].events.length, 3);
+  assert.deepEqual(listening.gradingKeyItems[listening.items[0].itemVersionId].expectedSequence, ['A', 'B', 'C']);
 
   const pictorial = commit(cardsOf('pictorial_vocabulary'));
   assert.equal(pictorial.items[0].image, 'assets/vocabulary/apple.png');
@@ -112,4 +112,19 @@ test('buildFromRecord: một bản ghi nhập tay đi qua đúng quy tắc kiể
   assert.equal(good.status, 'ok');
   assert.equal(good.cards[0].maxScore, 3);
   assert.equal(good.cards[0].expectedOptionId, 'opt_b');
+});
+
+test('nghe sắp xếp thứ tự: câu đúng dạng backend nhận (single_choice + ordered_sequence), giữ thứ tự sự kiện như trong file', () => {
+  const csv = 'Đề bài,Đáp án đúng,Điểm\nCaptain dinner,3,1\nWelcome meeting,1,1\nSafety drill,2,1\n';
+  const { cards } = readImport(csv, { scope: 'type', typeCode: 'listening_order', newGroupId: () => 'g' });
+  const result = commit(cards);
+  const [item] = result.items;
+  assert.equal(item.interactionType, 'single_choice', 'backend chỉ nhận short_text|long_text|text_select_pair|single_choice|multi_choice_group|correction_pair');
+  assert.equal(item.graderType, 'ordered_sequence');
+  assert.equal(item.layoutType, 'timeline_sequence');
+  // Sự kiện hiện theo thứ tự trong file (không sắp sẵn theo đáp án), nhãn A, B, C theo thứ tự đó.
+  assert.deepEqual(item.events.map(event => [event.label, event.text, event.rank]), [['A', 'Captain dinner', 3], ['B', 'Welcome meeting', 1], ['C', 'Safety drill', 2]]);
+  assert.deepEqual(item.options, [{ id: 'A', label: 'Sự kiện A' }, { id: 'B', label: 'Sự kiện B' }, { id: 'C', label: 'Sự kiện C' }]);
+  assert.equal(item.maxScore, 3);
+  assert.deepEqual(result.gradingKeyItems[item.itemVersionId], { graderType: 'ordered_sequence', expectedSequence: ['B', 'C', 'A'] });
 });

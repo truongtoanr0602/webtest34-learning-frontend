@@ -546,11 +546,11 @@ function finalizeVocabulary(exercise: ImportExercise): void {
 function finalizeListening(exercise: ImportExercise): void {
   const events = exercise.items.filter(item => item.pedagogicalTypeCode === 'listening_order');
   if (!events.length) return;
-  const sorted = [...events].sort((a, b) => a.correctRank - b.correctRank);
-  const listeningEvents = sorted.map((event, index) => ({ id: `ev_${index + 1}`, label: String.fromCharCode(65 + index), text: event.text || event.prompt, correctRank: event.correctRank, rank: event.correctRank, score: event.maxScore || 1 }));
+  // Giữ thứ tự sự kiện như trong file: sắp sẵn theo thứ tự đúng thì học viên nhìn là thấy đáp án.
+  const listeningEvents = events.map((event, index) => ({ id: `ev_${index + 1}`, label: String.fromCharCode(65 + index), text: event.text || event.prompt, correctRank: event.correctRank, rank: event.correctRank, score: event.maxScore || 1 }));
   const card: ImportCardOut = {
     prompt: exercise.instructions || 'Nghe và sắp xếp thứ tự các sự kiện theo đúng trình tự thời gian',
-    interactionType: 'listening_order', pedagogicalTypeCode: 'listening_order', layoutType: 'timeline_sequence', graderType: 'exact_option',
+    interactionType: 'single_choice', pedagogicalTypeCode: 'listening_order', layoutType: 'timeline_sequence', graderType: 'ordered_sequence',
     listeningEvents, events: listeningEvents.map(event => ({ ...event })), maxScore: listeningEvents.reduce((sum, event) => sum + event.score, 0)
   };
   exercise.items = [...exercise.items.filter(item => item.pedagogicalTypeCode !== 'listening_order'), card];
