@@ -59,8 +59,22 @@ function buildItem(card, options, index) {
         item.targetWord = card.targetWord || '';
     }
     else if (type === 'listening_order') {
-        item.listeningEvents = card.listeningEvents || [];
-        item.events = card.events || [];
+        // Dạng backend nhận (như đề đã phát hành): single_choice + ordered_sequence, sự kiện có nhãn A, B, C… theo thứ tự hiện,
+        // rank là vị trí đúng. 'listening_order' không phải interactionType hợp lệ nên lưu bản nháp bị từ chối.
+        const source = card.events?.length ? card.events : (card.listeningEvents || []);
+        const events = source.map((event, eventIndex) => ({
+            label: event.label || String.fromCharCode(65 + eventIndex),
+            rank: Number(event.rank ?? event.correctRank) || eventIndex + 1,
+            text: event.text || '',
+            score: Number(event.score) || 1
+        }));
+        Object.assign(item, {
+            interactionType: 'single_choice', layoutType: 'timeline_sequence', graderType: 'ordered_sequence',
+            events, listeningEvents: card.listeningEvents || events,
+            options: events.map(event => ({ id: event.label, label: `Sự kiện ${event.label}` }))
+        });
+        if (card.maxScore == null)
+            item.maxScore = events.reduce((sum, event) => sum + event.score, 0) || 1;
     }
     else if (type === 'vocabulary_pair' || card.interactionType === 'text_select_pair') {
         Object.assign(item, { targetWord: card.targetWord || card.prompt, options: card.options || [], captionHint: card.captionHint || card.vietnameseMeaning || '', vietnameseMeaning: card.vietnameseMeaning || card.captionHint || '' });
@@ -74,11 +88,13 @@ function buildItem(card, options, index) {
     return item;
 }
 function gradingKeyFor(card, item, result) {
+    if (item.graderType === 'ordered_sequence') {
+        const sorted = [...item.events].sort((a, b) => a.rank - b.rank);
+        return { graderType: 'ordered_sequence', expectedSequence: sorted.map(event => event.label) };
+    }
     const grader = card.graderType;
     if (grader === 'exact_option') {
         const key = { graderType: 'exact_option', expectedOptionId: card.expectedOptionId || 'A' };
-        if (card.pedagogicalTypeCode === 'listening_order')
-            key.events = item.events;
         return key;
     }
     if (grader === 'rubric_async') {
