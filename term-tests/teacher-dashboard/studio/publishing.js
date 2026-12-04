@@ -1,5 +1,5 @@
 import { trackBuilderModal } from '../navigation/unsaved-changes.js';
-import { filterClassesForCourse } from './catalog.js';
+import { defaultPublishTargetKey, filterClassesForCourse } from './catalog.js';
 import { renderSvgIcon } from '../ui/icons.js';
 import { escapeHtml } from '../ui/presentation.js';
 export function createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved }) {
@@ -16,7 +16,7 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
         let currentStep = 1;
         let purpose = options.retakeForm ? 'retake_only' : 'replace_existing';
         const catalog = Array.isArray(options.catalog) ? options.catalog : [];
-        let targetTestKey = draftState.testKey || (catalog[0] ? catalog[0].testKey : '');
+        let targetTestKey = defaultPublishTargetKey(catalog, { testKey: draftState.testKey, title: draftState.title });
         const courseNames = { 1: '03', 2: '34', 3: '45' };
         const currentCid = options.courseId || 2;
         const courseCode = courseNames[currentCid] || '34';
@@ -72,7 +72,7 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
             }).join('') : `
           <div class="empty-classes-notice">Không tìm thấy lớp học nào phù hợp${searchQuery ? ` với từ khóa "${escapeHtml(searchQuery)}"` : ''}.</div>
         `;
-            const catalogOptionsHtml = catalog.length > 0 ? catalog.map(it => `
+            const catalogOptionsHtml = catalog.length > 0 ? `<option value="" ${targetTestKey ? '' : 'selected'} disabled>Chọn bài sẽ được thay thế</option>` + catalog.map(it => `
           <option value="${it.testKey}" ${it.testKey === targetTestKey ? 'selected' : ''}>
             ${escapeHtml(it.title || `Test ${it.sessionNumber}`)} (Buổi ${it.sessionNumber}${it.phase ? ` · Phase ${it.phase}` : ''})
           </option>
@@ -405,6 +405,13 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
                             errorMsgEl.textContent = 'Lỗi phát hành: ' + (err.message || 'Lỗi mạng');
                             errorMsgEl.hidden = false;
                         }
+                    }
+                    return;
+                }
+                if (purpose === 'replace_existing' && catalog.length > 0 && !targetTestKey) {
+                    if (errorMsgEl) {
+                        errorMsgEl.textContent = 'Vui lòng chọn bài trong danh mục sẽ được thay thế bằng đề này.';
+                        errorMsgEl.hidden = false;
                     }
                     return;
                 }

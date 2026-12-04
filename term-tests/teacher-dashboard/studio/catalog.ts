@@ -546,3 +546,15 @@ export function filterClassesForCourse(classes: any[] = [], courseId?: unknown) 
     return rawCourse === targetCode || cId === targetNum || rawCourse.includes(targetCode);
   });
 }
+
+// Ô test được chọn sẵn khi phát hành "thay thế bài đang dùng": ô ghi trong bản nháp, nếu không thì ô có cùng tên đề.
+// Không đoán được thì để trống để người phát hành tự chọn (trước đây mặc định ô đầu tiên = Test 1, đã làm
+// Test 2 khối 34 ghi đè ô Test 1 ngày 04/12/2026).
+export function defaultPublishTargetKey(catalog: { testKey?: string, title?: string }[] = [], draft: { testKey?: string, title?: string } = {}): string {
+  if (draft.testKey && catalog.some(item => item.testKey === draft.testKey)) return draft.testKey;
+  const fold = (value: unknown) => String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const title = fold(draft.title);
+  if (!title) return '';
+  const matches = catalog.filter(item => fold(item.title) === title);
+  return matches.length === 1 ? String(matches[0].testKey || '') : '';
+}
