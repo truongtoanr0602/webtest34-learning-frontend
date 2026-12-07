@@ -207,6 +207,9 @@ try {
         synced = true;
         return json(route, 200, { ok: true, sync: { batchId: 'b1', rows: [], summary: { synced: 1 }, stopped: null } });
       }
+      if (path === `/retake-sessions/${SESSION_ID}/exam/start` && method === 'POST') return json(route, 200, { ok: true, assignments: [{ ok: true, assignmentId: RETAKE_ID }] });
+      if (path === `/retake-sessions/${SESSION_ID}/exam/self-proctoring` && method === 'POST') return json(route, 200, { ok: true, assignments: [{ ok: true, assignmentId: RETAKE_ID }] });
+      if (path === `/retake-sessions/${SESSION_ID}/close` && method === 'POST') return json(route, 200, { ok: true, sessionId: SESSION_ID, status: 'closed' });
       if (path === `/retake-sessions/${SESSION_ID}/exam/room`) {
         return json(route, 200, { ok: true, room: { readyCount: 0, totalCount: 1, assignments: [{ ok: true, assignmentId: RETAKE_ID, status: 'waiting', className: 'IC-1', formTitle: 'Test 1 – Đề thi lại' }],
           students: [{ name: 'Học Viên A', status: 'not_entered', connectionStatus: 'disconnected', incidentCount: 1, className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại' }] } });
@@ -275,8 +278,12 @@ try {
     await waitFor(async () => /Trùng trong file/.test(await page.locator('#retake-import-table').textContent()), 'dòng 3 thành trùng');
     assert.equal(await page.locator('#retake-import-errors').isHidden(), true);
     assert.equal(await page.locator('#retake-import-ok').textContent(), 'Thêm 1 học viên vào buổi');
-    page.once('dialog', dialog => dialog.accept());
     await page.click('#retake-import-ok');
+    // Hộp thoại xác nhận trong trang, nổi trên hộp thoại nhập file.
+    await page.locator('#retake-confirm-dialog').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#retake-confirm-title').textContent(), /Thêm 1 học viên vào buổi/);
+    await shot(page, 'confirm-import');
+    await page.click('#retake-confirm-dialog [data-confirm-ok]');
     await waitFor(() => calls.some(c => c.path.endsWith('/students/import') && c.body.dryRun === false), 'gửi lệnh thêm');
     await waitFor(async () => /Đã thêm 1 học viên từ file/.test(await page.locator('#retake-flash').textContent()), 'báo đã thêm');
     assert.equal(await page.locator('#retake-import-ok').isDisabled(), true, 'thêm xong không bấm lại được');
@@ -344,6 +351,58 @@ try {
     await page.locator('#retake-panel-detail').waitFor({ state: 'visible' });
     assert.equal(calls.filter(c => c.path.endsWith('/results')).length, resultCalls, 'đổi tab không tải lại kết quả');
     assert.equal(await page.locator('#retake-start-btn').isDisabled(), false, 'có bài đang chờ thì bật Bắt đầu cả buổi');
+
+    // Hộp thoại xác nhận trong trang (không dùng confirm/prompt của trình duyệt).
+    const nativeDialogs = [];
+    page.on('dialog', dialog => { nativeDialogs.push(dialog.message()); void dialog.dismiss(); });
+    const confirmBox = page.locator('#retake-confirm-dialog');
+    const posts = suffix => calls.filter(c => c.method === 'POST' && c.path.endsWith(suffix));
+    await page.click('#retake-tab-proctor');
+    await page.locator('#retake-panel-proctor').waitFor({ state: 'visible' });
+
+    // Bắt đầu cả buổi: Huỷ thì không gửi lệnh; xác nhận thì gửi.
+    await page.click('#retake-start-btn');
+    await confirmBox.waitFor({ state: 'visible' });
+    assert.match(await confirmBox.locator('h2').textContent(), /Bắt đầu cả buổi/);
+    await shot(page, 'confirm-start');
+    await confirmBox.locator('[data-confirm-cancel]').click();
+    await confirmBox.waitFor({ state: 'hidden' });
+    assert.equal(posts('/exam/start').length, 0, 'Huỷ thì không bắt đầu');
+    await page.click('#retake-start-btn');
+    await confirmBox.locator('[data-confirm-ok]').click();
+    await waitFor(() => posts('/exam/start').length === 1, 'xác nhận thì bắt đầu');
+    await waitFor(async () => /Đã bắt đầu bài cho cả buổi/.test(await page.locator('#retake-flash').textContent()), 'thông báo đã bắt đầu');
+
+    // Tự giám sát: nhập số lần rời màn hình ngay trong hộp thoại, sai thì báo lỗi tại chỗ.
+    await page.click('#retake-self-btn');
+    await confirmBox.waitFor({ state: 'visible' });
+    const limit = confirmBox.locator('[data-confirm-input]');
+    assert.equal(await limit.inputValue(), '2', 'mặc định 2 lần');
+    await limit.fill('51');
+    await confirmBox.locator('[data-confirm-ok]').click();
+    await waitFor(async () => /0 đến 50/.test(await confirmBox.locator('[data-confirm-error]').textContent()), 'báo lỗi giới hạn');
+    assert.equal(await confirmBox.isVisible(), true, 'giá trị sai thì hộp thoại vẫn mở');
+    assert.equal(posts('/exam/self-proctoring').length, 0);
+    await limit.fill('1');
+    await shot(page, 'confirm-self');
+    await confirmBox.locator('[data-confirm-ok]').click();
+    await waitFor(() => posts('/exam/self-proctoring').length === 1, 'chuyển Tự giám sát');
+    assert.deepEqual(posts('/exam/self-proctoring')[0].body, { exitLimit: 1 });
+
+    // Đóng buổi: nút xác nhận kiểu nguy hiểm; Esc huỷ; xác nhận thì gửi lệnh.
+    await page.click('#retake-close-btn');
+    await confirmBox.waitFor({ state: 'visible' });
+    assert.equal(await confirmBox.getAttribute('data-tone'), 'danger');
+    assert.match(await confirmBox.textContent(), /không bắt đầu được lần làm mới/);
+    assert.equal(await confirmBox.locator('[data-confirm-cancel]').evaluate(el => el === document.activeElement), true, 'thao tác nguy hiểm: con trỏ đứng ở Huỷ');
+    await shot(page, 'confirm-close');
+    await page.keyboard.press('Escape');
+    await confirmBox.waitFor({ state: 'hidden' });
+    assert.equal(posts('/close').length, 0, 'Esc thì không đóng buổi');
+    await page.click('#retake-close-btn');
+    await confirmBox.locator('[data-confirm-ok]').click();
+    await waitFor(() => posts('/close').length === 1, 'đóng buổi');
+    assert.deepEqual(nativeDialogs, [], 'không còn hộp thoại gốc của trình duyệt');
     assert.deepEqual(page.errors, []);
     await page.context().close();
   }

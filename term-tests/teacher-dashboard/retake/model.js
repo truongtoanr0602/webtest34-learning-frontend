@@ -32,6 +32,32 @@ export const retakePaths = {
     studentOptions: (id, classId, studentRef) => `/api/teacher/retake-sessions/${enc(id)}/student-options?classId=${enc(classId)}&studentRef=${enc(studentRef)}`,
     changeType: (id, entryId) => `/api/teacher/retake-sessions/${enc(id)}/students/${enc(entryId)}/type`
 };
+// Số lần rời màn hình cho phép khi Tự giám sát: số nguyên 0–50 (máy chủ vẫn kiểm tra lại).
+export function parseExitLimit(raw) {
+    const text = String(raw ?? '').trim();
+    const value = Number(text);
+    if (!/^\d+$/.test(text) || value > 50)
+        return { ok: false, message: 'Nhập số nguyên từ 0 đến 50.' };
+    return { ok: true, value };
+}
+// Nội dung hộp thoại xác nhận cho từng thao tác trên trang Buổi thi lại.
+export function retakeConfirmCopy(kind, ctx = {}) {
+    const who = ctx.name ? `học viên ${ctx.name}` : 'học viên này';
+    switch (kind) {
+        case 'close':
+            return { title: 'Đóng buổi thi lại?', message: 'Sau khi đóng, học viên không bắt đầu được lần làm mới. Bài đã nộp và điểm vẫn giữ nguyên.', confirmLabel: 'Đóng buổi', tone: 'danger' };
+        case 'remove':
+            return { title: 'Xoá học viên khỏi buổi?', message: `Xoá ${who} khỏi buổi thi lại. Chỉ xoá được khi học viên chưa vào thi.`, confirmLabel: 'Xoá khỏi buổi', tone: 'danger' };
+        case 'changeType':
+            return { title: `Đổi sang ${retakeTypeLabel(ctx.to)}?`, message: `Đổi loại thi của ${who} sang ${retakeTypeLabel(ctx.to)}. Điểm sẽ ghi vào cột Portal tương ứng.`, confirmLabel: 'Đổi loại thi', tone: 'primary' };
+        case 'start':
+            return { title: 'Bắt đầu cả buổi?', message: 'Bắt đầu bài cho toàn bộ học viên đang chờ trong buổi. Đồng hồ làm bài chạy ngay khi bắt đầu.', confirmLabel: 'Bắt đầu', tone: 'primary' };
+        case 'import':
+            return { title: `Thêm ${ctx.count ?? 0} học viên vào buổi?`, message: ctx.skipped ? `${ctx.skipped} dòng lỗi, đã có trong buổi hoặc trùng sẽ bị bỏ qua.` : 'Mọi dòng trong file đều hợp lệ.', confirmLabel: 'Thêm vào buổi', tone: 'primary' };
+        case 'selfProctoring':
+            return { title: 'Chuyển cả buổi sang Tự giám sát?', message: 'Học viên tự làm bài, không cần người coi. Vượt quá số lần rời màn hình cho phép thì bài tự nộp.', confirmLabel: 'Chuyển sang Tự giám sát', tone: 'primary', input: { label: 'Số lần rời màn hình cho phép (0–50)', value: '2' } };
+    }
+}
 // Đọc form tạo buổi thành thân yêu cầu; trả lỗi tiếng Việt khi thiếu trường (máy chủ vẫn kiểm tra lại).
 export function buildCreateSessionBody(form) {
     const sessionDate = String(form.sessionDate || '').trim();

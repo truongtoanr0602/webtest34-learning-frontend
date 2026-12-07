@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?rev=20261203-role-tips">
-  <link rel="stylesheet" href="./styles/retake.css?rev=20261204-retake-import">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261207-retake-confirm">
 </head>
 <body>
   <header class="global-navbar">
@@ -211,6 +211,25 @@
     </div>
   </dialog>
 
-  <script type="module" src="./retake/main.js?rev=20261204-retake-import"></script>
+  <!-- Xác nhận thao tác (thay confirm/prompt của trình duyệt) -->
+  <dialog id="retake-confirm-dialog" class="retake-dialog retake-confirm" data-tone="primary" aria-labelledby="retake-confirm-title" aria-describedby="retake-confirm-message">
+    <form class="retake-form" novalidate>
+      <div class="retake-confirm-main">
+        <span class="retake-confirm-icon" aria-hidden="true"></span>
+        <div class="retake-confirm-text">
+          <h2 id="retake-confirm-title"></h2>
+          <p id="retake-confirm-message"></p>
+          <label data-confirm-field hidden><span data-confirm-label></span><input data-confirm-input type="number" min="0" max="50" step="1" inputmode="numeric"></label>
+          <p class="retake-error" data-confirm-error role="alert" hidden></p>
+        </div>
+      </div>
+      <div class="retake-dialog-foot">
+        <button type="button" class="btn-secondary" data-confirm-cancel>Huỷ</button>
+        <button type="submit" class="btn-primary" data-confirm-ok></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./retake/main.js?rev=20261207-retake-confirm"></script>
 </body>
 </html>

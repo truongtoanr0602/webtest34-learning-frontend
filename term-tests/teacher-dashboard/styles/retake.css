@@ -1,9 +1,12 @@
 /* Trang Buổi thi lại (thiết kế v2): bảng học viên trung tâm, thanh tiến độ bấm-để-lọc, hộp thoại thêm học viên/đẩy Portal.
-   Chỉ dùng token --izone-*; card 10–12px, nút/ô nhập 6–8px; 4 màu trạng thái theo DESIGN_SYSTEM.md. */
-.retake-page {
+   Chỉ dùng token --izone-*; card 10–12px, nút/ô nhập 6–8px; 4 màu trạng thái theo DESIGN_SYSTEM.md.
+   Hộp thoại (<dialog>) nằm ngoài .retake-page nên token trạng thái khai báo cho cả hai (chỉ token, không bố cục). */
+.retake-page, .retake-dialog {
   --izone-success-text: #16a34a; --izone-success-bg: #f0fdf4; --izone-success-border: #bbf7d0;
   --izone-warning-text: #d97706; --izone-warning-border: #fde68a;
   --izone-info-text: #0284c7; --izone-info-bg: #f0f9ff; --izone-info-border: #bae6fd;
+}
+.retake-page {
   --retake-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, .05);
   --retake-shadow-card: 0 4px 16px -2px rgba(15, 23, 42, .05), 0 2px 4px -1px rgba(15, 23, 42, .03);
   --retake-shadow-hover: 0 8px 24px -4px rgba(15, 23, 42, .08);
@@ -203,3 +206,17 @@
 .retake-import-msgs li[data-level="warning"] { color: var(--izone-warning-text); }
 .retake-import-fix { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .retake-import-fix select { min-height: 32px; font-size: 13px; }
+/* Hộp thoại xác nhận (thay confirm/prompt của trình duyệt) */
+.retake-confirm { width: min(460px, 94vw); }
+.retake-confirm-main { padding: 20px 20px 16px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+.retake-confirm-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--izone-info-border); background: var(--izone-info-bg); color: var(--izone-info-text); }
+.retake-confirm-icon svg { width: 18px; height: 18px; stroke-width: 1.8; }
+.retake-confirm[data-tone="danger"] .retake-confirm-icon { border-color: var(--izone-danger-border); background: var(--izone-danger-bg); color: var(--izone-danger); }
+.retake-confirm-text { display: grid; gap: 8px; min-width: 0; }
+.retake-confirm-text h2 { margin: 0; font-size: 17px; line-height: 1.35; color: var(--izone-navy); }
+.retake-confirm-text p { margin: 0; color: var(--izone-text-muted); line-height: 1.5; }
+.retake-confirm-text label { display: grid; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--izone-navy); }
+.retake-confirm .retake-confirm-text input { justify-self: start; width: 120px; min-height: 36px; padding: 6px 10px; border: 1px solid var(--izone-border); border-radius: 6px; font: inherit; color: var(--izone-navy); }
+.retake-confirm .retake-confirm-text input[aria-invalid="true"] { border-color: var(--izone-danger); }
+.retake-dialog.retake-confirm[data-tone="danger"] .btn-primary { background: var(--izone-danger); border-color: var(--izone-danger); }
+.retake-dialog.retake-confirm[data-tone="danger"] .btn-primary:hover:not(:disabled) { background: var(--izone-danger-strong); border-color: var(--izone-danger-strong); }

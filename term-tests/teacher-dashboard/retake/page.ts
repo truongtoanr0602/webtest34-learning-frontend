@@ -15,6 +15,7 @@ import {
   gradingUrl,
   groupByClass,
   matchesRetakeFilter,
+  parseExitLimit,
   pushGroups,
   resolveApiBase,
   retakeModeLabel,
@@ -22,6 +23,7 @@ import {
   retakeSessionStatusLabel,
   retakeStats,
   retakeStudentLink,
+  retakeConfirmCopy,
   retakeTypeLabel,
   sessionProgress
 } from './model.js';
@@ -34,6 +36,7 @@ import {
   retakeImportTemplateCsv
 } from './import-file.js';
 import type { RetakeImportRow } from './import-file.js';
+import { createConfirmDialog } from './confirm-dialog.js';
 
 type Any = any;
 const ROOM_POLL_MS = 8000;
@@ -55,6 +58,7 @@ export function mountRetakePage(root: Document) {
 
   const views = { list: $('#retake-list-view'), detail: $('#retake-detail-view') };
   const flash = $('#retake-flash');
+  const ask = createConfirmDialog($<HTMLDialogElement>('#retake-confirm-dialog'));
   let roomTimer: ReturnType<typeof setInterval> | null = null;
   // Trạng thái buổi đang mở: thông tin buổi, kết quả, bản xem trước Portal theo bài được giao, các dòng đã gộp.
   let current: Any = null;
@@ -349,7 +353,8 @@ export function mountRetakePage(root: Document) {
     }
     if (change && !change.disabled) {
       const to = change.dataset.to!;
-      if (!confirm(`Đổi học viên này sang ${retakeTypeLabel(to)}?`)) return;
+      const name = rows.find(r => r.entryId === change.dataset.changeType)?.name;
+      if (!await ask(retakeConfirmCopy('changeType', { name, to }))) return;
       try {
         await request(retakePaths.changeType(current.sessionId, change.dataset.changeType!), json('POST', { retakeType: to }));
         notify(`Đã đổi sang ${retakeTypeLabel(to)}.`);
@@ -357,7 +362,8 @@ export function mountRetakePage(root: Document) {
       } catch (error) { notify(errorText(error), 'error'); }
     }
     if (remove && !remove.disabled) {
-      if (!confirm('Xoá học viên này khỏi buổi thi lại?')) return;
+      const name = rows.find(r => r.entryId === remove.dataset.remove)?.name;
+      if (!await ask(retakeConfirmCopy('remove', { name }))) return;
       try {
         await request(retakePaths.student(current.sessionId, remove.dataset.remove!), json('DELETE'));
         notify('Đã xoá học viên khỏi buổi.');
@@ -373,7 +379,7 @@ export function mountRetakePage(root: Document) {
   });
 
   $('#retake-close-btn').addEventListener('click', async () => {
-    if (!current || !confirm('Đóng buổi thi lại? Sau khi đóng, học viên không bắt đầu được lần làm mới.')) return;
+    if (!current || !await ask(retakeConfirmCopy('close'))) return;
     try {
       await request(retakePaths.close(current.sessionId), json('POST'));
       notify('Đã đóng buổi thi lại.');
@@ -683,11 +689,11 @@ export function mountRetakePage(root: Document) {
     importFormOverrides[select.dataset.importForm] = select.value;
     void runImport(true);
   });
-  importOk.addEventListener('click', () => {
+  importOk.addEventListener('click', async () => {
     const summary = importResult?.summary;
     if (!summary?.importable) return;
     const skipped = summary.total - summary.importable;
-    if (!confirm(`Thêm ${summary.importable} học viên vào buổi?${skipped ? ` ${skipped} dòng lỗi / đã có / trùng sẽ bị bỏ qua.` : ''}`)) return;
+    if (!await ask(retakeConfirmCopy('import', { count: summary.importable, skipped }))) return;
     void runImport(false);
   });
 
@@ -810,7 +816,7 @@ export function mountRetakePage(root: Document) {
   }
 
   $('#retake-start-btn').addEventListener('click', async () => {
-    if (!current || !confirm('Bắt đầu bài cho toàn bộ học viên đang chờ trong buổi?')) return;
+    if (!current || !await ask(retakeConfirmCopy('start'))) return;
     try {
       const { assignments } = await request(retakePaths.start(current.sessionId), json('POST'));
       const failed = assignments.filter((a: Any) => !a.ok);
@@ -821,10 +827,10 @@ export function mountRetakePage(root: Document) {
 
   $('#retake-self-btn').addEventListener('click', async () => {
     if (!current) return;
-    const raw = prompt('Chuyển cả buổi sang Tự giám sát. Số lần rời màn hình cho phép (0–50):', '2');
-    if (raw === null) return;
+    const answer = await ask(retakeConfirmCopy('selfProctoring'), parseExitLimit);
+    if (!answer) return;
     try {
-      const { assignments } = await request(retakePaths.selfProctoring(current.sessionId), json('POST', { exitLimit: Number(raw) }));
+      const { assignments } = await request(retakePaths.selfProctoring(current.sessionId), json('POST', { exitLimit: answer.value }));
       const failed = assignments.filter((a: Any) => !a.ok);
       notify(failed.length ? `Có ${failed.length} bài chưa chuyển được: ${failed.map((a: Any) => a.message).join('; ')}` : 'Đã chuyển sang Tự giám sát.', failed.length ? 'error' : 'ok');
       await loadRoom();

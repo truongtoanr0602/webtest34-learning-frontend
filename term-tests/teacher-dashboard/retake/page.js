@@ -8,9 +8,10 @@ import { escapeHtml } from '../ui/presentation.js';
 import { formatDashboardScore } from '../results/presentation.js';
 import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } from '../exam-room/presentation.js';
 import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
-import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeTypeLabel, sessionProgress } from './model.js';
+import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, parseExitLimit, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeConfirmCopy, retakeTypeLabel, sessionProgress } from './model.js';
 import { parseCsvRows } from '../studio/content-import.js';
 import { courseCodeOfTestKey, readRetakeImportRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
+import { createConfirmDialog } from './confirm-dialog.js';
 const ROOM_POLL_MS = 8000;
 const SEARCH_DELAY_MS = 300;
 export function mountRetakePage(root) {
@@ -33,6 +34,7 @@ export function mountRetakePage(root) {
     });
     const views = { list: $('#retake-list-view'), detail: $('#retake-detail-view') };
     const flash = $('#retake-flash');
+    const ask = createConfirmDialog($('#retake-confirm-dialog'));
     let roomTimer = null;
     // Trạng thái buổi đang mở: thông tin buổi, kết quả, bản xem trước Portal theo bài được giao, các dòng đã gộp.
     let current = null;
@@ -343,7 +345,8 @@ export function mountRetakePage(root) {
         }
         if (change && !change.disabled) {
             const to = change.dataset.to;
-            if (!confirm(`Đổi học viên này sang ${retakeTypeLabel(to)}?`))
+            const name = rows.find(r => r.entryId === change.dataset.changeType)?.name;
+            if (!await ask(retakeConfirmCopy('changeType', { name, to })))
                 return;
             try {
                 await request(retakePaths.changeType(current.sessionId, change.dataset.changeType), json('POST', { retakeType: to }));
@@ -355,7 +358,8 @@ export function mountRetakePage(root) {
             }
         }
         if (remove && !remove.disabled) {
-            if (!confirm('Xoá học viên này khỏi buổi thi lại?'))
+            const name = rows.find(r => r.entryId === remove.dataset.remove)?.name;
+            if (!await ask(retakeConfirmCopy('remove', { name })))
                 return;
             try {
                 await request(retakePaths.student(current.sessionId, remove.dataset.remove), json('DELETE'));
@@ -378,7 +382,7 @@ export function mountRetakePage(root) {
         }
     });
     $('#retake-close-btn').addEventListener('click', async () => {
-        if (!current || !confirm('Đóng buổi thi lại? Sau khi đóng, học viên không bắt đầu được lần làm mới.'))
+        if (!current || !await ask(retakeConfirmCopy('close')))
             return;
         try {
             await request(retakePaths.close(current.sessionId), json('POST'));
@@ -728,12 +732,12 @@ export function mountRetakePage(root) {
         importFormOverrides[select.dataset.importForm] = select.value;
         void runImport(true);
     });
-    importOk.addEventListener('click', () => {
+    importOk.addEventListener('click', async () => {
         const summary = importResult?.summary;
         if (!summary?.importable)
             return;
         const skipped = summary.total - summary.importable;
-        if (!confirm(`Thêm ${summary.importable} học viên vào buổi?${skipped ? ` ${skipped} dòng lỗi / đã có / trùng sẽ bị bỏ qua.` : ''}`))
+        if (!await ask(retakeConfirmCopy('import', { count: summary.importable, skipped })))
             return;
         void runImport(false);
     });
@@ -867,7 +871,7 @@ export function mountRetakePage(root) {
         }
     }
     $('#retake-start-btn').addEventListener('click', async () => {
-        if (!current || !confirm('Bắt đầu bài cho toàn bộ học viên đang chờ trong buổi?'))
+        if (!current || !await ask(retakeConfirmCopy('start')))
             return;
         try {
             const { assignments } = await request(retakePaths.start(current.sessionId), json('POST'));
@@ -882,11 +886,11 @@ export function mountRetakePage(root) {
     $('#retake-self-btn').addEventListener('click', async () => {
         if (!current)
             return;
-        const raw = prompt('Chuyển cả buổi sang Tự giám sát. Số lần rời màn hình cho phép (0–50):', '2');
-        if (raw === null)
+        const answer = await ask(retakeConfirmCopy('selfProctoring'), parseExitLimit);
+        if (!answer)
             return;
         try {
-            const { assignments } = await request(retakePaths.selfProctoring(current.sessionId), json('POST', { exitLimit: Number(raw) }));
+            const { assignments } = await request(retakePaths.selfProctoring(current.sessionId), json('POST', { exitLimit: answer.value }));
             const failed = assignments.filter((a) => !a.ok);
             notify(failed.length ? `Có ${failed.length} bài chưa chuyển được: ${failed.map((a) => a.message).join('; ')}` : 'Đã chuyển sang Tự giám sát.', failed.length ? 'error' : 'ok');
             await loadRoom();
