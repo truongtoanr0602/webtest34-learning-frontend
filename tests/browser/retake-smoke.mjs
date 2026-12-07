@@ -289,6 +289,35 @@ try {
     assert.equal(await page.locator('#retake-import-ok').isDisabled(), true, 'thêm xong không bấm lại được');
     await page.click('#retake-import-dialog [data-dialog-close]');
 
+    // Dán từ Google Sheet: không tiêu đề → đọc theo thứ tự cột, dòng đánh số từ 1; thiếu cột thì báo, không gửi.
+    const importCalls = () => calls.filter(c => c.path.endsWith('/students/import')).length;
+    await page.click('#retake-import-btn');
+    await page.locator('#retake-import-dialog').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#retake-import-paste').inputValue(), '', 'mở lại thì ô dán trống');
+    const before = importCalls();
+    await page.fill('#retake-import-paste', 'Học Viên A\thva@example.test\tIC-1');
+    await page.click('#retake-import-paste-btn');
+    await waitFor(async () => /Dòng 1 thiếu cột: Bài test/.test(await page.locator('#retake-import-error').textContent()), 'báo thiếu cột');
+    assert.equal(importCalls(), before, 'dữ liệu dán sai thì không gửi máy chủ');
+    await page.fill('#retake-import-paste', 'Học Viên A\thva@example.test\tIC-1\tTest 1\tnâng điểm\nA Học\thva@example.test\tIC-1\tTest 1\t');
+    await page.click('#retake-import-paste-btn');
+    await waitFor(() => importCalls() === before + 1, 'gửi dry-run từ dữ liệu dán');
+    assert.deepEqual(calls.filter(c => c.path.endsWith('/students/import')).at(-1).body.rows, [
+      { row: 1, name: 'Học Viên A', email: 'hva@example.test', className: 'IC-1', test: 'Test 1', retakeType: 'nâng điểm' },
+      { row: 2, name: 'A Học', email: 'hva@example.test', className: 'IC-1', test: 'Test 1', retakeType: '' }
+    ]);
+    await waitFor(async () => !(await page.locator('#retake-import-table').isHidden()), 'hiện bảng xem trước');
+    assert.equal(await page.locator('#retake-import-error').isHidden(), true);
+    await shot(page, 'import-paste');
+    // Bôi đen thẳng tab Form_Responses từ cột C đến cột K: lấy C, E, G, J, K.
+    await page.fill('#retake-import-paste', 'Học Viên A\t0900000000\tIC 1\tSơ sinh 0 - 3.0\tTest 1 phase 1\tSáng thứ 7 (9h15 - 12h00)\t06/12/2026\thva@example.test\tThi nâng điểm');
+    await page.click('#retake-import-paste-btn');
+    await waitFor(() => importCalls() === before + 2, 'gửi dry-run từ vùng copy của sheet');
+    assert.deepEqual(calls.filter(c => c.path.endsWith('/students/import')).at(-1).body.rows, [
+      { row: 1, name: 'Học Viên A', email: 'hva@example.test', className: 'IC 1', test: 'Test 1 phase 1', retakeType: 'Thi nâng điểm' }
+    ]);
+    await page.click('#retake-import-dialog [data-dialog-close]');
+
     // Bảng: điểm dạng đạt/tối đa, trạng thái Đã chấm, chưa gắn cột vẫn chọn được để đẩy; vượt trần thì nhắc.
     await waitFor(async () => /→ 72/.test(await page.locator('#retake-rows').textContent()), 'điểm Portal từ bản xem trước');
     const table = await page.locator('#retake-rows').textContent();

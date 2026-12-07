@@ -196,6 +196,10 @@
 .retake-import-pick { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .retake-import-pick label { flex: 1 1 280px; }
 .retake-import-pick input[type="file"] { padding: 8px 10px; }
+.retake-import-paste { display: grid; gap: 6px; justify-items: start; }
+.retake-import-paste label { font-weight: 500; }
+.retake-import-paste textarea { width: 100%; box-sizing: border-box; min-height: 88px; padding: 8px 10px; border: 1px solid var(--izone-slate-300); border-radius: 6px; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--izone-surface); resize: vertical; }
+.retake-import-paste textarea:focus { outline: 2px solid var(--izone-primary); outline-offset: 1px; border-color: transparent; }
 .retake-import-summary { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
 .retake-import-forms { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--izone-border); border-radius: 10px; background: var(--izone-slate-bg); }
 .retake-import-forms label { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; align-items: center; gap: 10px; font-weight: 500; }

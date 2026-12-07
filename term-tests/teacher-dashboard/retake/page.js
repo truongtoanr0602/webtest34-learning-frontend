@@ -10,7 +10,7 @@ import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } 
 import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
 import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, parseExitLimit, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeConfirmCopy, retakeTypeLabel, sessionProgress } from './model.js';
 import { parseCsvRows } from '../studio/content-import.js';
-import { courseCodeOfTestKey, readRetakeImportRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
+import { courseCodeOfTestKey, readRetakeImportRows, readRetakePastedRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
 import { createConfirmDialog } from './confirm-dialog.js';
 const ROOM_POLL_MS = 8000;
 const SEARCH_DELAY_MS = 300;
@@ -521,6 +521,7 @@ export function mountRetakePage(root) {
     // ---------- Nhập học viên từ file: đọc file → máy chủ giải từng dòng (dry-run) → QM sửa → thêm ----------
     const importDialog = $('#retake-import-dialog');
     const importFile = $('#retake-import-file');
+    const importPaste = $('#retake-import-paste');
     const importOk = $('#retake-import-ok');
     let importRows = [];
     let importResult = null;
@@ -528,6 +529,7 @@ export function mountRetakePage(root) {
     let importFormOverrides = {};
     const importForms = new Map();
     let importDone = false;
+    let importSource = 'file';
     function importError(message = '') {
         const el = $('#retake-import-error');
         el.hidden = !message;
@@ -575,7 +577,7 @@ export function mountRetakePage(root) {
                 await loadImportForms();
             renderImport();
             if (!dryRun) {
-                notify(`Đã thêm ${importResult.added || 0} học viên từ file.`);
+                notify(`Đã thêm ${importResult.added || 0} học viên từ ${importSource === 'file' ? 'file' : 'dữ liệu dán'}.`);
                 await renderDetail(current.sessionId);
             }
         }
@@ -668,6 +670,7 @@ export function mountRetakePage(root) {
         importFormOverrides = {};
         importDone = false;
         importFile.value = '';
+        importPaste.value = '';
         importError();
         renderImport();
         importOk.textContent = 'Thêm vào buổi';
@@ -678,17 +681,16 @@ export function mountRetakePage(root) {
         if (importResult)
             downloadText(retakeImportErrorsCsv(importResult.rows, importRows), 'hoc-vien-thi-lai-loi.csv');
     });
-    importFile.addEventListener('change', async () => {
-        const file = importFile.files?.[0];
+    // File và dữ liệu dán đi chung một đường: đọc thành các dòng → máy chủ giải (dry-run) → xem trước.
+    async function previewImport(read) {
         importResult = null;
         importChoices = {};
         importFormOverrides = {};
         importDone = false;
+        importError();
         renderImport();
-        if (!file)
-            return;
         try {
-            const { rows: parsed, error } = readRetakeImportRows(await readFileMatrix(file));
+            const { rows: parsed, error } = await read();
             if (error) {
                 importRows = [];
                 importError(error);
@@ -700,6 +702,23 @@ export function mountRetakePage(root) {
         catch (error) {
             importError(errorText(error));
         }
+    }
+    importFile.addEventListener('change', () => {
+        const file = importFile.files?.[0];
+        if (!file) {
+            importRows = [];
+            importResult = null;
+            renderImport();
+            return;
+        }
+        importPaste.value = '';
+        importSource = 'file';
+        void previewImport(async () => readRetakeImportRows(await readFileMatrix(file)));
+    });
+    $('#retake-import-paste-btn').addEventListener('click', () => {
+        importFile.value = '';
+        importSource = 'paste';
+        void previewImport(async () => readRetakePastedRows(importPaste.value));
     });
     // Sửa trong bước xem trước: chấp nhận gợi ý, chọn người, chọn bài gốc, đổi đề theo nhóm → giải lại.
     $('#retake-import-table').addEventListener('click', event => {

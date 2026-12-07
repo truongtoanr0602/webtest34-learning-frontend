@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?rev=20261203-role-tips">
-  <link rel="stylesheet" href="./styles/retake.css?rev=20261207-retake-confirm">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261207-retake-paste">
 </head>
 <body>
   <header class="global-navbar">
@@ -85,7 +85,7 @@
           <h2>Học viên <span id="retake-student-count" class="retake-muted"></span></h2>
           <div class="retake-actions">
             <button type="button" id="retake-add-btn" class="btn-secondary">+ Thêm học viên</button>
-            <button type="button" id="retake-import-btn" class="btn-secondary">Nhập từ file</button>
+            <button type="button" id="retake-import-btn" class="btn-secondary">Nhập / dán danh sách</button>
             <button type="button" id="retake-push-btn" class="btn-primary" disabled>Đẩy điểm Portal (0)</button>
           </div>
         </div>
@@ -173,17 +173,22 @@
     </form>
   </dialog>
 
-  <!-- Nhập học viên từ file -->
+  <!-- Nhập học viên từ file hoặc dán từ Google Sheet -->
   <dialog id="retake-import-dialog" class="retake-dialog retake-dialog-xl" aria-labelledby="retake-import-title">
     <div class="retake-form">
       <div class="retake-dialog-head">
-        <h2 id="retake-import-title">Nhập học viên từ file</h2>
-        <p class="retake-muted">File CSV hoặc Excel, dòng đầu là tiêu đề: <strong>Họ tên, Gmail, Lớp, Bài test</strong>, Loại thi (không bắt buộc). Bài test ghi dạng P1T2, Test 2 phase 1 hoặc Test 2. Loại thi để trống thì hệ thống gợi ý theo kết quả bài gốc.</p>
+        <h2 id="retake-import-title">Nhập danh sách học viên</h2>
+        <p class="retake-muted">Chọn file CSV/Excel hoặc dán từ Google Sheet. Các cột: <strong>Họ tên, Gmail, Lớp, Bài test</strong>, Loại thi (không bắt buộc). File cần dòng tiêu đề. Khi dán: dán 5 cột theo file mẫu, hoặc bôi đen thẳng các dòng trên tab Form_Responses từ cột C đến cột K (hệ thống tự lấy Họ tên, Mã lớp, Bài test, Gmail, Loại thi). Bài test ghi dạng P1T2, Test 2 phase 1 hoặc Test 2. Loại thi để trống thì hệ thống gợi ý theo kết quả bài gốc.</p>
       </div>
       <div class="retake-dialog-body">
         <div class="retake-import-pick">
           <label>Chọn file<input id="retake-import-file" type="file" accept=".csv,.xlsx,.xls,text/csv"></label>
           <button type="button" id="retake-import-template" class="btn-secondary btn-sm">Tải file mẫu</button>
+        </div>
+        <div class="retake-import-paste">
+          <label for="retake-import-paste">Hoặc dán từ Google Sheet</label>
+          <textarea id="retake-import-paste" rows="4" spellcheck="false" placeholder="Bôi đen các dòng trên tab Form_Responses từ cột C đến cột K (hoặc 5 cột theo file mẫu), Ctrl+C rồi dán vào đây"></textarea>
+          <button type="button" id="retake-import-paste-btn" class="btn-secondary btn-sm">Kiểm tra dữ liệu dán</button>
         </div>
         <p id="retake-import-summary" class="retake-import-summary" hidden></p>
         <div id="retake-import-forms" class="retake-import-forms" hidden></div>
@@ -230,6 +235,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./retake/main.js?rev=20261207-retake-confirm"></script>
+  <script type="module" src="./retake/main.js?rev=20261207-retake-paste"></script>
 </body>
 </html>

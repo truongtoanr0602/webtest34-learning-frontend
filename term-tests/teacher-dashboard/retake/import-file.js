@@ -23,29 +23,147 @@ export function retakeImportTemplateCsv() {
     ];
     return `﻿${lines.join('\r\n')}\r\n`;
 }
-// Bảng (dòng đầu là tiêu đề) -> các dòng gửi máy chủ. Số dòng tính như trong bảng tính (tiêu đề là dòng 1).
-export function readRetakeImportRows(matrix) {
-    const [header = [], ...body] = matrix || [];
+// Tiêu đề dài của tab Form_Responses (phiếu đăng ký thi lại), ví dụ "Họ và tên của bạn",
+// "Mã lớp của bạn (Ví dụ: IC1234)": nhận khi tiêu đề CHỨA cụm này. Thứ tự field và cụm là thứ tự ưu tiên:
+// Loại thi xét trước Bài test vì "Xác nhận phân loại bài thi" cũng chứa "bài thi".
+const HEADER_PHRASES = [
+    ['name', ['ho va ten', 'ho ten', 'ten hoc vien']],
+    ['email', ['gmail', 'email']],
+    ['className', ['ma lop']],
+    ['retakeType', ['loai thi', 'phan loai']],
+    ['test', ['bai test', 'bai thi']]
+];
+// Vị trí từng cột theo tên tiêu đề (bỏ dấu, không phân biệt hoa thường): khớp đúng tên trước, rồi khớp cụm.
+function headerColumns(header) {
     const columns = {};
-    header.forEach((cell, index) => {
-        const key = fold(cell);
+    const keys = header.map(fold);
+    keys.forEach((key, index) => {
         for (const field of Object.keys(HEADER_ALIASES)) {
             if (columns[field] === undefined && HEADER_ALIASES[field].includes(key))
                 columns[field] = index;
         }
     });
+    const used = new Set(Object.values(columns));
+    for (const [field, phrases] of HEADER_PHRASES) {
+        if (columns[field] !== undefined)
+            continue;
+        for (const phrase of phrases) {
+            const index = keys.findIndex((key, i) => !used.has(i) && ` ${key} `.includes(` ${phrase} `));
+            if (index >= 0) {
+                columns[field] = index;
+                used.add(index);
+                break;
+            }
+        }
+    }
+    return columns;
+}
+// Bảng (dòng đầu là tiêu đề) -> các dòng gửi máy chủ. Số dòng tính như trong bảng tính (tiêu đề là dòng 1).
+export function readRetakeImportRows(matrix, source = 'file') {
+    const what = source === 'file' ? 'File' : 'Dữ liệu dán';
+    const [header = [], ...body] = matrix || [];
+    const columns = headerColumns(header);
     const missing = REQUIRED.filter(field => columns[field] === undefined);
     if (missing.length) {
-        return { rows: [], error: `File thiếu cột: ${missing.map(field => FIELD_LABEL[field]).join(', ')}. Dòng đầu phải là tiêu đề: ${RETAKE_IMPORT_HEADERS.join(', ')}.` };
+        return { rows: [], error: `${what} thiếu cột: ${missing.map(field => FIELD_LABEL[field]).join(', ')}. Dòng đầu phải là tiêu đề: ${RETAKE_IMPORT_HEADERS.join(', ')}.` };
     }
     const cell = (line, field) => (columns[field] === undefined ? '' : String(line[columns[field]] ?? '').trim());
     const rows = body
         .map((line, index) => ({ row: index + 2, name: cell(line, 'name'), email: cell(line, 'email'), className: cell(line, 'className'), test: cell(line, 'test'), retakeType: cell(line, 'retakeType') }))
         .filter(row => row.name || row.email || row.className || row.test);
     if (!rows.length)
-        return { rows, error: 'File không có dòng học viên nào.' };
+        return { rows, error: `${what} không có dòng học viên nào.` };
     if (rows.length > RETAKE_IMPORT_MAX_ROWS)
-        return { rows: [], error: `Mỗi lần nhập tối đa ${RETAKE_IMPORT_MAX_ROWS} học viên; file có ${rows.length} dòng.` };
+        return { rows: [], error: `Mỗi lần nhập tối đa ${RETAKE_IMPORT_MAX_ROWS} học viên; ${source === 'file' ? 'file có' : 'đã dán'} ${rows.length} dòng.` };
+    return { rows };
+}
+// Tách chữ dán vào thành bảng ô. Có tab = copy từ Google Sheet/Excel: tab ngăn cột, xuống dòng ngăn dòng,
+// ô chứa xuống dòng/tab/ngoặc kép được bọc trong ngoặc kép. Không có tab = gõ tay, ngăn cột bằng dấu phẩy.
+function splitPastedText(text) {
+    const sep = text.includes('\t') ? '\t' : ',';
+    const matrix = [];
+    let line = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') {
+                cell += '"';
+                i += 1;
+            }
+            else if (ch === '"')
+                quoted = false;
+            else
+                cell += ch;
+        }
+        else if (ch === '"' && cell.trim() === '') {
+            cell = '';
+            quoted = true;
+        }
+        else if (ch === sep) {
+            line.push(cell);
+            cell = '';
+        }
+        else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n')
+                i += 1;
+            line.push(cell);
+            matrix.push(line);
+            line = [];
+            cell = '';
+        }
+        else
+            cell += ch;
+    }
+    line.push(cell);
+    matrix.push(line);
+    return matrix.map(cells => cells.map(value => value.trim()));
+}
+// Vùng copy từ tab Form_Responses không kèm tiêu đề: vị trí các cột cần lấy tính từ cột C
+// (C Họ tên, E Mã lớp, G Bài test, J Gmail, K Loại thi). Copy cả dòng từ cột A thì lùi thêm 2 cột.
+const SHEET_FROM_C = { name: 0, className: 2, test: 4, email: 7, retakeType: 8 };
+const SHEET_MIN_CELLS = 9;
+const TIMESTAMP = /^\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}/;
+// Danh sách dán vào ô "Dán từ Google Sheet". Dòng đầu là tiêu đề thì đọc cột theo tên như file.
+// Không có tiêu đề: 4–5 cột đọc theo thứ tự file mẫu (Họ tên, Gmail, Lớp, Bài test, Loại thi);
+// từ 9 cột trở lên là vùng copy thẳng từ tab Form_Responses. Dòng đánh số từ 1, đúng dòng đã dán.
+export function readRetakePastedRows(text) {
+    const raw = String(text ?? '').replace(/^\uFEFF/, '');
+    if (!raw.trim())
+        return { rows: [], error: 'Chưa dán dữ liệu. Copy các cột Họ tên, Gmail, Lớp, Bài test, Loại thi từ Google Sheet rồi dán vào ô.' };
+    const matrix = splitPastedText(raw);
+    const columns = headerColumns(matrix[0] || []);
+    if (REQUIRED.every(field => columns[field] !== undefined)) {
+        return readRetakeImportRows(matrix, 'paste');
+    }
+    const shift = matrix.some(cells => TIMESTAMP.test(cells[0] || '')) ? 2 : 0;
+    const rows = [];
+    for (const [index, cells] of matrix.entries()) {
+        if (!cells.some(Boolean))
+            continue;
+        const row = index + 1;
+        if (cells.length >= SHEET_MIN_CELLS + shift) {
+            const at = (offset) => cells[shift + offset] || '';
+            const entry = { row, name: at(SHEET_FROM_C.name), email: at(SHEET_FROM_C.email), className: at(SHEET_FROM_C.className), test: at(SHEET_FROM_C.test), retakeType: at(SHEET_FROM_C.retakeType) };
+            if (entry.name || entry.email || entry.className || entry.test)
+                rows.push(entry);
+            continue;
+        }
+        if (cells.length < 4) {
+            const missing = RETAKE_IMPORT_HEADERS.slice(cells.length, 4).join(', ');
+            return { rows: [], error: `Dòng ${row} thiếu cột: ${missing}. Thứ tự cột cần dán: ${RETAKE_IMPORT_HEADERS.join(', ')}.` };
+        }
+        if (cells.length > 5) {
+            return { rows: [], error: `Dòng ${row} có ${cells.length} cột, không rõ thứ tự. Dán 5 cột theo file mẫu (${RETAKE_IMPORT_HEADERS.join(', ')}), hoặc bôi đen trên tab Form_Responses từ cột C đến cột K.` };
+        }
+        const [name, email, className, test, retakeType = ''] = cells;
+        rows.push({ row, name, email, className, test, retakeType });
+    }
+    if (!rows.length)
+        return { rows, error: 'Dữ liệu dán không có dòng học viên nào.' };
+    if (rows.length > RETAKE_IMPORT_MAX_ROWS)
+        return { rows: [], error: `Mỗi lần nhập tối đa ${RETAKE_IMPORT_MAX_ROWS} học viên; đã dán ${rows.length} dòng.` };
     return { rows };
 }
 const STATUS_VIEW = {
