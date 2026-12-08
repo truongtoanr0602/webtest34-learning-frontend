@@ -30,7 +30,6 @@ export const retakePaths = {
   classes: () => '/api/teacher/classes',
   classAssignments: (classId: string) => `/api/teacher/classes/${enc(classId)}/assignments`,
   assignmentStudents: (classId: string, assignmentId: string) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/results?pageSize=100`,
-  scoreCap: (id: string, entryId: string) => `/api/teacher/retake-sessions/${enc(id)}/students/${enc(entryId)}/score-cap`,
   portalSuggestion: (classId: string, assignmentId: string) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-suggestion`,
   portalLink: (classId: string, assignmentId: string) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}/portal-retake-link`,
   searchStudents: (q: string) => `/api/teacher/retake-students?q=${enc(q)}`,

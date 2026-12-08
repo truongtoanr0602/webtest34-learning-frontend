@@ -2,7 +2,7 @@
 //   node tests/browser/retake-smoke.mjs   (không nằm trong `npm test`; cần Chrome và Playwright cục bộ; API giả)
 // Học viên: chỉ thấy họ tên, ô email đứng sau ô chọn tên, sai email báo lỗi, đúng email mới bật Bắt đầu,
 // lệnh bắt đầu đi bằng publicToken (không testToken/mã lớp), không có nút "Xem kết quả".
-// QM: tạo buổi qua hộp thoại, tìm và thêm học viên (gợi ý loại thi, đề tự chọn), bảng trung tâm, chặn điểm, đẩy Portal theo lô, chế độ coi thi.
+// QM: tạo buổi qua hộp thoại, tìm và thêm học viên (gợi ý loại thi, đề tự chọn), bảng trung tâm, chặn điểm mặc định (Vượt trần), đẩy Portal theo lô, chế độ coi thi.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -140,14 +140,14 @@ try {
     const calls = [];
     let sessions = [];
     let students = [];
-    let capApplied = false;
     let linked = false;
     let synced = false;
     const session = () => ({
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
       title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: 'open', createdBy: 'qm@izone.test', students
     });
-    const converted = () => (capApplied ? 60 : 72);
+    // Máy chủ luôn chặn theo mức trần: điểm quy đổi 72 > trần 60 → ghi 60.
+    const converted = () => 60;
     const page = await newPage(browser, (route, url) => {
       const method = route.request().method();
       const path = url.pathname.replace(/^.*\/api\/teacher/, '');
@@ -178,7 +178,7 @@ try {
         return json(route, 200, { ok: true, rows: rowsOut, summary, dryRun: body.dryRun !== false, ...(body.dryRun === false ? { added: 1 } : {}) });
       }
       if (path === `/retake-sessions/${SESSION_ID}/students` && method === 'POST') {
-        students = [{ entryId: ENTRY_ID, studentRef: STUDENT_REF, name: 'Học Viên A', retakeType: body.retakeType, classId: '101', className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại', retakeAssignmentId: RETAKE_ID, hasAttempt: true, scoreCap: 60, scoreCapApplied: capApplied }];
+        students = [{ entryId: ENTRY_ID, studentRef: STUDENT_REF, name: 'Học Viên A', retakeType: body.retakeType, classId: '101', className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại', retakeAssignmentId: RETAKE_ID, hasAttempt: true, scoreCap: 60 }];
         return json(route, 201, { ok: true, student: { entryId: ENTRY_ID, retakeAssignmentId: RETAKE_ID } });
       }
       if (path === `/retake-sessions/${SESSION_ID}/results`) {
@@ -189,14 +189,9 @@ try {
         const row = synced
           ? { studentRef: STUDENT_REF, status: 'matched', convertedScore: converted(), portalScore: converted() }
           : (linked ? { studentRef: STUDENT_REF, status: 'ready', convertedScore: converted(), portalScore: null } : { studentRef: STUDENT_REF, status: 'blocked', reason: 'link_missing' });
-        if (!synced && capApplied) Object.assign(row, { scoreCap: 60, uncappedScore: 72 });
+        if (!synced) Object.assign(row, { scoreCap: 60, uncappedScore: 72 });
         if (!linked) Object.assign(row, { convertedScore: converted() });
         return json(route, 200, { ok: true, preview: { mode: 'write', fingerprint: 'f'.repeat(64), rows: [row], summary: {} } });
-      }
-      if (path === `/retake-sessions/${SESSION_ID}/students/${ENTRY_ID}/score-cap` && method === 'POST') {
-        capApplied = body.applied === true;
-        students = students.map(s => ({ ...s, scoreCapApplied: capApplied }));
-        return json(route, 200, { ok: true, entryId: ENTRY_ID, scoreCapApplied: capApplied });
       }
       if (path === `/classes/101/assignments/${RETAKE_ID}/portal-retake-suggestion`) {
         return json(route, 200, { ok: true, assignmentId: RETAKE_ID, retakeType: 'nang_diem', suggested: { portalClassTestId: 7, name: 'Test 1', maxScore: 100 },
@@ -248,6 +243,13 @@ try {
     assert.match(await page.locator('#retake-add-suggest').textContent(), /Gợi ý: Thi nâng điểm/);
     assert.equal(await page.locator('input[name="retake-type"][value="nang_diem"]').isChecked(), true, 'chọn sẵn loại thi gợi ý');
     assert.equal(calls.find(c => c.path === '/retake-forms').search, `?courseCode=34&originalAssignmentId=${ORIGINAL_ID}`, 'lấy đề thi lại của đúng bài gốc');
+    assert.match(await page.locator('#retake-add-form-info').textContent(), /Đề thi lại: Test 1 – Đề thi lại/);
+    // Thi bù làm lại đúng đề bài gốc, không dùng đề thi lại.
+    await page.check('input[name="retake-type"][value="thi_bu"]');
+    assert.match(await page.locator('#retake-add-form-info').textContent(), /đề gốc/);
+    assert.equal(await page.locator('#retake-add-ok').isDisabled(), false);
+    await page.check('input[name="retake-type"][value="nang_diem"]');
+    assert.match(await page.locator('#retake-add-form-info').textContent(), /Đề thi lại: Test 1 – Đề thi lại/);
     await page.click('#retake-add-ok');
     await waitFor(async () => /Học Viên A/.test(await page.locator('#retake-rows').textContent()), 'học viên hiện trong bảng');
     assert.deepEqual(calls.find(c => c.method === 'POST' && c.path.endsWith('/students')).body,
@@ -319,7 +321,7 @@ try {
     await page.click('#retake-import-dialog [data-dialog-close]');
 
     // Bảng: điểm dạng đạt/tối đa, trạng thái Đã chấm, chưa gắn cột vẫn chọn được để đẩy; vượt trần thì nhắc.
-    await waitFor(async () => /→ 72/.test(await page.locator('#retake-rows').textContent()), 'điểm Portal từ bản xem trước');
+    await waitFor(async () => /→ 60/.test(await page.locator('#retake-rows').textContent()), 'điểm Portal từ bản xem trước');
     const table = await page.locator('#retake-rows').textContent();
     assert.match(table, /18\/25/);
     assert.match(table, /Đã chấm/);
@@ -332,11 +334,11 @@ try {
     await waitFor(async () => /Học Viên A/.test(await page.locator('#retake-rows').textContent()), 'bỏ lọc');
 
     await shot(page, 'detail');
-    // Chặn điểm: công tắc trên dòng; điểm Portal lấy từ máy chủ (60, chặn từ 72).
-    await page.click('[data-cap]');
+    // Chặn điểm mặc định: không còn công tắc; điểm Portal lấy từ máy chủ (60, chặn từ 72) kèm nhãn Vượt trần.
     await waitFor(async () => /chặn từ 72/.test(await page.locator('#retake-rows').textContent()), 'điểm sau chặn');
-    assert.deepEqual(calls.find(c => c.path.endsWith('/score-cap')).body, { applied: true });
-    assert.equal(await page.locator('[data-cap]').getAttribute('aria-checked'), 'true');
+    assert.match(await page.locator('#retake-rows').textContent(), /Vượt trần/);
+    assert.equal(await page.locator('[data-cap]').count(), 0, 'không còn nút bật/tắt chặn điểm');
+    assert.equal(calls.some(c => c.path.endsWith('/score-cap')), false);
 
     // Menu ⋯: chấm chi tiết mở Teacher Dashboard; đã vào thi thì không đổi loại / xoá được.
     await page.click('[data-menu]');

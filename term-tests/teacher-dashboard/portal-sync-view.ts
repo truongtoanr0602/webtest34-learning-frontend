@@ -51,7 +51,7 @@ export interface PreviewRow {
   webtestMaximum?: number | null;
   convertedScore?: number | null;
   portalScore?: number | null;
-  // Thi nâng điểm đã bật "Chặn điểm": mức trần và điểm quy đổi trước khi chặn.
+  // Bài thi lại (máy chủ luôn chặn theo mức trần của khối): mức trần và điểm quy đổi trước khi chặn.
   scoreCap?: number | null;
   uncappedScore?: number | null;
 }

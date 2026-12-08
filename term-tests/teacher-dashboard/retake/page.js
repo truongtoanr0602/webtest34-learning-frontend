@@ -252,13 +252,11 @@ export function mountRetakePage(root) {
         const capped = p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
         return `<span class="retake-muted">→ ${escapeHtml(String(p.convertedScore))}</span>${capped ? `<span class="retake-sub">chặn từ ${escapeHtml(String(p.uncappedScore))}</span>` : ''}`;
     }
-    // Công tắc Chặn điểm (thi nâng điểm). "Vượt trần" dựa trên điểm quy đổi của máy chủ khi chưa chặn.
-    function capControl(row) {
-        if (row.retakeType !== 'nang_diem' || !row.scoreCap)
-            return '';
-        const on = Boolean(row.scoreCapApplied);
-        const over = !on && row.preview?.convertedScore !== null && row.preview?.convertedScore !== undefined && row.preview.convertedScore > row.scoreCap;
-        return `<button type="button" class="retake-switch" role="switch" aria-checked="${on}" data-cap="${escapeHtml(row.entryId)}"${current?.status !== 'open' && !on ? ' disabled' : ''}><span class="track"></span>Chặn điểm · trần ${row.scoreCap}</button>${over ? '<span class="retake-over">Vượt trần</span>' : ''}`;
+    // Máy chủ luôn chặn điểm Portal theo mức trần của khối (cả thi bù và thi nâng điểm); nhắc khi điểm quy đổi vượt trần.
+    function capBadge(row) {
+        const p = row.preview;
+        const over = p && p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
+        return over ? `<span class="retake-over" title="Điểm Portal lấy mức trần ${escapeHtml(String(p.scoreCap))}">Vượt trần</span>` : '';
     }
     function rowHtml(row) {
         const open = current?.status === 'open';
@@ -268,7 +266,7 @@ export function mountRetakePage(root) {
       <td class="retake-check"><input type="checkbox" data-select="${escapeHtml(row.entryId)}" ${row.state.selectable ? '' : 'disabled'} ${selected.has(row.entryId) ? 'checked' : ''} aria-label="Chọn ${escapeHtml(row.name)}"></td>
       <td class="retake-who"><strong>${escapeHtml(row.name)}</strong><span class="retake-sub">${escapeHtml(row.className || '')}${row.email ? ` · ${escapeHtml(row.email)}` : ''}</span></td>
       <td>${escapeHtml(original)}<span class="retake-sub">${escapeHtml(row.formTitle || '')}</span></td>
-      <td>${escapeHtml(retakeTypeLabel(row.retakeType))}${capControl(row)}</td>
+      <td>${escapeHtml(retakeTypeLabel(row.retakeType))}${capBadge(row)}</td>
       <td>${badge(row.state.label, row.state.tone)}${row.state.absent ? ` ${badge('Vắng', 'bad')}` : ''}${row.state.reason ? `<span class="retake-reason">${escapeHtml(row.state.reason)}</span>` : ''}</td>
       <td class="num">${row.total ? escapeHtml(formatDashboardScore(row.total)) : '—'}</td>
       <td class="num">${portalCell(row)}${row.retakeType === 'nang_diem' && row.preview ? '<span class="retake-sub">ô (Thi lại)</span>' : ''}</td>
@@ -314,7 +312,7 @@ export function mountRetakePage(root) {
         (box.checked ? selected.add(box.dataset.select) : selected.delete(box.dataset.select));
         renderRows();
     });
-    // Menu "⋯", công tắc chặn điểm, đổi loại thi, xoá.
+    // Menu "⋯", đổi loại thi, xoá.
     root.addEventListener('click', event => {
         const target = event.target;
         const menuBtn = target.closest('[data-menu]');
@@ -325,24 +323,10 @@ export function mountRetakePage(root) {
     });
     $('#retake-rows').addEventListener('click', async (event) => {
         const target = event.target;
-        const cap = target.closest('[data-cap]');
         const change = target.closest('[data-change-type]');
         const remove = target.closest('[data-remove]');
         if (!current)
             return;
-        if (cap) {
-            const applied = cap.getAttribute('aria-checked') !== 'true';
-            cap.disabled = true;
-            try {
-                await request(retakePaths.scoreCap(current.sessionId, cap.dataset.cap), json('POST', { applied }));
-                notify(applied ? 'Đã chặn điểm: điểm Portal lấy mức thấp hơn giữa điểm thi lại và mức trần.' : 'Đã bỏ chặn điểm.');
-                await renderDetail(current.sessionId);
-            }
-            catch (error) {
-                cap.disabled = false;
-                notify(errorText(error), 'error');
-            }
-        }
         if (change && !change.disabled) {
             const to = change.dataset.to;
             const name = rows.find(r => r.entryId === change.dataset.changeType)?.name;
@@ -405,6 +389,7 @@ export function mountRetakePage(root) {
     let picked = null;
     let options = [];
     let pickedForm = null;
+    let formsLoading = false;
     function addError(message = '') {
         const el = $('#retake-add-error');
         el.hidden = !message;
@@ -482,32 +467,52 @@ export function mountRetakePage(root) {
         const radio = root.querySelector(`input[name="retake-type"][value="${option.suggestedType}"]`);
         if (radio)
             radio.checked = true;
-        const info = $('#retake-add-form-info');
-        info.textContent = 'Đang tìm đề thi lại…';
+        formsLoading = true;
+        renderAddForm();
         try {
             const { forms } = await request(retakePaths.forms(option.courseCode, option.assignmentId));
             pickedForm = forms[0] || null;
-            info.innerHTML = pickedForm
-                ? `Đề thi lại: <strong>${escapeHtml(pickedForm.title)}${pickedForm.version ? ` · v${pickedForm.version}` : ''}</strong> (tự chọn, mỗi bài test có một đề thi lại).`
-                : '<span class="retake-error">Bài test này chưa có đề thi lại đã phát hành. Tạo ở Test Studio → Đề thi lại.</span>';
-            addOk.disabled = !pickedForm;
         }
         catch (error) {
-            info.textContent = '';
             addError(errorText(error));
         }
+        formsLoading = false;
+        renderAddForm();
     }
     originalSel.addEventListener('change', () => { void onOriginalChange(); });
+    // Đề theo loại thi (máy chủ áp cùng luật): thi bù làm lại đúng đề bài gốc, thi nâng điểm dùng đề thi lại của bài test.
+    function renderAddForm() {
+        const option = options[Number(originalSel.value)];
+        const info = $('#retake-add-form-info');
+        if (!option || option.alreadyInSession)
+            return;
+        const retakeType = root.querySelector('input[name="retake-type"]:checked')?.value;
+        if (retakeType === 'thi_bu') {
+            info.textContent = 'Đề: đề gốc của bài test (thi bù làm lại đúng đề lớp đã được giao).';
+            addOk.disabled = false;
+            return;
+        }
+        addOk.disabled = !pickedForm;
+        if (formsLoading) {
+            info.textContent = 'Đang tìm đề thi lại…';
+            return;
+        }
+        info.innerHTML = pickedForm
+            ? `Đề thi lại: <strong>${escapeHtml(pickedForm.title)}${pickedForm.version ? ` · v${pickedForm.version}` : ''}</strong> (tự chọn, mỗi bài test có một đề thi lại).`
+            : '<span class="retake-error">Bài test này chưa có đề thi lại đã phát hành; thi nâng điểm cần đề thi lại. Tạo ở Test Studio → Đề thi lại.</span>';
+    }
+    root.querySelectorAll('input[name="retake-type"]').forEach(radio => radio.addEventListener('change', renderAddForm));
     $('#retake-add-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const option = options[Number(originalSel.value)];
         const retakeType = root.querySelector('input[name="retake-type"]:checked')?.value;
-        if (!current || !picked || !option || !pickedForm || !retakeType)
+        if (!current || !picked || !option || !retakeType || (retakeType === 'nang_diem' && !pickedForm))
             return;
         addOk.disabled = true;
         try {
             await request(retakePaths.students(current.sessionId), json('POST', {
-                originalAssignmentId: option.assignmentId, studentRef: picked.studentRef, formVersionId: pickedForm.formVersionId, retakeType
+                originalAssignmentId: option.assignmentId, studentRef: picked.studentRef, retakeType,
+                ...(retakeType === 'nang_diem' ? { formVersionId: pickedForm.formVersionId } : {})
             }));
             addDialog.close();
             notify(`Đã thêm ${picked.name} (${retakeTypeLabel(retakeType)}).`);
@@ -642,12 +647,13 @@ export function mountRetakePage(root) {
             ];
             summaryEl.innerHTML = `<span>${summary.total} dòng:</span> ${parts.filter(Boolean).join(' ')}`;
         }
-        // Đổi đề theo nhóm ô test (chỉ hiện khi ô đó có nhiều đề thi lại).
+        // Đổi đề thi lại theo nhóm ô test (chỉ học viên thi nâng điểm; chỉ hiện khi ô đó có nhiều đề thi lại). Thi bù luôn dùng đề gốc.
         const formsEl = $('#retake-import-forms');
         const groups = new Map();
-        for (const row of importResult?.rows || [])
-            if (row.resolved && !groups.has(row.resolved.testKey))
+        for (const row of importResult?.rows || []) {
+            if (row.resolved?.retakeType === 'nang_diem' && !groups.has(row.resolved.testKey))
                 groups.set(row.resolved.testKey, row.resolved);
+        }
         const selectable = [...groups.entries()].map(([testKey, resolved]) => ({
             testKey, resolved, forms: (importForms.get(courseCodeOfTestKey(testKey)) || []).filter((f) => f.testKey === testKey)
         })).filter(group => group.forms.length > 1);
@@ -657,7 +663,7 @@ export function mountRetakePage(root) {
         const table = $('#retake-import-table');
         table.hidden = !importResult;
         table.innerHTML = importResult ? `<table class="retake-table retake-import-table">
-      <thead><tr><th class="num">Dòng</th><th>Học viên</th><th>Bài gốc · Đề thi lại</th><th>Loại thi</th><th>Trạng thái</th></tr></thead>
+      <thead><tr><th class="num">Dòng</th><th>Học viên</th><th>Bài gốc · Đề</th><th>Loại thi</th><th>Trạng thái</th></tr></thead>
       <tbody>${importResult.rows.map(importRowHtml).join('')}</tbody></table>` : '';
         $('#retake-import-errors').hidden = !importResult?.rows?.some((row) => row.status === 'error');
         importOk.textContent = importDone ? 'Đã thêm' : `Thêm ${summary?.importable || 0} học viên vào buổi`;
