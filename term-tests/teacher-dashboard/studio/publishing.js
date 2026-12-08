@@ -2,7 +2,26 @@ import { trackBuilderModal } from '../navigation/unsaved-changes.js';
 import { defaultPublishTargetKey, filterClassesForCourse } from './catalog.js';
 import { renderSvgIcon } from '../ui/icons.js';
 import { escapeHtml } from '../ui/presentation.js';
-export function createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved }) {
+export function createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved, saveDraft, hasUnsavedChanges }) {
+    // Công bố luôn dùng bản đã lưu trên máy chủ (formVersionId), nên còn chỉnh sửa chưa lưu thì lưu trước;
+    // lưu lỗi thì dừng (lỗi hiện ở thanh trạng thái), không mở hộp công bố để tránh công bố bản cũ.
+    let savingBeforePublish = false;
+    async function saveThenOpenPublishingModal() {
+        if (savingBeforePublish)
+            return;
+        syncInputs();
+        if (hasUnsavedChanges()) {
+            savingBeforePublish = true;
+            try {
+                if (!(await saveDraft()))
+                    return;
+            }
+            finally {
+                savingBeforePublish = false;
+            }
+        }
+        openPublishingModal();
+    }
     function openPublishingModal() {
         syncInputs();
         let modal = document.querySelector('#smart-publishing-modal');
@@ -747,5 +766,5 @@ export function createPublishing({ draftState, builderOwner, syncInputs, options
             });
         });
     }
-    return openPublishingModal;
+    return saveThenOpenPublishingModal;
 }

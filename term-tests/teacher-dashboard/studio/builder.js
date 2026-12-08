@@ -960,10 +960,10 @@ export function mountBuilder(containerArg, formVersionData = {}, options = {}) {
         bindSandboxActions({ container, draftState, render, syncInputs, options });
         bindBlockImageActions({ container, draftState, markAsDirty });
         bindBlockReorderActions({ container, draftState, markAsDirty, setActiveBlockIdx, getActiveBlockIdx, resequenceItemPositions, render, syncInputs });
-        bindDraftSaving({ container, draftState, options, syncInputs, render, markSaved, lifecycle: workflowLifecycle });
+        const saveDraft = bindDraftSaving({ container, draftState, options, syncInputs, render, markSaved, lifecycle: workflowLifecycle });
         const openCandidateSimulationModal = createSimulation({ draftState, builderOwner, syncInputs });
         // Smart Publishing Modal (2-Step Wizard & Safe Double-Check)
-        const openPublishingModal = createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved });
+        const openPublishingModal = createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved, saveDraft, hasUnsavedChanges });
         // Execution Report Dialog
         bindToolbarActions({ container, builderOwner, draftState, markSaved, handle, openCandidateSimulationModal, openPublishingModal, formVersionData, options });
         // Đánh số lại toàn đề từ Câu 1 (ví dụ sau khi xoá các câu đầu, câu còn lại đầu tiên không phải Câu 1).

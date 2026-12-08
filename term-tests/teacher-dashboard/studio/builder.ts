@@ -1003,12 +1003,12 @@ export function mountBuilder(containerArg: HTMLElement | null | undefined, formV
 
     bindBlockReorderActions({ container, draftState, markAsDirty, setActiveBlockIdx, getActiveBlockIdx, resequenceItemPositions, render, syncInputs });
 
-    bindDraftSaving({ container, draftState, options, syncInputs, render, markSaved, lifecycle: workflowLifecycle });
+    const saveDraft = bindDraftSaving({ container, draftState, options, syncInputs, render, markSaved, lifecycle: workflowLifecycle });
 
     const openCandidateSimulationModal = createSimulation({ draftState, builderOwner, syncInputs });
 
     // Smart Publishing Modal (2-Step Wizard & Safe Double-Check)
-    const openPublishingModal = createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved });
+    const openPublishingModal = createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved, saveDraft, hasUnsavedChanges });
 
     // Execution Report Dialog
 

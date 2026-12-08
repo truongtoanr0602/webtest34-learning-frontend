@@ -38,6 +38,8 @@ try {
   const confirms = [];
   let acceptConfirm = true;
   const saves = [];
+  const previews = [];
+  let saveMode = 'ok';
   page.on('pageerror', error => errors.push(error.message));
   page.on('dialog', dialog => { confirms.push(dialog.message()); if (acceptConfirm) dialog.accept(); else dialog.dismiss(); });
   await page.addInitScript(() => { sessionStorage.setItem('izone_teacher_token', 'synthetic-builder-token'); });
@@ -54,7 +56,13 @@ try {
       else if (path.endsWith('/results')) payload = { assignment: {}, skills: [], students: [], pagination: { page: 1, totalPages: 1, totalItems: 0, pageSize: 25 } };
       else if (path.endsWith('/retake-forms')) payload = { forms: [] };
       else if (path.endsWith('/course-test-catalog')) payload = { catalog: [{ testKey: 'form-a', formVersionId: 'form-a', title: 'Synthetic form-a', status: 'draft', sessionNumber: 1, phase: 'phase_1' }] };
-      else if (request.method() === 'PUT' && path.includes('/forms/draft/')) { saves.push(request.postDataJSON()); payload = { version: 2, formVersionId: 'form-a' }; }
+      else if (request.method() === 'PUT' && path.includes('/forms/draft/')) {
+        saves.push(request.postDataJSON());
+        if (saveMode === 'fail') { status = 500; payload = { message: 'Synthetic save failure' }; }
+        else if (saveMode === 'fork') payload = { forked: true, version: 2, formVersionId: 'form-a-v2' };
+        else payload = { version: 2, formVersionId: 'form-a' };
+      }
+      else if (path.endsWith('/forms/publish-preview')) { previews.push(request.postDataJSON()); payload = { totalChecked: 1, updatedCount: 1, skippedCount: 0, targetTestTitle: 'Synthetic form-a' }; }
       else if (path.includes('/forms/form-')) payload = { formVersion: form('form-a') };
       else if (path.endsWith('/portal-tests')) payload = { tests: [] };
       else { errors.push(`Unexpected API fixture path ${request.method()} ${path}`); status = 404; }
@@ -134,6 +142,32 @@ try {
     assert.equal(saved.blocks.length, 2);
     assert.deepEqual(saved.blocks.map(block => block.checkpoint), [1, 2], 'checkpoint được đánh lại theo thứ tự');
   }
+  // Công bố khi còn thay đổi chưa lưu: tự lưu trước. Lưu lỗi thì không mở hộp công bố.
+  await page.locator('.item-prompt-input').first().fill('Prompt chưa lưu');
+  saveMode = 'fail';
+  let savesBefore = saves.length;
+  await page.locator('#btn-publish-test').click();
+  await page.locator('#builder-status-msg.error').waitFor();
+  assert.equal(saves.length, savesBefore + 1, 'bấm Công bố phải gọi lưu bản nháp');
+  assert.equal(await page.locator('#smart-publishing-modal').isVisible().catch(() => false), false, 'lưu lỗi thì không mở hộp công bố');
+  // Lưu thành công (tách bản mới): hộp công bố mở và công bố đúng bản vừa lưu.
+  saveMode = 'fork';
+  savesBefore = saves.length;
+  await page.locator('#btn-publish-test').click();
+  const publishModal = page.locator('#smart-publishing-modal');
+  await publishModal.waitFor({ state: 'visible' });
+  assert.equal(saves.length, savesBefore + 1, 'bấm Công bố tự lưu bản nháp trước');
+  assert.ok(JSON.stringify(saves.at(-1)).includes('Prompt chưa lưu'), 'bản lưu chứa chỉnh sửa chưa lưu');
+  await publishModal.locator('#btn-step1-next').click();
+  await page.waitForFunction(() => document.querySelector('#input-confirm-title'));
+  assert.equal(previews.at(-1).formVersionId, 'form-a-v2', 'công bố bản vừa lưu, không phải bản cũ');
+  await publishModal.locator('#btn-close-publish-modal').click();
+  // Không còn thay đổi chưa lưu thì không lưu thêm (tránh tạo phiên bản thừa).
+  savesBefore = saves.length;
+  await page.locator('#btn-publish-test').click();
+  await publishModal.waitFor({ state: 'visible' });
+  assert.equal(saves.length, savesBefore, 'không có thay đổi thì không lưu lại');
+  await publishModal.locator('#btn-close-publish-modal').click();
   assert.equal(errors.length, 0, errors.join('\n'));
   process.stdout.write(JSON.stringify({ status: 'passed', confirms: confirms.length, saves: saves.length, errors: 0 }) + '\n');
 } finally {

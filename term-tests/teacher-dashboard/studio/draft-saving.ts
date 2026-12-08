@@ -12,15 +12,19 @@ export function bindDraftSaving({ container, draftState, options, syncInputs, re
   options: BuilderOptions;
   markSaved: () => void;
   lifecycle: { isDisposed: () => boolean, getDirtyVersion: () => number };
-}) {
+}): () => Promise<boolean> {
 
-    const saveBtn = container.querySelector<HTMLInputElement>('#btn-save-draft');
-    const statusMsg = container.querySelector<HTMLElement>('#builder-status-msg');
-    if (saveBtn && typeof options.onSaveDraft === 'function' && typeof saveBtn.addEventListener === 'function') {
-      saveBtn.addEventListener('click', async () => {
+    // Trả về hàm lưu dùng chung: nút "Lưu bản nháp" và nút "Công bố đề thi" (lưu trước khi công bố).
+    // Kết quả true khi lưu thành công; lỗi được hiện trên thanh trạng thái và trả false.
+    async function saveDraft(): Promise<boolean> {
+        if (typeof options.onSaveDraft !== 'function') return false;
         syncInputs();
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = `${renderSvgIcon('rotate', 'icon-inline spin')} <span>Đang lưu...</span>`;
+        const saveBtn = container.querySelector<HTMLInputElement>('#btn-save-draft');
+        const statusMsg = container.querySelector<HTMLElement>('#builder-status-msg');
+        if (saveBtn) {
+          saveBtn.disabled = true;
+          saveBtn.innerHTML = `${renderSvgIcon('rotate', 'icon-inline spin')} <span>Đang lưu...</span>`;
+        }
         if (statusMsg) {
           statusMsg.className = 'builder-status-pill saving';
           statusMsg.innerHTML = `${renderSvgIcon('rotate', 'icon-inline spin')} <span>Đang lưu bản nháp...</span>`;
@@ -92,7 +96,7 @@ export function bindDraftSaving({ container, draftState, options, syncInputs, re
 
           const saveDirtyVersion = lifecycle.getDirtyVersion();
           const res = await options.onSaveDraft(payload);
-          if (lifecycle.isDisposed()) return;
+          if (lifecycle.isDisposed()) return false;
           if (lifecycle.getDirtyVersion() === saveDirtyVersion) {
             markSaved();
           }
@@ -117,24 +121,27 @@ export function bindDraftSaving({ container, draftState, options, syncInputs, re
               statusMsg.innerHTML = `${renderSvgIcon('check', 'icon-inline')} <span>Đã lưu bản nháp v${draftState.version} lúc ${timeStr}</span>`;
             }
           }
+          return true;
         } catch (err) {
-          if (lifecycle.isDisposed()) return;
+          if (lifecycle.isDisposed()) return false;
           if (statusMsg) {
             statusMsg.className = 'builder-status-pill error';
             statusMsg.innerHTML = `${renderSvgIcon('alert', 'icon-inline')} <span>Lỗi khi lưu: ${escapeHtml((err as Error).message || 'Không thể lưu bản nháp')}</span>`;
           }
+          return false;
         } finally {
-          if (lifecycle.isDisposed()) return;
-          const activeSaveBtn = container.querySelector<HTMLInputElement>('#btn-save-draft');
+          const activeSaveBtn = lifecycle.isDisposed() ? null : container.querySelector<HTMLInputElement>('#btn-save-draft');
           if (activeSaveBtn) {
             activeSaveBtn.disabled = false;
             activeSaveBtn.innerHTML = `${renderSvgIcon('save', 'icon-inline')} <span>Lưu bản nháp</span>`;
           }
         }
-      });
     }
 
-    // Candidate Simulation Modal
+    const saveBtn = container.querySelector<HTMLInputElement>('#btn-save-draft');
+    if (saveBtn && typeof options.onSaveDraft === 'function' && typeof saveBtn.addEventListener === 'function') {
+      saveBtn.addEventListener('click', () => { void saveDraft(); });
+    }
 
-
+    return saveDraft;
 }

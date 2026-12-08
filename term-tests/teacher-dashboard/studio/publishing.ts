@@ -12,11 +12,30 @@ import {
   escapeHtml
 } from '../ui/presentation.js';
 
-export function createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved }: Pick<BinderBase, 'draftState' | 'render' | 'syncInputs'> & {
+export function createPublishing({ draftState, builderOwner, syncInputs, options, render, markSaved, saveDraft, hasUnsavedChanges }: Pick<BinderBase, 'draftState' | 'render' | 'syncInputs'> & {
   builderOwner: unknown;
   options: BuilderOptions;
   markSaved: () => void;
+  saveDraft: () => Promise<boolean>;
+  hasUnsavedChanges: () => boolean;
 }) {
+// Công bố luôn dùng bản đã lưu trên máy chủ (formVersionId), nên còn chỉnh sửa chưa lưu thì lưu trước;
+// lưu lỗi thì dừng (lỗi hiện ở thanh trạng thái), không mở hộp công bố để tránh công bố bản cũ.
+let savingBeforePublish = false;
+async function saveThenOpenPublishingModal() {
+      if (savingBeforePublish) return;
+      syncInputs();
+      if (hasUnsavedChanges()) {
+        savingBeforePublish = true;
+        try {
+          if (!(await saveDraft())) return;
+        } finally {
+          savingBeforePublish = false;
+        }
+      }
+      openPublishingModal();
+}
+
 function openPublishingModal() {
       syncInputs();
       let modal = document.querySelector<HTMLElement>('#smart-publishing-modal')!;
@@ -781,5 +800,5 @@ function openPublishReportDialog(result: Record<string, any> = {}) {
         });
       });
     }
-  return openPublishingModal;
+  return saveThenOpenPublishingModal;
 }
