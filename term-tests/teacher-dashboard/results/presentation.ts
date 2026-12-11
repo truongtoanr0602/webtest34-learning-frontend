@@ -13,6 +13,7 @@ export interface GradingItem {
   needsReview?: boolean;
   maxScore?: number;
   scoreEarned?: number;
+  draftScore?: number | null;
   position?: number | string;
   primarySkill?: string;
   sectionTitle?: string;
@@ -161,6 +162,35 @@ export function formatDashboardScore(score?: ReportScore | null): string {
   if (score.status === 'pending') return 'Chờ chấm';
   const value = `${score.earned}/${score.maximum}`;
   return score.status === 'provisional' ? `${value} · Tạm tính` : value;
+}
+
+// Điểm giáo viên sửa được tự lưu nháp; tổng chính thức chỉ do backend tính lại khi bấm "Hoàn tất chấm".
+// Hàm này chỉ để HIỂN THỊ tổng tạm tính theo điểm đang sửa (không gửi lên máy chủ); null khi không có câu nào
+// có điểm nháp khác điểm chính thức.
+export function pendingManualTotal(items: GradingItem[] = [], total?: ReportScore | null) {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  let changedCount = 0;
+  let delta = 0;
+  let sumEarned = 0;
+  let sumMax = 0;
+  for (const item of items) {
+    const official = Number(item.scoreEarned) || 0;
+    const draft = item.draftScore === null || item.draftScore === undefined ? NaN : Number(item.draftScore);
+    const changed = Number.isFinite(draft) && Math.abs(draft - official) > 1e-9;
+    if (changed) { changedCount += 1; delta += draft - official; }
+    sumEarned += changed ? draft : official;
+    sumMax += Number(item.maxScore) || 0;
+  }
+  if (!changedCount) return null;
+  const hasOfficial = total && Number.isFinite(Number(total.earned)) && Number.isFinite(Number(total.maximum));
+  return hasOfficial
+    ? { earned: round(Number(total!.earned) + delta), maximum: Number(total!.maximum), changedCount, officialEarned: Number(total!.earned) }
+    : { earned: round(sumEarned), maximum: round(sumMax), changedCount, officialEarned: null };
+}
+
+export function pendingManualEditsLabel(count?: number | null): string {
+  const n = Number(count) || 0;
+  return n > 0 ? `Có ${n} câu sửa điểm chưa hoàn tất chấm` : '';
 }
 
 export function resultStatusLabel(status: string): string {

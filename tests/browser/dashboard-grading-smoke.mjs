@@ -9,7 +9,7 @@ const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE ||
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const port = Number(process.env.SMOKE_PORT || 18326);
 const server = spawn(process.execPath, ['serve.mjs', String(port), '127.0.0.1'], { cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-const student = { studentRef: 's1', name: 'Synthetic student', status: 'submitted', attemptId: 'att-1', published: false, skills: {}, attempts: [] };
+const student = { studentRef: 's1', name: 'Synthetic student', status: 'submitted', attemptId: 'att-1', published: false, pendingManualEdits: 2, skills: {}, attempts: [] };
 const detail = () => ({
   class: { name: 'Synthetic class', courseCode: '34' },
   assignment: { title: 'Synthetic assignment' },
@@ -79,10 +79,15 @@ try {
   await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'Đã cập nhật bảng kết quả');
 
   // Mở bài làm
+  assert.equal(await page.locator('.badge-pending-manual').textContent(), 'Có 2 câu sửa điểm chưa hoàn tất chấm', 'danh sách kết quả đánh dấu bài còn điểm sửa nháp');
   await page.locator('.btn-view-attempt').first().click();
   await page.waitForFunction(() => document.querySelector('#attempt-detail')?.classList.contains('drawer-open'));
   await page.locator('.grade-score-input').first().waitFor();
   await page.locator('.grade-score-input').first().fill('1.5');
+  // Sửa điểm: ô Tổng điểm hiện tạm tính và có dòng nhắc bấm Hoàn tất chấm (tổng chính thức chưa đổi).
+  await page.locator('#pending-manual-notice').waitFor();
+  assert.equal(await page.locator('#detail-scores .total-card .score-val').textContent(), '1.5/2 · Tạm tính');
+  assert.match(await page.locator('#pending-manual-notice').textContent(), /Có 1 câu đã sửa điểm nhưng chưa hoàn tất chấm.*Hoàn tất chấm/);
 
   // Chấm nháp: 409 hiện cảnh báo xung đột và không ghi "Lỗi lưu nháp"; sau đó lưu thành công
   await page.locator('#save-draft-btn').click();

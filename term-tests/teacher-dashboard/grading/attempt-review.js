@@ -1,6 +1,6 @@
 // NGUỒN: file .ts này; attempt-review.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
-import { attemptStatusLabel, formatAssignmentWindow, resultStatusLabel, formatDashboardScore, resolveStudentAnswerDisplay, resolveExpectedAnswerDisplay, extractAttemptSkills, formatCompactPrompt, verdictLabel, formatCurrentTime, validateManualGradingScores } from '../results/presentation.js';
+import { attemptStatusLabel, formatAssignmentWindow, resultStatusLabel, formatDashboardScore, resolveStudentAnswerDisplay, resolveExpectedAnswerDisplay, extractAttemptSkills, formatCompactPrompt, verdictLabel, formatCurrentTime, validateManualGradingScores, pendingManualTotal } from '../results/presentation.js';
 import { escapeHtml } from '../ui/presentation.js';
 import { collectRequirementScores, hasRequirementBreakdown, previewRequirementTotal, requirementReviewHtml } from './requirement-review.js';
 import { formatOptionDisplayLetter } from '../studio/question-content.js';
@@ -33,6 +33,32 @@ export function createAttemptReview({ root, lifecycle, state, viewState, queryCo
     const drawerBackdrop = root.querySelector('#drawer-backdrop');
     const results = root.querySelector('#results');
     const status = root.querySelector('#status');
+    // Điểm sửa được tự lưu nháp nhưng tổng chính thức chỉ đổi khi bấm "Hoàn tất chấm". Ô Tổng điểm hiện tổng tạm tính
+    // theo điểm đang sửa và một dòng nhắc hoàn tất, để giáo viên không tưởng sửa xong là tổng đã cập nhật.
+    function renderPendingTotal() {
+        if (!detailScores)
+            return;
+        const detail = viewState.currentAttemptDetail;
+        const official = detail?.scores?.total ?? null;
+        const pending = detail ? pendingManualTotal(detail.items, official) : null;
+        const totalValue = detailScores.querySelector('.total-card .score-val');
+        if (totalValue)
+            totalValue.textContent = pending ? `${pending.earned}/${pending.maximum} · Tạm tính` : formatDashboardScore(official);
+        let notice = detailScores.parentElement?.querySelector('#pending-manual-notice') ?? null;
+        if (!pending) {
+            notice?.remove();
+            return;
+        }
+        if (!notice) {
+            notice = document.createElement('div');
+            notice.id = 'pending-manual-notice';
+            notice.className = 'pending-manual-notice';
+            notice.setAttribute('role', 'status');
+            detailScores.after(notice);
+        }
+        const officialText = pending.officialEarned === null ? 'chưa có' : `${pending.officialEarned}/${pending.maximum}`;
+        notice.textContent = `Có ${pending.changedCount} câu đã sửa điểm nhưng chưa hoàn tất chấm. Tổng điểm chính thức vẫn là ${officialText}. Bấm "Hoàn tất chấm" để cập nhật tổng điểm.`;
+    }
     function renderAttemptDetail(payload) {
         if (!attemptDetail)
             return;
@@ -131,6 +157,7 @@ export function createAttemptReview({ root, lifecycle, state, viewState, queryCo
             }
         }
         viewState.currentAttemptDetail = payload;
+        renderPendingTotal();
         if (conflictAlert) {
             conflictAlert.hidden = true;
             conflictAlert.replaceChildren();
@@ -336,6 +363,7 @@ export function createAttemptReview({ root, lifecycle, state, viewState, queryCo
         function renderAttemptTableRows(tabCode = 'all') {
             if (!detailItemsBody || !viewState.currentAttemptDetail)
                 return;
+            renderPendingTotal();
             detailItemsBody.replaceChildren();
             const items = viewState.currentAttemptDetail.items;
             const { sections } = extractAttemptSkills(items);
@@ -543,6 +571,7 @@ export function createAttemptReview({ root, lifecycle, state, viewState, queryCo
                             itm.draftFeedback = inp.value;
                         }
                     }
+                    renderPendingTotal();
                     lifecycle.clearTimeout(viewState.autoSaveTimeout);
                     viewState.autoSaveTimeout = lifecycle.timeout(() => {
                         saveManualGradingDraft(true).catch(() => { });

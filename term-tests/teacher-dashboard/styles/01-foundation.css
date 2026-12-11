@@ -608,6 +608,29 @@ tr:hover td { background: #fafbfc; }
   margin-left: 6px;
   vertical-align: middle;
 }
+/* Điểm sửa đã lưu nháp nhưng chưa "Hoàn tất chấm": tổng điểm chính thức chưa cập nhật. */
+.badge-pending-manual {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 6px;
+  background: var(--izone-warning-bg);
+  color: var(--izone-warning-text);
+  border: 1px solid var(--izone-warning-border);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.pending-manual-notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+  background: var(--izone-warning-bg);
+  color: var(--izone-warning-text);
+  border: 1px solid var(--izone-warning-border);
+}
 .meta-badge.badge-left-class {
   background: #ffedd5;
   color: #c2410c;

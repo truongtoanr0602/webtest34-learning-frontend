@@ -1,6 +1,6 @@
 // NGUỒN: file .ts này; view.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
-import { computeClassSkillSummary, getStudentInitials, getAvatarColor, resultStatusLabel, getScoreTier, formatCompactScore, formatSubmissionTimestamp, formatCurrentTime } from './presentation.js';
+import { computeClassSkillSummary, getStudentInitials, getAvatarColor, pendingManualEditsLabel, resultStatusLabel, getScoreTier, formatCompactScore, formatSubmissionTimestamp, formatCurrentTime } from './presentation.js';
 import { escapeHtml, normalizeSkillCode, CANONICAL_SKILL_LABELS } from '../ui/presentation.js';
 import { toggleExportXlsxButton } from './export.js';
 import { formatAssignmentMeta } from '../shell/dashboard-state.js';
@@ -175,6 +175,7 @@ export function createResultsView({ root, lifecycle, state, viewState, actions }
               <span class="student-name">${escapeHtml(student.name)}</span>
               ${studentEmail ? `<span class="student-email">${escapeHtml(studentEmail)}</span>` : ''}
               ${student.leftClass ? `<span class="badge-left-class">Không còn trong lớp</span>` : ''}
+              ${student.pendingManualEdits ? `<span class="badge-pending-manual" title="Điểm sửa đã lưu nháp nhưng tổng điểm chưa cập nhật. Mở bài và bấm Hoàn tất chấm.">${escapeHtml(pendingManualEditsLabel(student.pendingManualEdits))}</span>` : ''}
             </div>
           </div>
         `;
