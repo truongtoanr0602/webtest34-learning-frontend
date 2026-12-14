@@ -91,6 +91,18 @@ try {
     const { page } = await openDashboard(browser, 'admin');
     assert.equal(await visible(page, '.navbar-menu a[href="#test-studio"]'), true, 'admin thấy Quản lý bài thi');
     assert.equal(await visible(page, '.navbar-menu a[href="./retake.html"]'), true, 'admin thấy Buổi thi lại');
+    // Điện thoại: menu vẫn hiện (một hàng cuộn ngang), QM/Admin vào được Buổi thi lại.
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const href of ['#dashboard', '#test-studio', '#grading', './retake.html']) {
+      assert.equal(await visible(page, `.navbar-menu a[href="${href}"]`), true, `điện thoại: thấy mục ${href}`);
+    }
+    const retakeLink = page.locator('.navbar-menu a[href="./retake.html"]');
+    await retakeLink.scrollIntoViewIfNeeded();
+    const box = await retakeLink.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 390 + 1, 'điện thoại: cuộn tới được mục Buổi thi lại');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), 'điện thoại: trang không bị tràn ngang');
+    await shot(page, 'mobile-navbar');
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('#selected-assignment-card').waitFor({ state: 'visible' });
     await page.locator('#exam-switch-controls').waitFor({ state: 'visible' });
 

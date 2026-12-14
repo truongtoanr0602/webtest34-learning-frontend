@@ -1056,7 +1056,19 @@ body:not(.login-page) #auth-panel {
 }
 
 @media (max-width: 900px) {
-  .navbar-menu { display: none; }
+  /* Điện thoại/máy tính bảng: menu xuống hàng riêng dưới logo và hồ sơ, cuộn ngang khi không đủ chỗ. */
+  .navbar-container { flex-wrap: wrap; row-gap: 0; padding: 0 12px; }
+  .navbar-left { display: contents; }
+  .navbar-right { margin-left: auto; }
+  .navbar-menu {
+    order: 3;
+    flex: 0 0 100%;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 2px 0 8px;
+    scrollbar-width: none;
+  }
+  .navbar-menu::-webkit-scrollbar { display: none; }
   .system-status-pill { display: none; }
 }
 @media (max-width: 600px) {
