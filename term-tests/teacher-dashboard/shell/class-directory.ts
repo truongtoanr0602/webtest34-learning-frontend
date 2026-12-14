@@ -71,7 +71,7 @@ export function createClassDirectory({ lifecycle, queryCoordinator, authState, s
 
     classSelect.replaceChildren(new Option(filtered.length > 0 ? `-- Chọn lớp (${filtered.length}) --` : '-- Không có lớp phù hợp --', ''));
     for (const item of filtered) {
-      classSelect.add(new Option(formatClassOptionLabel(item as { name?: unknown, courseCode?: unknown, assignmentCount?: unknown }), item.classId));
+      classSelect.add(new Option(formatClassOptionLabel({ ...(item as { name?: unknown, courseCode?: unknown, assignmentCount?: unknown }), status: item.status || item.classStatus }), item.classId));
     }
 
     const matchingClass = filtered.find(c => c.classId === state.classId);

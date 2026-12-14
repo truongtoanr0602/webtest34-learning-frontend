@@ -245,11 +245,8 @@ export interface ClassFilterOptions { course?: string, scope?: string, classStat
 export function filterClasses(classes: ClassRecord[] = [], { course = '', scope = '', classStatus = '', q = '', userRole = '', userClassIds = [] }: ClassFilterOptions = {}): ClassRecord[] {
   let list = Array.isArray(classes) ? [...classes] : [];
 
-  // Exclude completed or cancelled classes
-  list = list.filter(c => {
-    const st = String(c.status || c.classStatus || '').toLowerCase();
-    return st !== 'completed' && st !== 'cancelled';
-  });
+  // Lớp đã kết thúc khoá vẫn hiện (backend chỉ trả lớp còn bài được giao), xếp sau lớp đang hoạt động.
+  list.sort((a, b) => Number(isEndedClass(a)) - Number(isEndedClass(b)));
 
   // 1. Role-specific filters
   if (userRole === 'lead' && scope === 'my_classes') {
@@ -271,7 +268,9 @@ export function filterClasses(classes: ClassRecord[] = [], { course = '', scope 
   }
 
   // 2. Status filter
-  if (classStatus && classStatus !== 'all') {
+  if (classStatus === 'ended') {
+    list = list.filter(isEndedClass);
+  } else if (classStatus && classStatus !== 'all') {
     list = list.filter(c => {
       const st = String(c.status || c.classStatus || '').toLowerCase();
       return st === classStatus.toLowerCase();
@@ -295,6 +294,7 @@ export function formatClassFilterCountLabel({ count = 0, course = '', scope = ''
   let statusText = '';
   if (classStatus === 'on_going') statusText = ' đang học';
   else if (classStatus === 'pending') statusText = ' chờ mở';
+  else if (classStatus === 'ended') statusText = ' đã kết thúc';
 
   if (userRole === 'lead' && scope === 'my_classes') {
     return `${count} lớp bạn đang dạy${statusText}`;
@@ -308,18 +308,25 @@ export function formatClassFilterCountLabel({ count = 0, course = '', scope = ''
   return `${count} lớp${statusText}`;
 }
 
-export function formatClassOptionLabel({ name, courseCode, assignmentCount }: { name?: unknown, courseCode?: unknown, assignmentCount?: unknown }): string {
+const ENDED_CLASS_STATUSES = new Set(['completed', 'cancelled']);
+
+export function isEndedClass(item: { status?: unknown, classStatus?: unknown }): boolean {
+  return ENDED_CLASS_STATUSES.has(String(item.status || item.classStatus || '').toLowerCase());
+}
+
+export function formatClassOptionLabel({ name, courseCode, assignmentCount, status }: { name?: unknown, courseCode?: unknown, assignmentCount?: unknown, status?: unknown }): string {
   const normName = String(name || '').trim();
   const normCode = String(courseCode || '').trim();
   const count = Number(assignmentCount || 0);
+  const ended = isEndedClass({ status }) ? ' · Đã kết thúc' : '';
 
   // If courseCode is the same as class name or looks like a class code (e.g. IC2283)
   if (normCode && normCode.toLowerCase() !== normName.toLowerCase()) {
     const courseNum = normCode.replace(/^[^\d]*/, '');
     const cleanCourse = courseNum ? `Khối ${courseNum}` : `Khối ${normCode}`;
-    return `Lớp ${normName} · ${cleanCourse} · ${count} bài`;
+    return `Lớp ${normName} · ${cleanCourse} · ${count} bài${ended}`;
   }
-  return `Lớp ${normName} · ${count} bài`;
+  return `Lớp ${normName} · ${count} bài${ended}`;
 }
 
 export function extractPhase(phase: unknown, title: unknown = ''): string | null {

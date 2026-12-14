@@ -955,16 +955,14 @@ test('filterClasses filters classes by course, scope, status, and search query',
     { classId: '106', name: 'IC999', courseCode: '34', status: 'completed', isTeaching: true }
   ];
 
-  // 1. Course filter (completed classes automatically excluded)
+  // 1. Course filter
   const c45 = filterClasses(sampleClasses, { course: '45' });
   assert.equal(c45.length, 2);
   assert.deepEqual(c45.map(c => c.classId), ['101', '102']);
 
-  // 2. Lead scope: my_classes (completed class 106 is excluded)
+  // 2. Lead scope: my_classes (lớp đã kết thúc 106 vẫn hiện, xếp cuối)
   const myClasses = filterClasses(sampleClasses, { userRole: 'lead', scope: 'my_classes' });
-  assert.equal(myClasses.length, 2);
-  assert.deepEqual(myClasses.map(c => c.classId), ['104', '105']);
-  assert.ok(!myClasses.some(c => c.classId === '106'));
+  assert.deepEqual(myClasses.map(c => c.classId), ['104', '105', '106']);
 
   // 2b. Lead scope with userClassIds fallback when isTeaching property is missing
   const classesWithoutIsTeaching = [
@@ -1014,6 +1012,25 @@ test('filterClasses filters classes by course, scope, status, and search query',
   assert.equal(combined[0].classId, '101');
 });
 
+test('filterClasses giữ lớp đã kết thúc (backend chỉ trả lớp còn bài) và xếp sau lớp đang hoạt động', () => {
+  const classes = [
+    { classId: '1', name: 'IC2283', courseCode: '34', status: 'completed' },
+    { classId: '2', name: 'IC2293', courseCode: '34', status: 'on_going' },
+    { classId: '3', name: 'IC2381', courseCode: '45', status: 'cancelled' },
+    { classId: '4', name: 'IC2400', courseCode: '34', status: 'pending' }
+  ];
+  assert.deepEqual(filterClasses(classes).map(c => c.classId), ['2', '4', '1', '3']);
+  assert.deepEqual(filterClasses(classes, { classStatus: 'ended' }).map(c => c.classId), ['1', '3']);
+  assert.deepEqual(filterClasses(classes, { q: '2283' }).map(c => c.classId), ['1']);
+  assert.equal(formatClassFilterCountLabel({ count: 2, classStatus: 'ended' }), '2 lớp đã kết thúc');
+});
+
+test('formatClassOptionLabel gắn nhãn Đã kết thúc cho lớp completed/cancelled', () => {
+  assert.equal(formatClassOptionLabel({ name: 'IC2283', courseCode: '34', assignmentCount: 8, status: 'completed' }), 'Lớp IC2283 · Khối 34 · 8 bài · Đã kết thúc');
+  assert.equal(formatClassOptionLabel({ name: 'IC2381', courseCode: '45', assignmentCount: 6, status: 'cancelled' }), 'Lớp IC2381 · Khối 45 · 6 bài · Đã kết thúc');
+  assert.equal(formatClassOptionLabel({ name: 'IC2293', courseCode: '34', assignmentCount: 7, status: 'on_going' }), 'Lớp IC2293 · Khối 34 · 7 bài');
+});
+
 test('formatClassFilterCountLabel formats count label with scope and status', () => {
   assert.equal(formatClassFilterCountLabel({ count: 51, course: '45' }), '51 lớp Khối 45');
   assert.equal(formatClassFilterCountLabel({ count: 29, course: '34', classStatus: 'on_going' }), '29 lớp Khối 34 đang học');
@@ -1051,7 +1068,7 @@ test('teacher dashboard index.html provides smart class filtering controls', asy
   assert.match(html, /id="lead-scope-filters"/);
   assert.match(html, /id="class-search-input"/);
   assert.match(html, /id="class-status-filter"/);
-  assert.ok(!html.includes('value="completed"'), 'completed status option should be removed');
+  assert.match(html, /<option value="ended">Đã kết thúc<\/option>/);
   assert.match(html, /id="class-count-badge"/);
 });
 
