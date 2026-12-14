@@ -30,7 +30,7 @@ export interface GradingItem {
   feedback?: { subResults?: Record<string, { verdict?: string }> };
 }
 
-export interface SkillStat { code: string, label: string, totalItems: number, needsReviewCount: number, scoreEarned: number, maxScore: number }
+export interface SkillStat { code: string, label: string, totalItems: number, needsReviewCount: number, pendingCount: number, scoreEarned: number, maxScore: number }
 
 export interface SectionStat {
   id: string;
@@ -276,11 +276,17 @@ export function extractAttemptSkills(items: GradingItem[] = []) {
   let totalScoreEarned = 0;
   let totalMaxScore = 0;
   let totalNeedsReview = 0;
+  let totalPending = 0;
 
   for (const item of items) {
     const rawCode = item.primarySkill || '';
     const code = normalizeSkillCode(rawCode, item.sectionTitle || item.sectionId) || 'general';
-    const scoreEarned = Number(item.scoreEarned) || 0;
+    // Điểm giáo viên đang sửa (chưa Hoàn tất chấm) được tính ngay để tổng kỹ năng khớp với điểm trên màn chấm.
+    const official = Number(item.scoreEarned) || 0;
+    const draft = item.draftScore === null || item.draftScore === undefined ? NaN : Number(item.draftScore);
+    const pending = Number.isFinite(draft) && Math.abs(draft - official) > 1e-9;
+    const scoreEarned = pending ? draft : official;
+    if (pending) totalPending += 1;
     const maxScore = Number(item.maxScore) || 0;
     const needsReview = Boolean(item.needsReview);
 
@@ -294,12 +300,14 @@ export function extractAttemptSkills(items: GradingItem[] = []) {
         label: CANONICAL_SKILL_LABELS[code] || (code.charAt(0).toUpperCase() + code.slice(1)),
         totalItems: 0,
         needsReviewCount: 0,
+        pendingCount: 0,
         scoreEarned: 0,
         maxScore: 0
       });
     }
     const skillStat = skillMap.get(code)!;
     skillStat.totalItems += 1;
+    if (pending) skillStat.pendingCount += 1;
     skillStat.scoreEarned += scoreEarned;
     skillStat.maxScore += maxScore;
     if (needsReview) skillStat.needsReviewCount += 1;
@@ -337,6 +345,7 @@ export function extractAttemptSkills(items: GradingItem[] = []) {
       label: 'Tất cả kỹ năng',
       totalItems: items.length,
       needsReviewCount: totalNeedsReview,
+      pendingCount: totalPending,
       scoreEarned: Math.round(totalScoreEarned * 100) / 100,
       maxScore: Math.round(totalMaxScore * 100) / 100
     }

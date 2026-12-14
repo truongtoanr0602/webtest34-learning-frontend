@@ -514,6 +514,21 @@ test('extractAttemptSkills groups items by primary skill and aggregates scores &
   assert.equal(writingSummary.needsReviewCount, 1);
 });
 
+test('extractAttemptSkills tính theo điểm đang sửa (draftScore) và đếm câu tạm tính theo kỹ năng', () => {
+  const items = [
+    { itemVersionId: 'v1', primarySkill: 'writing', scoreEarned: 1, maxScore: 2, draftScore: 1.5 },
+    { itemVersionId: 'v2', primarySkill: 'writing', scoreEarned: 2, maxScore: 2, draftScore: 2 },
+    { itemVersionId: 'v3', primarySkill: 'vocabulary', scoreEarned: 0.5, maxScore: 1, draftScore: null }
+  ];
+  const { summary } = extractAttemptSkills(items);
+  assert.equal(summary.all.scoreEarned, 4);
+  assert.equal(summary.all.pendingCount, 1);
+  assert.equal(summary.writing.scoreEarned, 3.5);
+  assert.equal(summary.writing.pendingCount, 1);
+  assert.equal(summary.vocabulary.scoreEarned, 0.5);
+  assert.equal(summary.vocabulary.pendingCount, 0);
+});
+
 test('formatCompactPrompt produces concise prompt without dumping massive option lists for text_select_pair', () => {
   const item = {
     position: 1,

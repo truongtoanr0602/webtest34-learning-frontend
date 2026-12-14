@@ -88,6 +88,8 @@ try {
   await page.locator('#pending-manual-notice').waitFor();
   assert.equal(await page.locator('#detail-scores .total-card .score-val').textContent(), '1.5/2 · Tạm tính');
   assert.match(await page.locator('#pending-manual-notice').textContent(), /Có 1 câu đã sửa điểm nhưng chưa hoàn tất chấm.*Hoàn tất chấm/);
+  // Ô điểm kỹ năng cập nhật ngay theo điểm đang sửa.
+  assert.match(await page.locator('#skill-summary-card .skill-summary-score').textContent(), /^1\.5\/2 điểm · Tạm tính$/);
 
   // Chấm nháp: 409 hiện cảnh báo xung đột và không ghi "Lỗi lưu nháp"; sau đó lưu thành công
   await page.locator('#save-draft-btn').click();

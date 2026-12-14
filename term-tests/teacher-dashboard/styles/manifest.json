@@ -1,10 +1,10 @@
 {
-  "baseline": "a069e69",
+  "baseline": "da78176",
   "sourceSha256": "018e393eb7d3d474a86b943a064b38cb65a85cc3f88bd29898df0fb2b2f79fe5",
   "sourceLines": 13171,
   "fragments": [
     {
-      "href": "styles/01-foundation.css?rev=20261214-ended-classes",
+      "href": "styles/01-foundation.css?rev=20261214-live-skill-score",
       "startLine": 1,
       "endLine": 1131,
       "sha256": "5d1cb188ccc797303705c31a645aa9d1da5f13b0c4407a720f4fc0883b951fc1",
@@ -12,7 +12,7 @@
       "extractionEndLine": 1069
     },
     {
-      "href": "styles/02-dashboard-grading.css?rev=20261214-ended-classes",
+      "href": "styles/02-dashboard-grading.css?rev=20261214-live-skill-score",
       "startLine": 1132,
       "endLine": 2828,
       "sha256": "b72e9fbe75d84d3b45d9bd3420a58031cfad0363bd6487c0f93f372dbcb54c52",
@@ -20,7 +20,7 @@
       "extractionEndLine": 2726
     },
     {
-      "href": "styles/03-studio-builder.css?rev=20261214-ended-classes",
+      "href": "styles/03-studio-builder.css?rev=20261214-live-skill-score",
       "startLine": 2829,
       "endLine": 4758,
       "sha256": "31f1b033d2b077e6901192cb15ce717b8f0cb61a9e90691f730fa76c92ade9e3",
@@ -28,7 +28,7 @@
       "extractionEndLine": 4644
     },
     {
-      "href": "styles/04-authoring.css?rev=20261214-ended-classes",
+      "href": "styles/04-authoring.css?rev=20261214-live-skill-score",
       "startLine": 4759,
       "endLine": 5422,
       "sha256": "b80af14f1f3c10ca7400af86995d5af3ff0818e1c07c70f0f55709465ca0805d",
@@ -36,7 +36,7 @@
       "extractionEndLine": 5289
     },
     {
-      "href": "styles/05-simulation-questions.css?rev=20261214-ended-classes",
+      "href": "styles/05-simulation-questions.css?rev=20261214-live-skill-score",
       "startLine": 5423,
       "endLine": 6288,
       "sha256": "48422d603048e257787b52e21492ff4982abf85eed48b1caf2ff680a08a03dbe",
@@ -44,7 +44,7 @@
       "extractionEndLine": 6204
     },
     {
-      "href": "styles/06-publishing.css?rev=20261214-ended-classes",
+      "href": "styles/06-publishing.css?rev=20261214-live-skill-score",
       "startLine": 6289,
       "endLine": 7452,
       "sha256": "7ce7b2922eb224bcbd00f60ede6bbf37635b29206c1d4cf4dc205338f84416fc",
@@ -52,7 +52,7 @@
       "extractionEndLine": 6829
     },
     {
-      "href": "styles/07-reports-and-question-layouts.css?rev=20261214-ended-classes",
+      "href": "styles/07-reports-and-question-layouts.css?rev=20261214-live-skill-score",
       "startLine": 7453,
       "endLine": 9029,
       "sha256": "0aabb09aa903c30a6228a9da7454cc1d3e1b6a9878c7601d09f22bb9891337e5",
@@ -60,7 +60,7 @@
       "extractionEndLine": 7911
     },
     {
-      "href": "styles/08-studio-simulation-shell.css?rev=20261214-ended-classes",
+      "href": "styles/08-studio-simulation-shell.css?rev=20261214-live-skill-score",
       "startLine": 9030,
       "endLine": 10095,
       "sha256": "d13c9860d638fdf884bf5e09d87f9340618d8ecd1bcb8f7f24eb70679bb29781",
@@ -68,7 +68,7 @@
       "extractionEndLine": 8949
     },
     {
-      "href": "styles/09-editor-media.css?rev=20261214-ended-classes",
+      "href": "styles/09-editor-media.css?rev=20261214-live-skill-score",
       "startLine": 10096,
       "endLine": 10646,
       "sha256": "bc8cf66528635916a8d6c48383ebde28595596a434a4196bc48e6d3015d99aeb",
@@ -76,7 +76,7 @@
       "extractionEndLine": 9535
     },
     {
-      "href": "styles/10-studio-overrides.css?rev=20261214-ended-classes",
+      "href": "styles/10-studio-overrides.css?rev=20261214-live-skill-score",
       "startLine": 10647,
       "endLine": 11665,
       "sha256": "3f690d8c1199fcbc36471369fd26bd2ec9e4ca357ef8d18c3077cac6c0d8ec89",
@@ -84,7 +84,7 @@
       "extractionEndLine": 10306
     },
     {
-      "href": "styles/11-analytics.css?rev=20261214-ended-classes",
+      "href": "styles/11-analytics.css?rev=20261214-live-skill-score",
       "startLine": 11666,
       "endLine": 12494,
       "sha256": "07bfb01f32eb6018cc3f0792bec88bfb9d06b25ec642cb799a936af950835f80",
@@ -92,7 +92,7 @@
       "extractionEndLine": 11174
     },
     {
-      "href": "styles/12-context-and-assessment.css?rev=20261214-ended-classes",
+      "href": "styles/12-context-and-assessment.css?rev=20261214-live-skill-score",
       "startLine": 12495,
       "endLine": 13171,
       "sha256": "6a316f5e198804dc7a510fd0f621d4312174cc8226cc08ecab49578c708f227b",
@@ -105,5 +105,5 @@
     "sourceSha256": "da885b46fa7217234d761e32ebf5a47f089508bb0f7097c695f441fd1b6527f2",
     "sourceLines": 11527
   },
-  "revision": "ended-classes"
+  "revision": "live-skill-score"
 }

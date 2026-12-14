@@ -395,6 +395,7 @@ function renderAttemptDetail(payload: AttemptPayload) {
     function renderAttemptTableRows(tabCode = 'all') {
       if (!detailItemsBody || !viewState.currentAttemptDetail) return;
       renderPendingTotal();
+      renderSkillSummary(viewState.currentSkillTab);
       detailItemsBody.replaceChildren();
 
       const items = viewState.currentAttemptDetail.items;
@@ -613,6 +614,7 @@ function renderAttemptDetail(payload: AttemptPayload) {
             }
           }
           renderPendingTotal();
+          renderSkillSummary(viewState.currentSkillTab);
           lifecycle.clearTimeout(viewState.autoSaveTimeout as ReturnType<typeof setTimeout> | undefined);
           viewState.autoSaveTimeout = lifecycle.timeout(() => {
             saveManualGradingDraft(true).catch(() => {});
@@ -633,7 +635,7 @@ function renderAttemptDetail(payload: AttemptPayload) {
       skillSummaryCard.innerHTML = `
         <div class="skill-summary-title">${escapeHtml(titleText)} (${summary.totalItems} câu)</div>
         <div class="skill-summary-metrics">
-          <span class="skill-summary-score">${summary.scoreEarned}/${summary.maxScore} điểm</span>
+          <span class="skill-summary-score">${summary.scoreEarned}/${summary.maxScore} điểm${summary.pendingCount ? ' · Tạm tính' : ''}</span>
           ${summary.needsReviewCount > 0 ? `<span class="verdict-badge manual_review">${summary.needsReviewCount} câu cần duyệt</span>` : '<span class="verdict-badge correct">Đã chấm xong</span>'}
         </div>
       `;
