@@ -83,10 +83,26 @@ try {
       await page.waitForFunction(name => document.querySelector('#exam-room-students')?.textContent.includes(name), `Current student ${i}`);
       await send(i, 'exam.progress.updated', { studentRef: 's1', progress: { answered: 1, total: 2 } });
       await page.waitForFunction(() => document.querySelector('#exam-room-students')?.textContent.includes('1/2'));
-      if (i === 0) await page.screenshot({ path: fileURLToPath(new URL(`room-${viewport.width}.png`, artifacts)), fullPage: true });
+      if (i === 0) {
+        // Phòng thi mở ra bên dưới thông tin bài: phải đưa giáo viên tới đó, tiêu đề không bị thanh trên che.
+        await page.waitForFunction(() => {
+          const nav = document.querySelector('.global-navbar')?.getBoundingClientRect().bottom || 0;
+          const title = document.querySelector('#exam-room-title').getBoundingClientRect();
+          return title.top >= nav && title.bottom <= innerHeight;
+        }, null, { timeout: 3000 });
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'exam-room-title', 'focus chuyển tới tiêu đề Phòng thi');
+        await page.screenshot({ path: fileURLToPath(new URL(`room-${viewport.width}.png`, artifacts)), fullPage: true });
+      }
       await page.locator('#exam-room-close').focus();
       await page.locator('#exam-room-close').press('Enter');
       await page.waitForFunction(index => roomFixture.streams[index].cancelled && roomFixture.streams[index].signal.aborted, i);
+      if (i === 0) {
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'exam-room-open', 'đóng Phòng thi thì quay về nút mở');
+        await page.waitForFunction(() => {
+          const button = document.querySelector('#exam-room-open').getBoundingClientRect();
+          return button.top >= 0 && button.bottom <= innerHeight;
+        }, null, { timeout: 3000 });
+      }
     }
     await page.locator('#exam-room-open').click();
     await page.waitForFunction(() => roomFixture.streams.length === 11);

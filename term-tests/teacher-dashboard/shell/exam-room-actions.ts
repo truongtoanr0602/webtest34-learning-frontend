@@ -145,12 +145,33 @@ export function createExamRoomActions({ root, lifecycle, queryCoordinator, viewS
     return session;
   }
 
+  // Phòng thi hiện bên dưới thông tin bài, dễ nằm ngoài màn hình: cuộn tới đầu panel (chừa thanh trên dính) và chuyển focus.
+  // Môi trường không đo được bố cục (DOM giả trong unit test) thì bỏ qua phần cuộn.
+  const boxOf = (element: Element | null | undefined) => typeof element?.getBoundingClientRect === 'function' ? element.getBoundingClientRect() : null;
+  function scrollPageTo(top: number) {
+    if (typeof window.scrollTo !== 'function') return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  function revealExamRoom() {
+    const room = boxOf(examRoom);
+    if (room) scrollPageTo(room.top + window.scrollY - (boxOf(document.querySelector('.global-navbar'))?.height || 0) - 12);
+    examRoom?.querySelector<HTMLElement>('#exam-room-title')?.focus?.({ preventScroll: true });
+  }
+  function returnToOpenButton() {
+    if (!examRoomOpenButton || examRoomOpenButton.hidden) return;
+    const button = boxOf(examRoomOpenButton);
+    if (button) scrollPageTo(button.top + window.scrollY - (window.innerHeight - button.height) / 2);
+    examRoomOpenButton.focus?.({ preventScroll: true });
+  }
+
   lifecycle.listen(examRoomOpenButton, 'click', async () => {
     if (!scopeState.currentSelectedAssignment) return;
     const session = createCurrentRoomSession();
     examRoomState.examRoomReturnToResults = Boolean(results && !results.hidden);
     if (results) results.hidden = true;
     if (examRoom) examRoom.hidden = false;
+    revealExamRoom();
     await loadExamRoom(session);
     if (session.isCurrent() && authState.sessionToken) session.start();
   });
@@ -163,6 +184,7 @@ export function createExamRoomActions({ root, lifecycle, queryCoordinator, viewS
     if (panel) panel.hidden = true;
     if (examRoom) examRoom.hidden = true;
     if (examRoomState.examRoomReturnToResults && results) results.hidden = false;
+    returnToOpenButton();
   });
   lifecycle.listen(examRoomStartButton, 'click', async () => {
     if (!scopeState.currentSelectedAssignment) return;
