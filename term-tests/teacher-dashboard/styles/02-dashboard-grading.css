@@ -1735,3 +1735,57 @@
   font-size: 0.75rem;
   color: var(--izone-slate-600);
 }
+
+/* Bảng kết quả gọn trong một màn hình (cả laptop chạy scaling 125–150%): tiêu đề và nội dung ô được xuống dòng
+   thay vì kéo rộng cột. Chỉ áp cho bảng trên desktop; ≤640px bảng đã thành thẻ từng học viên. */
+.score-total-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.score-provisional {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--izone-slate-600);
+}
+@media (min-width: 641px) {
+  #results-content th,
+  #results-content td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  #results-content th,
+  #results-content .th-score-label,
+  #results-content .score-cell,
+  #results-content .student-cell {
+    white-space: normal;
+  }
+  #results-content .th-score,
+  #results-content .score-cell {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  #results-content .student-cell-wrap {
+    min-width: 0;
+    gap: 10px;
+  }
+  #results-content .student-info {
+    min-width: 0;
+    max-width: 12.5rem;
+  }
+  /* Email chỉ xuống dòng sau "@" (view chèn <wbr>), không cắt giữa chữ. */
+  #results-content .student-email {
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+  #results-content th.th-nowrap {
+    white-space: nowrap;
+  }
+  #results-content .badge-pending-manual,
+  #results-content .badge-left-class {
+    margin-left: 0;
+    white-space: normal;
+    align-self: flex-start;
+  }
+}

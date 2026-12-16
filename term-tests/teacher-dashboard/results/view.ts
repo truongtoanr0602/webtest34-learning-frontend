@@ -110,7 +110,10 @@ function renderClassSkillSummaryCards(container: HTMLElement, payload: ResultsPa
 function renderTotalCell(cell: HTMLElement, total: ReportScore | null | undefined) {
     if (total && total.earned !== null && total.earned !== undefined) {
       const totalTier = getScoreTier(total.earned, total.maximum);
-      cell.innerHTML = `<span class="score-total ${totalTier || ''}">${escapeHtml(formatCompactScore(total))}</span>`;
+      // "Tạm tính" xuống dòng dưới con số để cột Tổng điểm hẹp lại.
+      const provisional = total.status === 'provisional';
+      const value = formatCompactScore(provisional ? { ...total, status: 'final' } : total);
+      cell.innerHTML = `<span class="score-total-wrap"><span class="score-total ${totalTier || ''}">${escapeHtml(value)}</span>${provisional ? '<span class="score-provisional">Tạm tính</span>' : ''}</span>`;
     } else if (total?.status === 'pending') {
       cell.innerHTML = `<span class="score-total">Chờ chấm</span>`;
     } else {
@@ -135,10 +138,8 @@ function renderTotalCell(cell: HTMLElement, total: ReportScore | null | undefine
     input.placeholder = '—';
     input.title = LIVE_SPEAKING_HINT;
     input.setAttribute('aria-label', `Điểm Speaking của ${student.name || 'học viên'} (trên 10)`);
-    const max = document.createElement('span');
-    max.className = 'live-speaking-max';
-    max.textContent = '/10';
-    wrap.append(input, max);
+    // Tiêu đề cột đã ghi (/10) nên ô trong bảng không lặp lại.
+    wrap.append(input);
     cell.append(wrap);
     let saved = input.value;
     input.dataset.saved = saved;
@@ -251,10 +252,12 @@ function renderResults(payload?: ResultsPayload | null) {
       return th;
     }
 
-    function createTextHeader(label: string) {
+    function createTextHeader(label: string, keepTogether = false) {
       const th = document.createElement('th');
       th.scope = 'col';
       th.textContent = label;
+      // Tiêu đề ngắn giữ một dòng; các tiêu đề điểm và "Học viên" mới được xuống dòng.
+      if (keepTogether) th.classList.add('th-nowrap');
       return th;
     }
 
@@ -265,7 +268,7 @@ function renderResults(payload?: ResultsPayload | null) {
     const headerRow = document.createElement('tr');
 
     headerRow.append(createTextHeader('Học viên'));
-    headerRow.append(createTextHeader('Trạng thái'));
+    headerRow.append(createTextHeader('Trạng thái', true));
     headerRow.append(createScoreHeader('Tổng điểm', maxTotal));
     const skillLabels: Record<string, string> = {};
     for (const skill of payload.skills) {
@@ -275,9 +278,9 @@ function renderResults(payload?: ResultsPayload | null) {
       skillLabels[code] = label;
       headerRow.append(createScoreHeader(label, skill.maximum));
     }
-    headerRow.append(createTextHeader('Sự cố'));
-    headerRow.append(createTextHeader('Nộp lúc'));
-    headerRow.append(createTextHeader('Thao tác'));
+    headerRow.append(createTextHeader('Sự cố', true));
+    headerRow.append(createTextHeader('Nộp lúc', true));
+    headerRow.append(createTextHeader('Thao tác', true));
     head.append(headerRow);
     const body = document.createElement('tbody');
 
@@ -306,7 +309,7 @@ function renderResults(payload?: ResultsPayload | null) {
             <div class="student-avatar" style="background-color: ${avatarColor.bg}; color: ${avatarColor.text}; border-color: ${avatarColor.border};" aria-hidden="true">${escapeHtml(initials)}</div>
             <div class="student-info">
               <span class="student-name">${escapeHtml(student.name)}</span>
-              ${studentEmail ? `<span class="student-email">${escapeHtml(studentEmail)}</span>` : ''}
+              ${studentEmail ? `<span class="student-email">${escapeHtml(studentEmail).replace('@', '@<wbr>')}</span>` : ''}
               ${student.leftClass ? `<span class="badge-left-class">Không còn trong lớp</span>` : ''}
               ${student.pendingManualEdits ? `<span class="badge-pending-manual" title="Điểm sửa đã lưu nháp nhưng tổng điểm chưa cập nhật. Mở bài và bấm Hoàn tất chấm.">${escapeHtml(pendingManualEditsLabel(student.pendingManualEdits))}</span>` : ''}
             </div>

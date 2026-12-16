@@ -1,10 +1,10 @@
 {
-  "baseline": "f012e85",
-  "sourceSha256": "0c44b7c021428e5e4d90209d232a0b1ea76aec25f1a0e125aa7544530d51204f",
-  "sourceLines": 13224,
+  "baseline": "7c50ec7",
+  "sourceSha256": "5e3aae6bbc178ca1a6dc506f2ca24114cc2be9031b177a5d329db3c9581d46c2",
+  "sourceLines": 13278,
   "fragments": [
     {
-      "href": "styles/01-foundation.css?rev=20261216-live-speaking",
+      "href": "styles/01-foundation.css?rev=20261216-results-compact",
       "startLine": 1,
       "endLine": 1144,
       "sha256": "03829d9457141b1745504a2ee5b2534b120e8521b17398686953e369ad1235ce",
@@ -12,89 +12,89 @@
       "extractionEndLine": 1069
     },
     {
-      "href": "styles/02-dashboard-grading.css?rev=20261216-live-speaking",
+      "href": "styles/02-dashboard-grading.css?rev=20261216-results-compact",
       "startLine": 1145,
-      "endLine": 2881,
-      "sha256": "93b8793bf9c74944569918d6e709f188037dc86d3b4d89bcd05bb9f57daf9157",
+      "endLine": 2935,
+      "sha256": "5163b22d37ba3154f8ac85ade6c7a0bb94623761c753951b60a9c8d8d29632ad",
       "extractionStartLine": 1070,
       "extractionEndLine": 2726
     },
     {
-      "href": "styles/03-studio-builder.css?rev=20261216-live-speaking",
-      "startLine": 2882,
-      "endLine": 4811,
+      "href": "styles/03-studio-builder.css?rev=20261216-results-compact",
+      "startLine": 2936,
+      "endLine": 4865,
       "sha256": "31f1b033d2b077e6901192cb15ce717b8f0cb61a9e90691f730fa76c92ade9e3",
       "extractionStartLine": 2727,
       "extractionEndLine": 4644
     },
     {
-      "href": "styles/04-authoring.css?rev=20261216-live-speaking",
-      "startLine": 4812,
-      "endLine": 5475,
+      "href": "styles/04-authoring.css?rev=20261216-results-compact",
+      "startLine": 4866,
+      "endLine": 5529,
       "sha256": "b80af14f1f3c10ca7400af86995d5af3ff0818e1c07c70f0f55709465ca0805d",
       "extractionStartLine": 4645,
       "extractionEndLine": 5289
     },
     {
-      "href": "styles/05-simulation-questions.css?rev=20261216-live-speaking",
-      "startLine": 5476,
-      "endLine": 6341,
+      "href": "styles/05-simulation-questions.css?rev=20261216-results-compact",
+      "startLine": 5530,
+      "endLine": 6395,
       "sha256": "48422d603048e257787b52e21492ff4982abf85eed48b1caf2ff680a08a03dbe",
       "extractionStartLine": 5290,
       "extractionEndLine": 6204
     },
     {
-      "href": "styles/06-publishing.css?rev=20261216-live-speaking",
-      "startLine": 6342,
-      "endLine": 7505,
+      "href": "styles/06-publishing.css?rev=20261216-results-compact",
+      "startLine": 6396,
+      "endLine": 7559,
       "sha256": "7ce7b2922eb224bcbd00f60ede6bbf37635b29206c1d4cf4dc205338f84416fc",
       "extractionStartLine": 6205,
       "extractionEndLine": 6829
     },
     {
-      "href": "styles/07-reports-and-question-layouts.css?rev=20261216-live-speaking",
-      "startLine": 7506,
-      "endLine": 9082,
+      "href": "styles/07-reports-and-question-layouts.css?rev=20261216-results-compact",
+      "startLine": 7560,
+      "endLine": 9136,
       "sha256": "0aabb09aa903c30a6228a9da7454cc1d3e1b6a9878c7601d09f22bb9891337e5",
       "extractionStartLine": 6830,
       "extractionEndLine": 7911
     },
     {
-      "href": "styles/08-studio-simulation-shell.css?rev=20261216-live-speaking",
-      "startLine": 9083,
-      "endLine": 10148,
+      "href": "styles/08-studio-simulation-shell.css?rev=20261216-results-compact",
+      "startLine": 9137,
+      "endLine": 10202,
       "sha256": "d13c9860d638fdf884bf5e09d87f9340618d8ecd1bcb8f7f24eb70679bb29781",
       "extractionStartLine": 7912,
       "extractionEndLine": 8949
     },
     {
-      "href": "styles/09-editor-media.css?rev=20261216-live-speaking",
-      "startLine": 10149,
-      "endLine": 10699,
+      "href": "styles/09-editor-media.css?rev=20261216-results-compact",
+      "startLine": 10203,
+      "endLine": 10753,
       "sha256": "bc8cf66528635916a8d6c48383ebde28595596a434a4196bc48e6d3015d99aeb",
       "extractionStartLine": 8950,
       "extractionEndLine": 9535
     },
     {
-      "href": "styles/10-studio-overrides.css?rev=20261216-live-speaking",
-      "startLine": 10700,
-      "endLine": 11718,
+      "href": "styles/10-studio-overrides.css?rev=20261216-results-compact",
+      "startLine": 10754,
+      "endLine": 11772,
       "sha256": "3f690d8c1199fcbc36471369fd26bd2ec9e4ca357ef8d18c3077cac6c0d8ec89",
       "extractionStartLine": 9536,
       "extractionEndLine": 10306
     },
     {
-      "href": "styles/11-analytics.css?rev=20261216-live-speaking",
-      "startLine": 11719,
-      "endLine": 12547,
+      "href": "styles/11-analytics.css?rev=20261216-results-compact",
+      "startLine": 11773,
+      "endLine": 12601,
       "sha256": "07bfb01f32eb6018cc3f0792bec88bfb9d06b25ec642cb799a936af950835f80",
       "extractionStartLine": 10307,
       "extractionEndLine": 11174
     },
     {
-      "href": "styles/12-context-and-assessment.css?rev=20261216-live-speaking",
-      "startLine": 12548,
-      "endLine": 13224,
+      "href": "styles/12-context-and-assessment.css?rev=20261216-results-compact",
+      "startLine": 12602,
+      "endLine": 13278,
       "sha256": "6a316f5e198804dc7a510fd0f621d4312174cc8226cc08ecab49578c708f227b",
       "extractionStartLine": 11175,
       "extractionEndLine": 11527
@@ -105,5 +105,5 @@
     "sourceSha256": "da885b46fa7217234d761e32ebf5a47f089508bb0f7097c695f441fd1b6527f2",
     "sourceLines": 11527
   },
-  "revision": "live-speaking"
+  "revision": "results-compact"
 }

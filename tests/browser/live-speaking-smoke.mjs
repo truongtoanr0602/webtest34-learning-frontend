@@ -101,7 +101,13 @@ try {
   const inputs = page.locator('.live-speaking-input');
   assert.equal(await inputs.count(), 2, 'chỉ học viên đã nộp mới nhập được Speaking');
   const firstRow = page.locator('#results-content tbody tr').first();
-  assert.match(await firstRow.locator('.score-total').textContent(), /72 \(Tạm tính\)/);
+  assert.equal(await firstRow.locator('.score-total').textContent(), '72');
+  assert.equal(await firstRow.locator('.score-provisional').textContent(), 'Tạm tính', '"Tạm tính" nằm dòng riêng dưới tổng');
+  // Bảng gọn trong màn hình laptop 1024px (Windows scaling 125–150%): không cuộn ngang.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const fit = await page.evaluate(() => { const sc = document.querySelector('#results-content .results-scroll'); return sc.scrollWidth - sc.clientWidth; });
+  assert.ok(fit <= 1, `bảng tràn ${fit}px ở 1024px`);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Giá trị sai: không gửi lên máy chủ, ô báo lỗi.
   await inputs.nth(0).fill('7.3');
@@ -114,7 +120,7 @@ try {
   const resultsBefore = reads.results;
   await inputs.nth(0).fill('7,5');
   await inputs.nth(0).press('Enter');
-  await page.waitForFunction(() => /79\.5/.test(document.querySelector('#results-content tbody tr .score-total')?.textContent || ''));
+  await page.waitForFunction(() => document.querySelector('#results-content tbody tr .score-total')?.textContent === '79.5' && !document.querySelector('#results-content tbody tr:first-child .score-provisional'));
   assert.deepEqual(speakingWrites()[0].body, { score: 7.5 });
   assert.match(speakingWrites()[0].path, /\/classes\/101\/assignments\/assign-1\/attempts\/att-1\/live-speaking$/);
   assert.equal(await inputs.nth(0).inputValue(), '7.5');
