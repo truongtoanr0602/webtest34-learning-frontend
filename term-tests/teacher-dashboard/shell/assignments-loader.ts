@@ -24,6 +24,12 @@ export interface AssignmentsLoaderParams {
   renderAssignmentChips: (selectedAssignmentId?: string) => void;
 }
 
+// Bài thi lại không có trong danh sách bài của lớp; link "Chấm chi tiết" từ Buổi thi lại xin đích danh bài đó qua include.
+export function classAssignmentsPath(classId: string, includeAssignmentId = ''): string {
+  const base = `/api/teacher/classes/${encodeURIComponent(classId)}/assignments`;
+  return includeAssignmentId ? `${base}?include=${encodeURIComponent(includeAssignmentId)}` : base;
+}
+
 export function createAssignmentsLoader({ root, queryCoordinator, scopeState, window, classSelect, assignmentSelect, assignments, status, drawerBackdrop, state, loginError, request, setUrl, loadAttemptDetail, loadResults, renderSelectedAssignmentShowcase, renderAssignmentChips }: AssignmentsLoaderParams) {
   async function loadAssignments(classId: string, selectedAssignmentId = ''): Promise<void> {
     const query = queryCoordinator?.begin?.('assignments');
@@ -41,7 +47,7 @@ export function createAssignmentsLoader({ root, queryCoordinator, scopeState, wi
 
     status.textContent = 'Đang tải bài được giao…';
     try {
-      const payload = await request(`/api/teacher/classes/${encodeURIComponent(classId)}/assignments`, {
+      const payload = await request(classAssignmentsPath(classId, selectedAssignmentId), {
         signal: query?.signal
       });
       if (query && !query.isCurrent()) return;

@@ -1,6 +1,11 @@
 // NGUỒN: file .ts này; assignments-loader.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import { extractPhase } from './dashboard-state.js';
+// Bài thi lại không có trong danh sách bài của lớp; link "Chấm chi tiết" từ Buổi thi lại xin đích danh bài đó qua include.
+export function classAssignmentsPath(classId, includeAssignmentId = '') {
+    const base = `/api/teacher/classes/${encodeURIComponent(classId)}/assignments`;
+    return includeAssignmentId ? `${base}?include=${encodeURIComponent(includeAssignmentId)}` : base;
+}
 export function createAssignmentsLoader({ root, queryCoordinator, scopeState, window, classSelect, assignmentSelect, assignments, status, drawerBackdrop, state, loginError, request, setUrl, loadAttemptDetail, loadResults, renderSelectedAssignmentShowcase, renderAssignmentChips }) {
     async function loadAssignments(classId, selectedAssignmentId = '') {
         const query = queryCoordinator?.begin?.('assignments');
@@ -18,7 +23,7 @@ export function createAssignmentsLoader({ root, queryCoordinator, scopeState, wi
             return;
         status.textContent = 'Đang tải bài được giao…';
         try {
-            const payload = await request(`/api/teacher/classes/${encodeURIComponent(classId)}/assignments`, {
+            const payload = await request(classAssignmentsPath(classId, selectedAssignmentId), {
                 signal: query?.signal
             });
             if (query && !query.isCurrent())
