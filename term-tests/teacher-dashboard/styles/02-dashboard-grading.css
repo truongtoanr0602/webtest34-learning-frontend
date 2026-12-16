@@ -1695,3 +1695,43 @@
   transform: translateY(0);
 }
 
+
+/* Điểm Speaking chấm trực tiếp (34 Phase 2): ô nhập 0–10 ngay trong bảng kết quả và thẻ điểm chi tiết. */
+.live-speaking-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-speaking-field .live-speaking-input[type="text"] {
+  width: 3.6rem;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--izone-slate-300);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--izone-slate);
+  background: #fff;
+}
+.live-speaking-field .live-speaking-input[type="text"]:focus-visible {
+  outline: 2px solid var(--izone-navy);
+  outline-offset: 1px;
+}
+.live-speaking-field .live-speaking-input[type="text"][aria-invalid="true"] {
+  border-color: var(--izone-danger);
+  background: var(--izone-danger-bg);
+}
+.live-speaking-field .live-speaking-input[type="text"]:disabled {
+  background: var(--izone-slate-100);
+  color: var(--izone-slate-400);
+}
+.live-speaking-max {
+  font-size: 0.8rem;
+  color: var(--izone-slate-600);
+}
+.live-speaking-note {
+  font-size: 0.75rem;
+  color: var(--izone-slate-600);
+}

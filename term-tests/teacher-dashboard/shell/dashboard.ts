@@ -5,6 +5,8 @@ import { createLifecycle } from './lifecycle.js';
 import { bindInfoTips } from '../ui/info-tip.js';
 import { createQueryCoordinator } from './query-coordinator.js';
 import { createResultsView } from '../results/view.js';
+import { liveSpeakingPath } from '../results/live-speaking.js';
+import type { SpeakingInput } from '../results/live-speaking.js';
 import { createAttemptReview } from '../grading/attempt-review.js';
 import { createExamRoomView } from '../exam-room/view.js';
 
@@ -366,7 +368,7 @@ function initializeDashboard(root: DashboardRoot, lifecycle: Lifecycle, queryCoo
   const { ensurePortalPanel, resetPortal } = createPortalPanel({ root, lifecycle, state, request, document, window });
   const setUrl = () => history.replaceState(null, '', assignmentUrl(location.href, state));
 
-  const { renderResults } = createResultsView({ root, lifecycle, state, viewState, actions: { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive: () => navState.currentAssessmentTab === 'details' } });
+  const { renderResults, isEditingLiveSpeaking } = createResultsView({ root, lifecycle, state, viewState, actions: { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive: () => navState.currentAssessmentTab === 'details', saveLiveSpeaking } });
 
 
 
@@ -402,6 +404,16 @@ function initializeDashboard(root: DashboardRoot, lifecycle: Lifecycle, queryCoo
       if (query && (!query.isCurrent() || (error as CaughtError).name === 'AbortError')) return;
       status.textContent = (error as CaughtError).message as string;
     }
+  }
+
+  // Điểm Speaking chấm trực tiếp lưu ngay (không qua Chấm nháp); backend trả tổng mới.
+  function saveLiveSpeaking(attemptId: string, input: SpeakingInput) {
+    return request(liveSpeakingPath(state.classId!, state.assignmentId!, attemptId), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      errorMessage: 'Không lưu được điểm Speaking.'
+    });
   }
 
   async function loadResults(classId: string | undefined, assignmentId: string | undefined) {
@@ -617,7 +629,7 @@ function initializeDashboard(root: DashboardRoot, lifecycle: Lifecycle, queryCoo
     return tab === 'grading' && navState.currentAssessmentTab === 'details';
   }
   lifecycle.interval(() => {
-    if (!document.hidden && state.classId && state.assignmentId && isResultsPollingNeeded()) {
+    if (!document.hidden && state.classId && state.assignmentId && isResultsPollingNeeded() && !isEditingLiveSpeaking()) {
       loadResults(state.classId, state.assignmentId).catch(() => {});
     }
   }, 30000);

@@ -30,6 +30,8 @@ export interface ResultPayload {
   summary?: { scoreFinal?: boolean, pendingItemCount?: number, scoreEarned?: number, maxScore?: number };
   publication?: { published?: boolean };
   items?: ResultItem[];
+  // Speaking giáo viên chấm trực tiếp (34 Phase 2): chỉ có sau khi công bố; tổng trong summary đã gồm điểm này.
+  liveSpeaking?: { maximum: number, score: number | null, absent: boolean };
 }
 export interface DefinitionItem { itemVersionId: string, pedagogicalTypeCode?: string, interactionType?: string }
 export interface ResultDefinition { blocks?: { blockId?: string, title?: string, items?: DefinitionItem[] }[], sections?: unknown }
@@ -106,6 +108,12 @@ const RESULT_VERDICTS: Record<string, { cls: string, icon: string, label: string
   manual_review: { cls: 'pending', icon: '…', label: 'Chờ giảng viên' }
 };
 
+function liveSpeakingLine(live?: ResultPayload['liveSpeaking']) {
+  if (!live) return '';
+  const value = live.absent ? 'Vắng' : (live.score === null ? 'Chưa có điểm' : `${live.score}/${live.maximum}đ`);
+  return `<div class="score-banner-live">Speaking (giáo viên chấm trực tiếp): <strong>${escape(value)}</strong></div>`;
+}
+
 // Phần thân kết quả cho học viên: tổng điểm, điểm từng phần, bộ lọc và thẻ từng câu.
 export function studentResultsBodyHtml({ result, definition, studentName, className }: ResultBodyInput) {
   const summary = result?.summary || {};
@@ -174,6 +182,7 @@ export function studentResultsBodyHtml({ result, definition, studentName, classN
   return `<div class="sim-score-banner">
         <div class="score-banner-title">Tổng điểm đạt được</div>
         <div class="score-banner-value">${escape(summary.scoreEarned ?? 0)}/${escape(summary.maxScore ?? 0)}đ</div>
+        ${liveSpeakingLine(result?.liveSpeaking)}
         <div class="sim-score-counts">
           <span class="correct">✓ ${count('correct')} đúng</span>
           <span class="partial">◐ ${count('partial')} đúng một phần</span>

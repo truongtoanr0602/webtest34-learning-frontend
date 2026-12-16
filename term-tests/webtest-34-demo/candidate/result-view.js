@@ -1,7 +1,7 @@
 // Dựng kết quả bài làm cho học viên (tách nguyên văn từ content-preview.mjs).
 // NGUỒN: file .ts này; result-view.js do `npm run build` sinh ra (xem text-utils.ts).
-import { scrollBehavior } from './motion.js?rev=20261203-order-dropdown';
-import { escape } from './text-utils.js?rev=20261203-order-dropdown';
+import { scrollBehavior } from './motion.js?rev=20261216-live-speaking';
+import { escape } from './text-utils.js?rev=20261216-live-speaking';
 export function resultViewModel(result) {
     const summary = result?.summary || {};
     const gradingStatus = result?.gradingStatus || 'pending';
@@ -68,6 +68,12 @@ const RESULT_VERDICTS = {
     pending: { cls: 'pending', icon: '…', label: 'Đang chấm' },
     manual_review: { cls: 'pending', icon: '…', label: 'Chờ giảng viên' }
 };
+function liveSpeakingLine(live) {
+    if (!live)
+        return '';
+    const value = live.absent ? 'Vắng' : (live.score === null ? 'Chưa có điểm' : `${live.score}/${live.maximum}đ`);
+    return `<div class="score-banner-live">Speaking (giáo viên chấm trực tiếp): <strong>${escape(value)}</strong></div>`;
+}
 // Phần thân kết quả cho học viên: tổng điểm, điểm từng phần, bộ lọc và thẻ từng câu.
 export function studentResultsBodyHtml({ result, definition, studentName, className }) {
     const summary = result?.summary || {};
@@ -133,6 +139,7 @@ export function studentResultsBodyHtml({ result, definition, studentName, classN
     return `<div class="sim-score-banner">
         <div class="score-banner-title">Tổng điểm đạt được</div>
         <div class="score-banner-value">${escape(summary.scoreEarned ?? 0)}/${escape(summary.maxScore ?? 0)}đ</div>
+        ${liveSpeakingLine(result?.liveSpeaking)}
         <div class="sim-score-counts">
           <span class="correct">✓ ${count('correct')} đúng</span>
           <span class="partial">◐ ${count('partial')} đúng một phần</span>

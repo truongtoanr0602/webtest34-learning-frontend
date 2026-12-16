@@ -2464,6 +2464,7 @@ body {
 .sim-score-counts .incorrect { color: var(--sim-bad); }
 .sim-score-counts .pending { color: var(--sim-wait); }
 .score-banner-sub { font-size: 0.82rem; line-height: 1.5; color: var(--izone-muted); }
+.score-banner-live { font-size: 0.9rem; color: var(--izone-muted); margin: 2px 0 6px; }
 
 .sim-filter { display: flex; gap: 8px; }
 .sim-filter-btn {

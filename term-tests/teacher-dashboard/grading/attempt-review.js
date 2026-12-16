@@ -6,6 +6,7 @@ import { collectRequirementScores, hasRequirementBreakdown, previewRequirementTo
 import { formatOptionDisplayLetter } from '../studio/question-content.js';
 import { renderSvgIcon, ICONS } from '../ui/icons.js';
 import { manualGradingDraftPath, manualGradingCompletePath, attemptPublishPath } from '../api/teacher.js';
+import { LIVE_SPEAKING_HINT, liveSpeakingPath, parseSpeakingInput } from '../results/live-speaking.js';
 export function createAttemptReview({ root, lifecycle, state, viewState, queryCoordinator, actions }) {
     const document = (root.ownerDocument || root);
     const window = document.defaultView || globalThis.window;
@@ -59,6 +60,70 @@ export function createAttemptReview({ root, lifecycle, state, viewState, queryCo
         const officialText = pending.officialEarned === null ? 'chưa có' : `${pending.officialEarned}/${pending.maximum}`;
         notice.textContent = `Có ${pending.changedCount} câu đã sửa điểm nhưng chưa hoàn tất chấm. Tổng điểm chính thức vẫn là ${officialText}. Bấm "Hoàn tất chấm" để cập nhật tổng điểm.`;
     }
+    // Thẻ Speaking (chấm trực tiếp): sửa được ngay trong chi tiết bài làm, lưu riêng (không qua Chấm nháp).
+    function renderLiveSpeakingCard(payload) {
+        const live = payload.liveSpeaking;
+        const card = document.createElement('div');
+        card.className = 'score-card live-speaking-card';
+        const label = document.createElement('strong');
+        label.textContent = 'SPEAKING';
+        const field = document.createElement('div');
+        field.className = 'live-speaking-field';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.className = 'live-speaking-input';
+        input.id = 'detail-live-speaking';
+        input.value = live.absent ? 'Vắng' : (live.score === null || live.score === undefined ? '' : String(live.score));
+        input.placeholder = '—';
+        input.title = LIVE_SPEAKING_HINT;
+        input.setAttribute('aria-label', 'Điểm Speaking (trên 10)');
+        const max = document.createElement('span');
+        max.className = 'live-speaking-max';
+        max.textContent = '/10';
+        field.append(input, max);
+        card.append(label, field);
+        if (live.carriedOver) {
+            const note = document.createElement('span');
+            note.className = 'live-speaking-note';
+            note.textContent = 'Lấy từ bài thi gốc';
+            card.append(note);
+        }
+        const submitted = Boolean(payload.attempt?.submittedAt) && payload.attempt?.status !== 'superseded';
+        input.disabled = !submitted;
+        const saved = input.value;
+        lifecycle.listen(input, 'keydown', (event) => {
+            if (event.key === 'Enter')
+                input.blur();
+        });
+        lifecycle.listen(input, 'change', async () => {
+            const parsed = parseSpeakingInput(input.value);
+            if (!parsed) {
+                input.setAttribute('aria-invalid', 'true');
+                status.textContent = `Điểm Speaking không hợp lệ. ${LIVE_SPEAKING_HINT}`;
+                return;
+            }
+            input.removeAttribute('aria-invalid');
+            input.disabled = true;
+            try {
+                await request(liveSpeakingPath(state.classId, state.assignmentId, state.attemptId), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(parsed),
+                    errorMessage: 'Không lưu được điểm Speaking.'
+                });
+                status.textContent = 'Đã lưu điểm Speaking.';
+                await loadAttemptDetail(state.classId, state.assignmentId, state.attemptId);
+                loadResults?.(state.classId, state.assignmentId)?.catch?.(() => { });
+            }
+            catch (error) {
+                input.value = saved;
+                input.disabled = false;
+                status.textContent = error.message || 'Không lưu được điểm Speaking.';
+            }
+        });
+        return card;
+    }
     function renderAttemptDetail(payload) {
         if (!attemptDetail)
             return;
@@ -110,6 +175,10 @@ export function createAttemptReview({ root, lifecycle, state, viewState, queryCo
             detailScores.append(totalCard);
             for (const skill of payload.skills) {
                 const skillScore = payload.scores.skills?.[skill.code];
+                if (skill.live && payload.liveSpeaking) {
+                    detailScores.append(renderLiveSpeakingCard(payload));
+                    continue;
+                }
                 const card = document.createElement('div');
                 card.className = 'score-card';
                 card.innerHTML = `<strong>${skill.code.toUpperCase()}</strong><span class="score-val">${formatDashboardScore(skillScore)}</span>`;

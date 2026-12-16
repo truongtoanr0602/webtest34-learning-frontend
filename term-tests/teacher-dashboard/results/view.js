@@ -6,9 +6,10 @@ import { toggleExportXlsxButton } from './export.js';
 import { formatAssignmentMeta } from '../shell/dashboard-state.js';
 import { incidentCellText } from '../exam-room/presentation.js';
 import { ICONS } from '../ui/icons.js';
+import { LIVE_SPEAKING_HINT, parseSpeakingInput, speakingCellText, speakingInputValue } from './live-speaking.js';
 export function createResultsView({ root, lifecycle, state, viewState, actions }) {
     const document = root.ownerDocument || root;
-    const { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive } = actions;
+    const { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive, saveLiveSpeaking } = actions;
     const exportXlsxBtn = root.querySelector('#export-xlsx-btn');
     const results = root.querySelector('#results');
     const resultsContent = root.querySelector('#results-content');
@@ -54,6 +55,90 @@ export function createResultsView({ root, lifecycle, state, viewState, actions }
       `;
             container.append(card);
         }
+    }
+    function renderTotalCell(cell, total) {
+        if (total && total.earned !== null && total.earned !== undefined) {
+            const totalTier = getScoreTier(total.earned, total.maximum);
+            cell.innerHTML = `<span class="score-total ${totalTier || ''}">${escapeHtml(formatCompactScore(total))}</span>`;
+        }
+        else if (total?.status === 'pending') {
+            cell.innerHTML = `<span class="score-total">Chờ chấm</span>`;
+        }
+        else {
+            cell.innerHTML = `<span class="score-total">—</span>`;
+        }
+    }
+    // Ô Speaking (chấm trực tiếp): nhập được khi học viên đã có bài online; lưu khi rời ô hoặc bấm Enter.
+    function renderSpeakingCell(cell, student, totalCell) {
+        const score = student.skills?.speaking;
+        if (!student.attemptId || !student.total || !saveLiveSpeaking) {
+            cell.innerHTML = `<span class="score-skill">${escapeHtml(speakingCellText(score))}</span>`;
+            return;
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'live-speaking-field';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.className = 'live-speaking-input';
+        input.value = speakingInputValue(score);
+        input.placeholder = '—';
+        input.title = LIVE_SPEAKING_HINT;
+        input.setAttribute('aria-label', `Điểm Speaking của ${student.name || 'học viên'} (trên 10)`);
+        const max = document.createElement('span');
+        max.className = 'live-speaking-max';
+        max.textContent = '/10';
+        wrap.append(input, max);
+        cell.append(wrap);
+        let saved = input.value;
+        input.dataset.saved = saved;
+        lifecycle.listen(input, 'keydown', (event) => {
+            // Enter: lưu và xuống ô Speaking của học viên kế tiếp (nhập liền cả lớp như bảng tính).
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const all = [...resultsContent.querySelectorAll('.live-speaking-input')];
+                const next = all[all.indexOf(input) + 1];
+                if (next)
+                    next.focus();
+                else
+                    input.blur();
+            }
+            if (event.key === 'Escape') {
+                input.value = saved;
+                input.removeAttribute('aria-invalid');
+                input.blur();
+            }
+        });
+        lifecycle.listen(input, 'change', async () => {
+            const parsed = parseSpeakingInput(input.value);
+            if (!parsed) {
+                input.setAttribute('aria-invalid', 'true');
+                status.textContent = `Điểm Speaking của ${student.name || 'học viên'} không hợp lệ. ${LIVE_SPEAKING_HINT}`;
+                return;
+            }
+            input.removeAttribute('aria-invalid');
+            input.disabled = true;
+            try {
+                const result = await saveLiveSpeaking(student.attemptId, parsed);
+                const live = result.liveSpeaking;
+                const next = live && (live.absent || live.score !== null)
+                    ? { earned: live.absent ? 0 : live.score, maximum: live.maximum, absent: live.absent }
+                    : null;
+                student.skills = { ...(student.skills || {}), speaking: next };
+                student.total = result.total ?? student.total;
+                input.value = saved = speakingInputValue(next);
+                input.dataset.saved = saved;
+                renderTotalCell(totalCell, student.total);
+                status.textContent = `Đã lưu điểm Speaking của ${student.name || 'học viên'}.`;
+            }
+            catch (error) {
+                input.value = saved;
+                status.textContent = error.message || 'Không lưu được điểm Speaking.';
+            }
+            finally {
+                input.disabled = false;
+            }
+        });
     }
     function renderResults(payload) {
         toggleExportXlsxButton(exportXlsxBtn, payload?.assignment ? state.assignmentId : '');
@@ -198,23 +283,18 @@ export function createResultsView({ root, lifecycle, state, viewState, actions }
                 totalCell.className = 'score-cell';
                 // Nhãn ô để CSS mobile (≤640px) dựng mỗi học viên thành một thẻ thay vì bảng cuộn ngang.
                 totalCell.setAttribute('data-label', 'Tổng điểm');
-                if (student.total && student.total.earned !== null && student.total.earned !== undefined) {
-                    const totalTier = getScoreTier(student.total.earned, student.total.maximum);
-                    const scoreVal = formatCompactScore(student.total);
-                    totalCell.innerHTML = `<span class="score-total ${totalTier || ''}">${escapeHtml(scoreVal)}</span>`;
-                }
-                else if (student.total?.status === 'pending') {
-                    totalCell.innerHTML = `<span class="score-total">Chờ chấm</span>`;
-                }
-                else {
-                    totalCell.innerHTML = `<span class="score-total">—</span>`;
-                }
+                renderTotalCell(totalCell, student.total);
                 row.append(totalCell);
                 // 4. Per-Skill Score Cells: Standard normal font, only earned score number, NO tier badge
                 for (const skill of payload.skills) {
                     const skillCell = document.createElement('td');
                     skillCell.className = 'score-cell';
                     skillCell.setAttribute('data-label', skillLabels[skill.code || ''] || skill.code || '');
+                    if (skill.live) {
+                        renderSpeakingCell(skillCell, student, totalCell);
+                        row.append(skillCell);
+                        continue;
+                    }
                     const skScore = student.skills?.[skill.code];
                     const skVal = formatCompactScore(skScore);
                     skillCell.innerHTML = `<span class="score-skill">${escapeHtml(skVal)}</span>`;
@@ -290,5 +370,11 @@ export function createResultsView({ root, lifecycle, state, viewState, actions }
         }
         results.hidden = !(resultsTabActive?.() ?? true);
     }
-    return { renderResults };
+    // Đang nhập Speaking (ô đang focus, đang lưu, hoặc đã gõ mà chưa lưu): lượt tải lại tự động phải bỏ qua,
+    // nếu không bảng vẽ lại sẽ xoá giá trị đang gõ.
+    function isEditingLiveSpeaking() {
+        return [...resultsContent.querySelectorAll('.live-speaking-input')]
+            .some(input => input === document.activeElement || input.disabled || input.value !== (input.dataset.saved ?? ''));
+    }
+    return { renderResults, isEditingLiveSpeaking };
 }

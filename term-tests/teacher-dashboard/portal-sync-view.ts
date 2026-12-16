@@ -2,6 +2,8 @@
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 // Mô hình hiển thị cho "Đồng bộ điểm Portal". Chỉ ánh xạ nhãn tiếng Việt từ phản hồi backend;
 // mọi quy tắc nghiệp vụ (đủ điều kiện, quy đổi điểm, khớp học viên) nằm ở backend.
+import { LIVE_SPEAKING_REASON } from './results/live-speaking.js';
+
 const enc = encodeURIComponent;
 const assignmentBase = (classId: string, assignmentId: string) => `/api/teacher/classes/${enc(classId)}/assignments/${enc(assignmentId)}`;
 
@@ -36,7 +38,8 @@ const BLOCK_REASON: Record<string, string> = {
   not_in_portal_class: 'Không có trong lớp Portal', link_missing: 'Chưa gắn bài test Portal',
   portal_test_missing: 'Bài test Portal không còn trong lớp', score_out_of_range: 'Điểm ngoài thang',
   retake_pending: 'Đang chờ làm lại', student_not_in_preview: 'Không có trong bản xem trước',
-  portal_original_missing: 'Chưa có điểm gốc trên Portal (thi nâng điểm cần điểm gốc trước)'
+  portal_original_missing: 'Chưa có điểm gốc trên Portal (thi nâng điểm cần điểm gốc trước)',
+  live_speaking_missing: LIVE_SPEAKING_REASON
 };
 // Lý do chặn nghĩa là không có ô điểm Portal để so sánh.
 const NO_PORTAL_CELL = new Set(['not_in_portal_class', 'portal_test_missing', 'link_missing']);

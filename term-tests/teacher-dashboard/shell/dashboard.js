@@ -5,6 +5,7 @@ import { createLifecycle } from './lifecycle.js';
 import { bindInfoTips } from '../ui/info-tip.js';
 import { createQueryCoordinator } from './query-coordinator.js';
 import { createResultsView } from '../results/view.js';
+import { liveSpeakingPath } from '../results/live-speaking.js';
 import { createAttemptReview } from '../grading/attempt-review.js';
 import { createExamRoomView } from '../exam-room/view.js';
 import { defaultApiBase, authMePath, authHeaders, assignmentResultsPath, assignmentResultsExportPath, attemptDetailPath } from '../api/teacher.js';
@@ -336,7 +337,7 @@ function initializeDashboard(root, lifecycle, queryCoordinator) {
     const { updateExamModeUI, updateSelfProctoringUI, renderExamSwitch } = createExamControls({ lifecycle, scopeState, examModeToggle, examModeStatusPill, selfProctoringToggle, examModeLockHint, selfProctoringLockHint, selfProctoringLimit, selfProctoringSave, examSwitchControls, examSwitchHint, examSwitchLimit, examSwitchButton, examSwitchMessage, examRoomOpenButton, examRoom, status, state, request, loadAssignments: (...args) => loadAssignments(...args) });
     const { ensurePortalPanel, resetPortal } = createPortalPanel({ root, lifecycle, state, request, document, window });
     const setUrl = () => history.replaceState(null, '', assignmentUrl(location.href, state));
-    const { renderResults } = createResultsView({ root, lifecycle, state, viewState, actions: { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive: () => navState.currentAssessmentTab === 'details' } });
+    const { renderResults, isEditingLiveSpeaking } = createResultsView({ root, lifecycle, state, viewState, actions: { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive: () => navState.currentAssessmentTab === 'details', saveLiveSpeaking } });
     const { renderAttemptDetail, showConflictAlert, saveManualGradingDraft, completeManualGrading, publishAttemptResult, closeAttemptDetail } = createAttemptReview({ root, lifecycle, state, viewState, queryCoordinator, actions: { fillIncidentTimeline, loadAttemptDetail, request, setUrl, loadResults, resultsTabActive: () => navState.currentAssessmentTab === 'details' } });
     async function loadAttemptDetail(classId, assignmentId, attemptId) {
         if (!classId || !assignmentId || !attemptId) {
@@ -369,6 +370,15 @@ function initializeDashboard(root, lifecycle, queryCoordinator) {
                 return;
             status.textContent = error.message;
         }
+    }
+    // Điểm Speaking chấm trực tiếp lưu ngay (không qua Chấm nháp); backend trả tổng mới.
+    function saveLiveSpeaking(attemptId, input) {
+        return request(liveSpeakingPath(state.classId, state.assignmentId, attemptId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(input),
+            errorMessage: 'Không lưu được điểm Speaking.'
+        });
     }
     async function loadResults(classId, assignmentId) {
         if (!classId || !assignmentId) {
@@ -562,7 +572,7 @@ function initializeDashboard(root, lifecycle, queryCoordinator) {
         return tab === 'grading' && navState.currentAssessmentTab === 'details';
     }
     lifecycle.interval(() => {
-        if (!document.hidden && state.classId && state.assignmentId && isResultsPollingNeeded()) {
+        if (!document.hidden && state.classId && state.assignmentId && isResultsPollingNeeded() && !isEditingLiveSpeaking()) {
             loadResults(state.classId, state.assignmentId).catch(() => { });
         }
     }, 30000);

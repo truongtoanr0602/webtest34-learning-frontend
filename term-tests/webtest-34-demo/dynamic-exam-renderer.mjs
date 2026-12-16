@@ -41,10 +41,10 @@ export const ICONS = {
 const ANSWER_TEXT_ATTRS = 'autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none"';
 // Cuộn bằng JS: không trượt mượt khi người dùng bật giảm chuyển động (nguồn: candidate/motion.ts, để module có kiểu
 // không phải import file này).
-export { scrollBehavior } from './candidate/motion.js?rev=20261203-order-dropdown';
-import { scrollBehavior } from './candidate/motion.js?rev=20261203-order-dropdown';
-import { writingAidsHtml } from './candidate/writing-aids.js?rev=20261203-order-dropdown';
-import { exerciseHeadingHtml } from './candidate/exercise-heading.js?rev=20261203-order-dropdown';
+export { scrollBehavior } from './candidate/motion.js?rev=20261216-live-speaking';
+import { scrollBehavior } from './candidate/motion.js?rev=20261216-live-speaking';
+import { writingAidsHtml } from './candidate/writing-aids.js?rev=20261216-live-speaking';
+import { exerciseHeadingHtml } from './candidate/exercise-heading.js?rev=20261216-live-speaking';
 function escape(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
