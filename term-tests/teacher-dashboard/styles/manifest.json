@@ -1,10 +1,10 @@
 {
-  "baseline": "b2637d4",
+  "baseline": "b7c7490",
   "sourceSha256": "6e931dd716d1684921e23b4eaa366dd8f1a002cbc536a5ec5092adfe147fe698",
   "sourceLines": 13285,
   "fragments": [
     {
-      "href": "styles/01-foundation.css?rev=20261217-retake-cap",
+      "href": "styles/01-foundation.css?rev=20261217-retake-cap-all",
       "startLine": 1,
       "endLine": 1144,
       "sha256": "03829d9457141b1745504a2ee5b2534b120e8521b17398686953e369ad1235ce",
@@ -12,7 +12,7 @@
       "extractionEndLine": 1069
     },
     {
-      "href": "styles/02-dashboard-grading.css?rev=20261217-retake-cap",
+      "href": "styles/02-dashboard-grading.css?rev=20261217-retake-cap-all",
       "startLine": 1145,
       "endLine": 2935,
       "sha256": "5163b22d37ba3154f8ac85ade6c7a0bb94623761c753951b60a9c8d8d29632ad",
@@ -20,7 +20,7 @@
       "extractionEndLine": 2726
     },
     {
-      "href": "styles/03-studio-builder.css?rev=20261217-retake-cap",
+      "href": "styles/03-studio-builder.css?rev=20261217-retake-cap-all",
       "startLine": 2936,
       "endLine": 4870,
       "sha256": "f14d026c7ee27e31da9c0c279800e68c15deeb23d9e629ee8d68cebdc5a7cdd8",
@@ -28,7 +28,7 @@
       "extractionEndLine": 4644
     },
     {
-      "href": "styles/04-authoring.css?rev=20261217-retake-cap",
+      "href": "styles/04-authoring.css?rev=20261217-retake-cap-all",
       "startLine": 4871,
       "endLine": 5534,
       "sha256": "b80af14f1f3c10ca7400af86995d5af3ff0818e1c07c70f0f55709465ca0805d",
@@ -36,7 +36,7 @@
       "extractionEndLine": 5289
     },
     {
-      "href": "styles/05-simulation-questions.css?rev=20261217-retake-cap",
+      "href": "styles/05-simulation-questions.css?rev=20261217-retake-cap-all",
       "startLine": 5535,
       "endLine": 6400,
       "sha256": "48422d603048e257787b52e21492ff4982abf85eed48b1caf2ff680a08a03dbe",
@@ -44,7 +44,7 @@
       "extractionEndLine": 6204
     },
     {
-      "href": "styles/06-publishing.css?rev=20261217-retake-cap",
+      "href": "styles/06-publishing.css?rev=20261217-retake-cap-all",
       "startLine": 6401,
       "endLine": 7564,
       "sha256": "7ce7b2922eb224bcbd00f60ede6bbf37635b29206c1d4cf4dc205338f84416fc",
@@ -52,7 +52,7 @@
       "extractionEndLine": 6829
     },
     {
-      "href": "styles/07-reports-and-question-layouts.css?rev=20261217-retake-cap",
+      "href": "styles/07-reports-and-question-layouts.css?rev=20261217-retake-cap-all",
       "startLine": 7565,
       "endLine": 9141,
       "sha256": "0aabb09aa903c30a6228a9da7454cc1d3e1b6a9878c7601d09f22bb9891337e5",
@@ -60,7 +60,7 @@
       "extractionEndLine": 7911
     },
     {
-      "href": "styles/08-studio-simulation-shell.css?rev=20261217-retake-cap",
+      "href": "styles/08-studio-simulation-shell.css?rev=20261217-retake-cap-all",
       "startLine": 9142,
       "endLine": 10207,
       "sha256": "d13c9860d638fdf884bf5e09d87f9340618d8ecd1bcb8f7f24eb70679bb29781",
@@ -68,7 +68,7 @@
       "extractionEndLine": 8949
     },
     {
-      "href": "styles/09-editor-media.css?rev=20261217-retake-cap",
+      "href": "styles/09-editor-media.css?rev=20261217-retake-cap-all",
       "startLine": 10208,
       "endLine": 10758,
       "sha256": "bc8cf66528635916a8d6c48383ebde28595596a434a4196bc48e6d3015d99aeb",
@@ -76,7 +76,7 @@
       "extractionEndLine": 9535
     },
     {
-      "href": "styles/10-studio-overrides.css?rev=20261217-retake-cap",
+      "href": "styles/10-studio-overrides.css?rev=20261217-retake-cap-all",
       "startLine": 10759,
       "endLine": 11779,
       "sha256": "288ade0ce7d448d2d74013a21cd85ec601e1f294a2cbd27e04497370c3b6ca00",
@@ -84,7 +84,7 @@
       "extractionEndLine": 10306
     },
     {
-      "href": "styles/11-analytics.css?rev=20261217-retake-cap",
+      "href": "styles/11-analytics.css?rev=20261217-retake-cap-all",
       "startLine": 11780,
       "endLine": 12608,
       "sha256": "07bfb01f32eb6018cc3f0792bec88bfb9d06b25ec642cb799a936af950835f80",
@@ -92,7 +92,7 @@
       "extractionEndLine": 11174
     },
     {
-      "href": "styles/12-context-and-assessment.css?rev=20261217-retake-cap",
+      "href": "styles/12-context-and-assessment.css?rev=20261217-retake-cap-all",
       "startLine": 12609,
       "endLine": 13285,
       "sha256": "6a316f5e198804dc7a510fd0f621d4312174cc8226cc08ecab49578c708f227b",
@@ -105,5 +105,5 @@
     "sourceSha256": "da885b46fa7217234d761e32ebf5a47f089508bb0f7097c695f441fd1b6527f2",
     "sourceLines": 11527
   },
-  "revision": "retake-cap"
+  "revision": "retake-cap-all"
 }

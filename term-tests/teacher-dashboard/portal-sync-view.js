@@ -39,7 +39,7 @@ const BLOCK_REASON = {
 // Lý do chặn nghĩa là không có ô điểm Portal để so sánh.
 const NO_PORTAL_CELL = new Set(['not_in_portal_class', 'portal_test_missing', 'link_missing']);
 const num = (value) => (value === null || value === undefined ? null : Number(value));
-// Ghi chú cạnh điểm đẩy lên Portal: bị chặn trần (thi nâng điểm) hoặc Portal đã có điểm khác (không ghi đè).
+// Ghi chú cạnh điểm đẩy lên Portal: bị chặn trần (bài thi lại) hoặc Portal đã có điểm khác (không ghi đè).
 function pushNote(row, converted) {
     if (row.status === 'mismatch' || row.status === 'changed_after_sync') {
         return `Portal đã có ${num(row.portalScore) ?? '—'}, không ghi đè`;

@@ -118,13 +118,13 @@ test('cảnh báo đổi thang và thông báo dừng do liên kết đổi', ()
   assert.match(syncResultView({ status: 'failed', errorCode: 'SYNC_INTERNAL_ERROR' }).errorText, /nội bộ/);
 });
 
-test('xem trước Portal tách điểm quy đổi và điểm đẩy lên Portal; ghi chú khi bị chặn trần (thi nâng điểm)', () => {
+test('xem trước Portal tách điểm quy đổi và điểm đẩy lên Portal; ghi chú khi bị chặn trần (bài thi lại)', () => {
   const capped = previewRowView({ studentRef: 'a', status: 'ready', webtestEarned: 80, webtestMaximum: 100, convertedScore: 60, scoreCap: 60, uncappedScore: 80, portalScore: null });
   assert.deepEqual([capped.webtestText, capped.convertedText, capped.pushText, capped.pushNote], ['80/100', '80', '60', 'chặn trần 60']);
   const under = previewRowView({ studentRef: 'b', status: 'ready', webtestEarned: 50, webtestMaximum: 100, convertedScore: 50, scoreCap: 60, uncappedScore: 50, portalScore: null });
   assert.deepEqual([under.convertedText, under.pushText, under.pushNote], ['50', '50', ''], 'dưới trần thì không ghi chú');
-  const makeup = previewRowView({ studentRef: 'c', status: 'ready', webtestEarned: 72, webtestMaximum: 100, convertedScore: 72, portalScore: null });
-  assert.deepEqual([makeup.convertedText, makeup.pushText, makeup.pushNote], ['72', '72', ''], 'thi bù: đẩy nguyên điểm');
+  const plain = previewRowView({ studentRef: 'c', status: 'ready', webtestEarned: 72, webtestMaximum: 100, convertedScore: 72, portalScore: null });
+  assert.deepEqual([plain.convertedText, plain.pushText, plain.pushNote], ['72', '72', ''], 'dưới trần thì đẩy nguyên điểm');
 });
 
 test('bài thi lại chưa gắn cột: hiện điểm tính trước và điểm Portal đang có (nếu máy chủ gửi)', () => {

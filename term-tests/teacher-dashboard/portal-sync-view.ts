@@ -54,12 +54,12 @@ export interface PreviewRow {
   webtestMaximum?: number | null;
   convertedScore?: number | null;
   portalScore?: number | null;
-  // Thi nâng điểm (máy chủ chặn theo mức trần của khối; thi bù không chặn): mức trần và điểm quy đổi trước khi chặn.
+  // Bài thi lại (máy chủ chặn theo mức trần của khối, cả thi bù và thi nâng điểm): mức trần và điểm quy đổi trước khi chặn.
   scoreCap?: number | null;
   uncappedScore?: number | null;
 }
 
-// Ghi chú cạnh điểm đẩy lên Portal: bị chặn trần (thi nâng điểm) hoặc Portal đã có điểm khác (không ghi đè).
+// Ghi chú cạnh điểm đẩy lên Portal: bị chặn trần (bài thi lại) hoặc Portal đã có điểm khác (không ghi đè).
 function pushNote(row: PreviewRow, converted: number | null): string {
   if (row.status === 'mismatch' || row.status === 'changed_after_sync') {
     return `Portal đã có ${num(row.portalScore) ?? '—'}, không ghi đè`;

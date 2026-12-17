@@ -256,7 +256,7 @@ export function mountRetakePage(root: Document) {
     $('#retake-stats').innerHTML = items.map(([key, n, label, tone]) => `<button type="button" class="retake-stat${filter === key ? ' active' : ''}" data-filter="${key}"${tone && n ? ` data-tone="${tone}"` : ''} aria-pressed="${filter === key}"><b>${n}</b><span>${label}</span></button>`).join('');
   }
 
-  // Cột "Điểm đẩy lên Portal": chưa đẩy thì là con số Portal sẽ nhận (sau chặn trần nếu thi nâng điểm); đã đẩy là số đọc lại từ Portal.
+  // Cột "Điểm đẩy lên Portal": chưa đẩy thì là con số Portal sẽ nhận (sau chặn trần); đã đẩy là số đọc lại từ Portal.
   function portalCell(row: Any) {
     const p = row.preview;
     if (!p || ['todo', 'doing', 'submitted'].includes(row.state.key)) return '—';
@@ -267,7 +267,7 @@ export function mountRetakePage(root: Document) {
     return `<strong>${escapeHtml(view.pushText)}</strong>${capped ? `<span class="retake-sub">${escapeHtml(view.pushNote)} (từ ${escapeHtml(view.convertedText)})</span>` : ''}`;
   }
 
-  // Chỉ thi nâng điểm bị chặn theo mức trần của khối (thi bù ghi nguyên điểm); nhắc khi điểm quy đổi vượt trần.
+  // Máy chủ chặn điểm Portal theo mức trần của khối (cả thi bù và thi nâng điểm); nhắc khi điểm quy đổi vượt trần.
   function capBadge(row: Any) {
     const p = row.preview;
     const over = p && p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
