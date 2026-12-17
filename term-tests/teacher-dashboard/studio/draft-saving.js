@@ -1,3 +1,4 @@
+import { findRubricV2ScoreMismatches } from './draft-model.js';
 import { renderSvgIcon } from '../ui/icons.js';
 import { escapeHtml } from '../ui/presentation.js';
 export function bindDraftSaving({ container, draftState, options, syncInputs, render, markSaved, lifecycle }) {
@@ -9,6 +10,15 @@ export function bindDraftSaving({ container, draftState, options, syncInputs, re
         syncInputs();
         const saveBtn = container.querySelector('#btn-save-draft');
         const statusMsg = container.querySelector('#builder-status-msg');
+        // Rubric v2 lệch tổng điểm sẽ bị AI từ chối chấm (học viên nộp bài xong rơi vào "cần duyệt"): chặn ngay khi lưu.
+        const rubricMismatches = findRubricV2ScoreMismatches(draftState.blocks, draftState.gradingKey);
+        if (rubricMismatches.length) {
+            if (statusMsg) {
+                statusMsg.className = 'builder-status-pill error';
+                statusMsg.innerHTML = `${renderSvgIcon('alert', 'icon-inline')} <span>Chưa lưu: rubric lệch tổng điểm. ${escapeHtml(rubricMismatches.join(' '))} Đổi lại điểm câu hoặc chỉnh rubric bằng trình hướng dẫn.</span>`;
+            }
+            return false;
+        }
         if (saveBtn) {
             saveBtn.disabled = true;
             saveBtn.innerHTML = `${renderSvgIcon('rotate', 'icon-inline spin')} <span>Đang lưu...</span>`;

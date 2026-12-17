@@ -34,8 +34,11 @@ const catalog = {
 
 // Bản giả của backend dựng rubric: chia đều điểm, chỉ đủ để kiểm đường đi dữ liệu của giao diện.
 function fakeBuild(payload) {
-  const language = payload.languageScore ?? payload.maxScore / 2;
   const requirementsIn = payload.requirements || (payload.outline || []).map(label => ({ label }));
+  // Như backend thật (rubric-presets.ts): mọi yêu cầu đã có điểm thì Grammar/Vocab nhận phần còn lại, để tổng luôn bằng điểm câu.
+  const allScored = requirementsIn.length > 0 && requirementsIn.every(requirement => requirement.maxScore !== undefined);
+  const scoredSum = requirementsIn.reduce((sum, requirement) => sum + (requirement.maxScore || 0), 0);
+  const language = payload.languageScore ?? (allScored ? Math.round((payload.maxScore - scoredSum) * 100) / 100 : payload.maxScore / 2);
   const each = Math.round(((payload.maxScore - language) / requirementsIn.length) * 100) / 100;
   const tiers = payload.level === '03' ? [{ maxErrors: 1, ratio: 1 }, { maxErrors: 3, ratio: 0.5 }] : [{ maxErrors: 0, ratio: 1 }, { maxErrors: 2, ratio: 0.5 }];
   const rubric = {

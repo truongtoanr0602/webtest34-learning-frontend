@@ -186,6 +186,65 @@ export function scaleRubricCriteriaScores<T extends { maxScore?: number }>(crite
   });
 }
 
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+const scoreSum = (rows: unknown): number => Array.isArray(rows)
+  ? round2(rows.reduce((sum: number, row: { maxScore?: unknown }) => sum + (Number(row?.maxScore) || 0), 0))
+  : 0;
+
+function rubricV2Total(rubric: Record<string, any>): number {
+  return round2(scoreSum(rubric.requirements) + (Number(rubric.language?.maxScore) || 0) + scoreSum(rubric.criteria));
+}
+
+export type RubricV2RescaleResult = { ok: true, rubric: Record<string, any> } | { ok: false, message: string };
+
+// Đổi điểm tối đa của câu có rubric v2 (dựng bằng trình hướng dẫn). Giữ quy tắc của trình hướng dẫn:
+// có Grammar/Vocab thì Grammar/Vocab nhận phần điểm còn lại sau các yêu cầu và tiêu chí; không có Grammar/Vocab
+// thì điểm các yêu cầu chia lại theo tỉ lệ. Tổng điểm luôn bằng điểm câu, nếu không được thì báo lỗi, không sửa rubric.
+export function rescaleRubricV2ToMaxScore(rubric: Record<string, any>, newMaxScore: unknown): RubricV2RescaleResult {
+  if (!rubric || rubric.scoringVersion !== 'izone-rubric-v2') {
+    return { ok: false, message: 'Rubric này không dựng bằng trình hướng dẫn.' };
+  }
+  const target = round2(Number(newMaxScore));
+  if (!Number.isFinite(target) || target <= 0) {
+    return { ok: false, message: 'Điểm của câu phải lớn hơn 0.' };
+  }
+  const requirementTotal = scoreSum(rubric.requirements);
+  const criteriaTotal = scoreSum(rubric.criteria);
+  const fixedTotal = round2(requirementTotal + criteriaTotal);
+  if (rubric.language) {
+    const remaining = round2(target - fixedTotal);
+    if (remaining <= 0) {
+      return { ok: false, message: `Điểm các yêu cầu (${fixedTotal}) đã bằng hoặc vượt điểm của câu (${target}), không còn điểm cho Grammar/Vocab. Chỉnh lại bằng trình hướng dẫn.` };
+    }
+    return { ok: true, rubric: { ...rubric, maxScore: target, language: { ...rubric.language, maxScore: remaining } } };
+  }
+  const requirementTarget = round2(target - criteriaTotal);
+  const requirements = Array.isArray(rubric.requirements) ? rubric.requirements : [];
+  if (requirementTarget <= 0 || requirements.length === 0) {
+    return { ok: false, message: `Không chia lại được điểm các yêu cầu cho điểm của câu (${target}). Chỉnh lại bằng trình hướng dẫn.` };
+  }
+  return { ok: true, rubric: { ...rubric, maxScore: target, requirements: scaleRubricCriteriaScores(requirements, requirementTarget) } };
+}
+
+// Kiểm trước khi lưu: câu dùng rubric v2 có tổng điểm thành phần khác điểm tối đa (hoặc khác điểm câu)
+// sẽ bị AI từ chối chấm. Trả về một thông báo cho mỗi câu lệch.
+export function findRubricV2ScoreMismatches(blocks: DraftBlock[], gradingKey: DraftGradingKey | null | undefined): string[] {
+  const messages: string[] = [];
+  for (const block of blocks || []) {
+    for (const item of block?.items || []) {
+      const rubric = gradingKey?.items?.[item.itemVersionId!]?.rubric;
+      if (!rubric || rubric.scoringVersion !== 'izone-rubric-v2') continue;
+      const total = rubricV2Total(rubric);
+      const rubricMax = round2(Number(rubric.maxScore));
+      const itemMax = round2(Number(item.maxScore));
+      if (Math.abs(total - rubricMax) > 0.001 || Math.abs(itemMax - rubricMax) > 0.001) {
+        messages.push(`Câu ${item.position ?? '?'}: các thành phần rubric cộng lại ${total} điểm, nhưng câu có ${itemMax} điểm.`);
+      }
+    }
+  }
+  return messages;
+}
+
 export function isComprehensionExercise(exercise?: DraftExercise | null, block?: DraftBlock | null, gradingKey?: DraftGradingKey | null): boolean {
   if (!exercise) return false;
   if (exercise.exerciseType === 'comprehension') return true;

@@ -21,7 +21,8 @@ import { bindDraftSaving } from './draft-saving.js';
 import { mountedBuilders, registerUnsavedChangesGuard, openUnsavedChangesModal, unregisterUnsavedChangesGuard, disposeBuilderModals } from '../navigation/unsaved-changes.js';
 import { generateUuid, markDraftStartsAtOne } from './draft-model.js';
 import { renderSvgIcon } from '../ui/icons.js';
-import { updatePromptPosition, isComprehensionExercise, pruneOrphanClozeKeys, getItemSpanCount, computeTestBuilderScoreSummary, scaleRubricCriteriaScores } from './draft-model.js';
+import { updatePromptPosition, isComprehensionExercise, pruneOrphanClozeKeys, getItemSpanCount, computeTestBuilderScoreSummary, scaleRubricCriteriaScores, rescaleRubricV2ToMaxScore } from './draft-model.js';
+import { isRubricV2 } from './rubric-v2-card.js';
 import { escapeHtml } from '../ui/presentation.js';
 import { renderScoreBreakdownBarHtml, renderBlocksNavCardHtml, renderScoreSkillChipsHtml, renderBlockJumpTagsHtml } from './builder-summary.js';
 import { bindBlockJumpChips } from './block-jump-chips.js';
@@ -869,7 +870,21 @@ export function mountBuilder(containerArg, formVersionData = {}, options = {}) {
                     if (item && item.graderType === 'rubric_async') {
                         const currentKey = draftState.gradingKey.items[item.itemVersionId];
                         const newScore = parseFloat(e.target.value);
-                        if (currentKey && currentKey.rubric && Number.isFinite(newScore) && newScore > 0) {
+                        if (currentKey && currentKey.rubric && isRubricV2(currentKey.rubric)) {
+                            // Rubric v2: Grammar/Vocab nhận phần còn lại (như trình hướng dẫn); không chia được thì đánh dấu ô
+                            // điểm sai và giữ nguyên rubric, nút Lưu sẽ chặn cho tới khi sửa.
+                            const rescaled = rescaleRubricV2ToMaxScore(currentKey.rubric, newScore);
+                            if (rescaled.ok)
+                                e.target.removeAttribute('aria-invalid');
+                            else
+                                e.target.setAttribute('aria-invalid', 'true');
+                            e.target.title = rescaled.ok ? '' : rescaled.message;
+                            if (rescaled.ok) {
+                                currentKey.rubric = rescaled.rubric;
+                                item.maxScore = rescaled.rubric.maxScore;
+                            }
+                        }
+                        else if (currentKey && currentKey.rubric && Number.isFinite(newScore) && newScore > 0) {
                             const scaled = scaleRubricCriteriaScores(currentKey.rubric.criteria || [], newScore);
                             currentKey.rubric.criteria = scaled;
                             currentKey.rubric.maxScore = newScore;

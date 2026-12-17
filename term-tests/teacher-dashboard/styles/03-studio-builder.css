@@ -1289,6 +1289,11 @@
   height: 28px;
 }
 
+/* Điểm câu không khớp rubric v2 (không còn điểm cho Grammar/Vocab): lý do nằm ở title của ô. */
+.item-max-score-input[aria-invalid="true"] {
+  border-color: var(--izone-danger);
+}
+
 .builder-item-body {
   padding: 14px;
   display: flex;

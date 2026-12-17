@@ -1,6 +1,7 @@
 // NGUỒN: file .ts này; draft-saving.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import type { BinderBase, BuilderOptions } from './draft-model.js';
+import { findRubricV2ScoreMismatches } from './draft-model.js';
 import {
   renderSvgIcon
 } from '../ui/icons.js';
@@ -21,6 +22,15 @@ export function bindDraftSaving({ container, draftState, options, syncInputs, re
         syncInputs();
         const saveBtn = container.querySelector<HTMLInputElement>('#btn-save-draft');
         const statusMsg = container.querySelector<HTMLElement>('#builder-status-msg');
+        // Rubric v2 lệch tổng điểm sẽ bị AI từ chối chấm (học viên nộp bài xong rơi vào "cần duyệt"): chặn ngay khi lưu.
+        const rubricMismatches = findRubricV2ScoreMismatches(draftState.blocks, draftState.gradingKey);
+        if (rubricMismatches.length) {
+          if (statusMsg) {
+            statusMsg.className = 'builder-status-pill error';
+            statusMsg.innerHTML = `${renderSvgIcon('alert', 'icon-inline')} <span>Chưa lưu: rubric lệch tổng điểm. ${escapeHtml(rubricMismatches.join(' '))} Đổi lại điểm câu hoặc chỉnh rubric bằng trình hướng dẫn.</span>`;
+          }
+          return false;
+        }
         if (saveBtn) {
           saveBtn.disabled = true;
           saveBtn.innerHTML = `${renderSvgIcon('rotate', 'icon-inline spin')} <span>Đang lưu...</span>`;
