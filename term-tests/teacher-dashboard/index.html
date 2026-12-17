@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="./styles.css?rev=20261217-rubric-rescale">
+  <link rel="stylesheet" href="./styles.css?rev=20261217-retake-cap">
   <link rel="stylesheet" href="./styles/retake.css?rev=20261203-retake-tabs">
   <script>
     (function () {
@@ -477,11 +477,12 @@
         <p id="portal-scale-warning" class="meta-info" role="alert" hidden></p>
         <p id="portal-last-sync" class="meta-info"></p>
         <div id="portal-preview" hidden>
+          <p id="portal-target" class="meta-info" hidden></p>
           <div class="results-scroll">
             <table>
               <thead><tr>
                 <th><input id="portal-select-all" type="checkbox" aria-label="Chọn tất cả học viên điền được"></th>
-                <th>Học viên</th><th>Webtest</th><th>Portal</th><th>Trạng thái</th><th>Sau đồng bộ</th>
+                <th>Học viên</th><th>Điểm bài Webtest</th><th>Quy đổi</th><th>Điểm đẩy lên Portal</th><th>Portal hiện có</th><th>Trạng thái</th><th>Sau đồng bộ</th>
               </tr></thead>
               <tbody id="portal-preview-rows"></tbody>
             </table>
@@ -741,6 +742,6 @@
   </main>
 
   <script src="./vendor/xlsx.full.min.js"></script>
-  <script type="module" src="./main.js?rev=20261217-rubric-rescale"></script>
+  <script type="module" src="./main.js?rev=20261217-retake-cap"></script>
 </body>
 </html>

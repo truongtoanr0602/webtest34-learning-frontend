@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   portalTestsPath, portalLinkPath, portalSyncPreviewPath, portalSyncPath, portalSyncStatusPath,
   portalSyncErrorView, previewRowView, selectableRefs, syncRequestBody, syncConfirmMessage,
-  syncResultView, retryRefs, linkedPortalTest, syncSummaryText, selectAllState, scaleWarningText, shouldReloadPreviewAfterSyncError
+  syncResultView, retryRefs, linkedPortalTest, syncSummaryText, selectAllState, scaleWarningText, shouldReloadPreviewAfterSyncError,
+  portalTargetText
 } from '../term-tests/teacher-dashboard/portal-sync-view.js';
 
 test('đường dẫn API Portal theo hợp đồng backend', () => {
@@ -27,17 +28,23 @@ test('dòng xem trước: chỉ "Điền được" mới chọn được; dòng 
   const ready = previewRowView({ studentRef: 'r1', name: 'HV A', status: 'ready', webtestEarned: 17, webtestMaximum: 20, convertedScore: 8.5, portalScore: null });
   assert.equal(ready.statusLabel, 'Điền được');
   assert.equal(ready.selectable, true);
-  assert.equal(ready.webtestText, '17/20 → 8.5');
+  assert.equal(ready.webtestText, '17/20');
+  assert.equal(ready.convertedText, '8.5');
+  assert.equal(ready.pushText, '8.5');
+  assert.equal(ready.pushNote, '');
   assert.equal(ready.portalText, 'Trống');
   const mismatch = previewRowView({ studentRef: 'r2', status: 'mismatch', convertedScore: 8.5, portalScore: 7, webtestEarned: 17, webtestMaximum: 20 });
   assert.equal(mismatch.statusLabel, 'Điểm lệch');
   assert.equal(mismatch.selectable, false);
   assert.equal(mismatch.portalText, '7');
+  assert.equal(mismatch.pushNote, 'Portal đã có 7, không ghi đè');
   const blocked = previewRowView({ studentRef: 'r3', status: 'blocked', reason: 'score_not_final' });
   assert.equal(blocked.statusLabel, 'Bị chặn');
   assert.equal(blocked.reasonText, 'Điểm chưa chung cuộc');
   assert.equal(blocked.selectable, false);
   assert.equal(blocked.webtestText, '—');
+  assert.equal(blocked.convertedText, '—');
+  assert.equal(blocked.pushText, '—');
   assert.equal(previewRowView({ studentRef: 'r4', status: 'changed_after_sync' }).statusLabel, 'Đã đổi sau đồng bộ');
   assert.equal(previewRowView({ studentRef: 'r5', status: 'matched' }).statusLabel, 'Đã khớp');
   assert.equal(previewRowView({ studentRef: 'r6', status: 'blocked', reason: 'zzz' }).reasonText, 'zzz');
@@ -111,13 +118,27 @@ test('cảnh báo đổi thang và thông báo dừng do liên kết đổi', ()
   assert.match(syncResultView({ status: 'failed', errorCode: 'SYNC_INTERNAL_ERROR' }).errorText, /nội bộ/);
 });
 
-test('xem trước Portal ghi chú điểm đã chặn theo chuẩn đầu ra (thi nâng điểm)', () => {
+test('xem trước Portal tách điểm quy đổi và điểm đẩy lên Portal; ghi chú khi bị chặn trần (thi nâng điểm)', () => {
   const capped = previewRowView({ studentRef: 'a', status: 'ready', webtestEarned: 80, webtestMaximum: 100, convertedScore: 60, scoreCap: 60, uncappedScore: 80, portalScore: null });
-  assert.equal(capped.webtestText, '80/100 → 60 (chặn từ 80, trần 60)');
+  assert.deepEqual([capped.webtestText, capped.convertedText, capped.pushText, capped.pushNote], ['80/100', '80', '60', 'chặn trần 60']);
   const under = previewRowView({ studentRef: 'b', status: 'ready', webtestEarned: 50, webtestMaximum: 100, convertedScore: 50, scoreCap: 60, uncappedScore: 50, portalScore: null });
-  assert.equal(under.webtestText, '50/100 → 50 (trần 60)');
-  const plain = previewRowView({ studentRef: 'c', status: 'ready', webtestEarned: 50, webtestMaximum: 100, convertedScore: 50, portalScore: null });
-  assert.equal(plain.webtestText, '50/100 → 50');
+  assert.deepEqual([under.convertedText, under.pushText, under.pushNote], ['50', '50', ''], 'dưới trần thì không ghi chú');
+  const makeup = previewRowView({ studentRef: 'c', status: 'ready', webtestEarned: 72, webtestMaximum: 100, convertedScore: 72, portalScore: null });
+  assert.deepEqual([makeup.convertedText, makeup.pushText, makeup.pushNote], ['72', '72', ''], 'thi bù: đẩy nguyên điểm');
+});
+
+test('bài thi lại chưa gắn cột: hiện điểm tính trước và điểm Portal đang có (nếu máy chủ gửi)', () => {
+  const preset = previewRowView({ studentRef: 'a', status: 'blocked', reason: 'link_missing', webtestEarned: 18, webtestMaximum: 25, convertedScore: 72, portalScore: null });
+  assert.deepEqual([preset.pushText, preset.portalText], ['72', 'Trống']);
+  const old = previewRowView({ studentRef: 'b', status: 'blocked', reason: 'link_missing' });
+  assert.deepEqual([old.pushText, old.portalText], ['—', '—'], 'không có cột tính trước thì giữ như cũ');
+});
+
+test('cột đích trên Portal: thi bù/bài chính thức ghi cột bài gốc, thi nâng điểm ghi cột (Thi lại)', () => {
+  assert.equal(portalTargetText('original', 'Test 2'), 'Ghi vào cột bài gốc "Test 2" trên Portal');
+  assert.equal(portalTargetText('retake', 'Test 2'), 'Ghi vào cột "Test 2 (Thi lại)" trên Portal');
+  assert.equal(portalTargetText('original', ''), '');
+  assert.equal(portalTargetText(undefined, 'Test 2'), 'Ghi vào cột bài gốc "Test 2" trên Portal');
 });
 
 test('thi nâng điểm: học viên chưa có điểm gốc trên Portal bị chặn với lý do rõ ràng', () => {

@@ -146,7 +146,7 @@ try {
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
       title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: 'open', createdBy: 'qm@izone.test', students
     });
-    // Máy chủ luôn chặn theo mức trần: điểm quy đổi 72 > trần 60 → ghi 60.
+    // Thi nâng điểm bị chặn theo mức trần: 18/25 quy đổi 72 > trần 60 → ghi 60. Chưa gắn cột vẫn có điểm tính trước.
     const converted = () => 60;
     const page = await newPage(browser, (route, url) => {
       const method = route.request().method();
@@ -186,9 +186,10 @@ try {
           results: { students: [{ studentRef: STUDENT_REF, name: 'Học Viên A', email: 'hva@example.test', status: 'complete', attemptId: 'att-9', total: { earned: 18, maximum: 25, status: 'final' } }] } }] : [] });
       }
       if (path === `/classes/101/assignments/${RETAKE_ID}/portal-sync/preview`) {
+        const scored = { webtestEarned: 18, webtestMaximum: 25 };
         const row = synced
-          ? { studentRef: STUDENT_REF, status: 'matched', convertedScore: converted(), portalScore: converted() }
-          : (linked ? { studentRef: STUDENT_REF, status: 'ready', convertedScore: converted(), portalScore: null } : { studentRef: STUDENT_REF, status: 'blocked', reason: 'link_missing' });
+          ? { studentRef: STUDENT_REF, status: 'matched', convertedScore: converted(), portalScore: converted(), ...scored }
+          : (linked ? { studentRef: STUDENT_REF, status: 'ready', convertedScore: converted(), portalScore: null, ...scored } : { studentRef: STUDENT_REF, status: 'blocked', reason: 'link_missing', portalScore: null, ...scored });
         if (!synced) Object.assign(row, { scoreCap: 60, uncappedScore: 72 });
         if (!linked) Object.assign(row, { convertedScore: converted() });
         return json(route, 200, { ok: true, preview: { mode: 'write', fingerprint: 'f'.repeat(64), rows: [row], summary: {} } });
@@ -321,7 +322,7 @@ try {
     await page.click('#retake-import-dialog [data-dialog-close]');
 
     // Bảng: điểm dạng đạt/tối đa, trạng thái Đã chấm, chưa gắn cột vẫn chọn được để đẩy; vượt trần thì nhắc.
-    await waitFor(async () => /→ 60/.test(await page.locator('#retake-rows').textContent()), 'điểm Portal từ bản xem trước');
+    await waitFor(async () => /chặn trần 60 \(từ 72\)/.test(await page.locator('#retake-rows').textContent()), 'điểm đẩy lên Portal từ bản xem trước');
     const table = await page.locator('#retake-rows').textContent();
     assert.match(table, /18\/25/);
     assert.match(table, /Đã chấm/);
@@ -334,8 +335,9 @@ try {
     await waitFor(async () => /Học Viên A/.test(await page.locator('#retake-rows').textContent()), 'bỏ lọc');
 
     await shot(page, 'detail');
-    // Chặn điểm mặc định: không còn công tắc; điểm Portal lấy từ máy chủ (60, chặn từ 72) kèm nhãn Vượt trần.
-    await waitFor(async () => /chặn từ 72/.test(await page.locator('#retake-rows').textContent()), 'điểm sau chặn');
+    // Thi nâng điểm: không còn công tắc; điểm đẩy lên Portal lấy từ máy chủ (60, chặn trần từ 72) kèm nhãn Vượt trần.
+    assert.match(await page.locator('thead', { has: page.locator('#retake-select-all') }).textContent(), /Điểm đẩy lên Portal/);
+    await waitFor(async () => /60chặn trần 60 \(từ 72\)/.test(await page.locator('#retake-rows').textContent()), 'điểm sau chặn');
     assert.match(await page.locator('#retake-rows').textContent(), /Vượt trần/);
     assert.equal(await page.locator('[data-cap]').count(), 0, 'không còn nút bật/tắt chặn điểm');
     assert.equal(calls.some(c => c.path.endsWith('/score-cap')), false);
@@ -352,7 +354,11 @@ try {
     await page.click('#retake-push-btn');
     await page.locator('#retake-push-dialog').waitFor({ state: 'visible' });
     await waitFor(async () => /Test 1 \(Thi lại\)/.test(await page.locator('#retake-push-body').textContent()), 'ô đích "(Thi lại)"');
-    assert.match(await page.locator('#retake-push-body').textContent(), /→ 60/);
+    const pushText = await page.locator('#retake-push-body').textContent();
+    assert.match(pushText, /Ghi vào cột "Test 1 \(Thi lại\)" trên Portal/);
+    const compact = pushText.replace(/\s+/g, '');
+    assert.match(compact, /ĐiểmbàiWebtestQuyđổiĐiểmđẩylênPortalPortalhiệncó/);
+    assert.match(compact, /18\/257260chặntrần60Trống/, 'điểm bài, quy đổi, điểm đẩy (chặn trần), Portal đang trống');
     assert.match(await page.locator('#retake-push-body').textContent(), /sẽ gắn khi xác nhận/);
     await shot(page, 'push');
     await page.click('#retake-push-ok');

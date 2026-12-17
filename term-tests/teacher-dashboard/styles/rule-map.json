@@ -9977,33 +9977,31 @@
     "order": 1648,
     "source": "10-studio-overrides.css",
     "conditions": [],
-    "selector": ".portal-sync input[type=\"checkbox\"]"
+    "selector": ".portal-push-note"
   },
   {
     "order": 1649,
     "source": "10-studio-overrides.css",
     "conditions": [],
-    "selector": ".portal-sync .portal-sync-row button"
+    "selector": ".portal-sync input[type=\"checkbox\"]"
   },
   {
     "order": 1650,
     "source": "10-studio-overrides.css",
     "conditions": [],
-    "selector": ".navbar-brand .brand-logo"
+    "selector": ".portal-sync .portal-sync-row button"
   },
   {
     "order": 1651,
     "source": "10-studio-overrides.css",
     "conditions": [],
-    "selector": ".simulation-topbar img.brand-mark"
+    "selector": ".navbar-brand .brand-logo"
   },
   {
     "order": 1652,
     "source": "10-studio-overrides.css",
-    "conditions": [
-      "(max-width: 640px)"
-    ],
-    "selector": ".navbar-right"
+    "conditions": [],
+    "selector": ".simulation-topbar img.brand-mark"
   },
   {
     "order": 1653,
@@ -10011,7 +10009,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".global-navbar #teacher-profile"
+    "selector": ".navbar-right"
   },
   {
     "order": 1654,
@@ -10019,7 +10017,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".global-navbar #teacher-profile-name"
+    "selector": ".global-navbar #teacher-profile"
   },
   {
     "order": 1655,
@@ -10027,7 +10025,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#logout-btn > span"
+    "selector": ".global-navbar #teacher-profile-name"
   },
   {
     "order": 1656,
@@ -10035,7 +10033,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#logout-btn"
+    "selector": "#logout-btn > span"
   },
   {
     "order": 1657,
@@ -10043,7 +10041,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".selected-assignment-card"
+    "selector": "#logout-btn"
   },
   {
     "order": 1658,
@@ -10051,7 +10049,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".selected-assignment-card .showcase-details, .selected-assignment-card .showcase-exam-controls"
+    "selector": ".selected-assignment-card"
   },
   {
     "order": 1659,
@@ -10059,7 +10057,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".showcase-exam-controls .exam-mode-switch-wrap"
+    "selector": ".selected-assignment-card .showcase-details, .selected-assignment-card .showcase-exam-controls"
   },
   {
     "order": 1660,
@@ -10067,7 +10065,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".showcase-exam-controls .exam-mode-switch-wrap > label:not(.exam-mode-toggle)"
+    "selector": ".showcase-exam-controls .exam-mode-switch-wrap"
   },
   {
     "order": 1661,
@@ -10075,7 +10073,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".showcase-exam-controls .exam-mode-toggle"
+    "selector": ".showcase-exam-controls .exam-mode-switch-wrap > label:not(.exam-mode-toggle)"
   },
   {
     "order": 1662,
@@ -10083,7 +10081,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls .exam-mode-toggle"
+    "selector": ".showcase-exam-controls .exam-mode-toggle"
   },
   {
     "order": 1663,
@@ -10091,7 +10089,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls > .info-tip"
+    "selector": "#self-proctoring-controls .exam-mode-toggle"
   },
   {
     "order": 1664,
@@ -10099,7 +10097,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls > label:not(.exam-mode-toggle)"
+    "selector": "#self-proctoring-controls > .info-tip"
   },
   {
     "order": 1665,
@@ -10107,7 +10105,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls > input"
+    "selector": "#self-proctoring-controls > label:not(.exam-mode-toggle)"
   },
   {
     "order": 1666,
@@ -10115,7 +10113,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls > span"
+    "selector": "#self-proctoring-controls > input"
   },
   {
     "order": 1667,
@@ -10123,7 +10121,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls > input"
+    "selector": "#self-proctoring-controls > span"
   },
   {
     "order": 1668,
@@ -10131,7 +10129,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-controls .proctoring-lock-hint"
+    "selector": "#self-proctoring-controls > input"
   },
   {
     "order": 1669,
@@ -10139,7 +10137,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#self-proctoring-save"
+    "selector": "#self-proctoring-controls .proctoring-lock-hint"
   },
   {
     "order": 1670,
@@ -10147,7 +10145,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-switch-btn"
+    "selector": "#self-proctoring-save"
   },
   {
     "order": 1671,
@@ -10155,7 +10153,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room .refresh-container"
+    "selector": "#exam-switch-btn"
   },
   {
     "order": 1672,
@@ -10163,7 +10161,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room .refresh-container > label"
+    "selector": "#exam-room .refresh-container"
   },
   {
     "order": 1673,
@@ -10171,7 +10169,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room .refresh-container > label input"
+    "selector": "#exam-room .refresh-container > label"
   },
   {
     "order": 1674,
@@ -10179,7 +10177,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room .refresh-container button"
+    "selector": "#exam-room .refresh-container > label input"
   },
   {
     "order": 1675,
@@ -10187,7 +10185,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room .results-scroll"
+    "selector": "#exam-room .refresh-container button"
   },
   {
     "order": 1676,
@@ -10195,7 +10193,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room table, #exam-room tbody"
+    "selector": "#exam-room .results-scroll"
   },
   {
     "order": 1677,
@@ -10203,7 +10201,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room thead"
+    "selector": "#exam-room table, #exam-room tbody"
   },
   {
     "order": 1678,
@@ -10211,7 +10209,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody"
+    "selector": "#exam-room thead"
   },
   {
     "order": 1679,
@@ -10219,7 +10217,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody tr"
+    "selector": "#exam-room tbody"
   },
   {
     "order": 1680,
@@ -10227,7 +10225,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody tr.exam-incident-active"
+    "selector": "#exam-room tbody tr"
   },
   {
     "order": 1681,
@@ -10235,7 +10233,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody td"
+    "selector": "#exam-room tbody tr.exam-incident-active"
   },
   {
     "order": 1682,
@@ -10243,7 +10241,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody td:first-child"
+    "selector": "#exam-room tbody td"
   },
   {
     "order": 1683,
@@ -10251,7 +10249,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody td[data-label]::before"
+    "selector": "#exam-room tbody td:first-child"
   },
   {
     "order": 1684,
@@ -10259,7 +10257,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody td[data-label=\"Thiết bị\"], #exam-room tbody td:last-child"
+    "selector": "#exam-room tbody td[data-label]::before"
   },
   {
     "order": 1685,
@@ -10267,7 +10265,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#exam-room tbody td:last-child button"
+    "selector": "#exam-room tbody td[data-label=\"Thiết bị\"], #exam-room tbody td:last-child"
   },
   {
     "order": 1686,
@@ -10275,7 +10273,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar"
+    "selector": "#exam-room tbody td:last-child button"
   },
   {
     "order": 1687,
@@ -10283,7 +10281,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar .class-filter-toolbar, .control-toolbar .class-search-status-row, .control-toolbar .class-search-wrap"
+    "selector": ".control-toolbar"
   },
   {
     "order": 1688,
@@ -10291,7 +10289,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar .class-search-wrap"
+    "selector": ".control-toolbar .class-filter-toolbar, .control-toolbar .class-search-status-row, .control-toolbar .class-search-wrap"
   },
   {
     "order": 1689,
@@ -10299,7 +10297,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar #lead-scope-filters"
+    "selector": ".control-toolbar .class-search-wrap"
   },
   {
     "order": 1690,
@@ -10307,7 +10305,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar #lead-scope-filters .filter-group-label"
+    "selector": ".control-toolbar #lead-scope-filters"
   },
   {
     "order": 1691,
@@ -10315,7 +10313,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar #lead-scope-filters .filter-pills"
+    "selector": ".control-toolbar #lead-scope-filters .filter-group-label"
   },
   {
     "order": 1692,
@@ -10323,7 +10321,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar #lead-scope-filters .filter-pill"
+    "selector": ".control-toolbar #lead-scope-filters .filter-pills"
   },
   {
     "order": 1693,
@@ -10331,7 +10329,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar .toolbar-grid"
+    "selector": ".control-toolbar #lead-scope-filters .filter-pill"
   },
   {
     "order": 1694,
@@ -10339,7 +10337,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".control-toolbar .toolbar-grid > label, .control-toolbar select"
+    "selector": ".control-toolbar .toolbar-grid"
   },
   {
     "order": 1695,
@@ -10347,7 +10345,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".navbar-container"
+    "selector": ".control-toolbar .toolbar-grid > label, .control-toolbar select"
   },
   {
     "order": 1696,
@@ -10355,7 +10353,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".navbar-left"
+    "selector": ".navbar-container"
   },
   {
     "order": 1697,
@@ -10363,7 +10361,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".navbar-brand"
+    "selector": ".navbar-left"
   },
   {
     "order": 1698,
@@ -10371,7 +10369,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".navbar-brand .brand-sub"
+    "selector": ".navbar-brand"
   },
   {
     "order": 1699,
@@ -10379,7 +10377,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".navbar-right"
+    "selector": ".navbar-brand .brand-sub"
   },
   {
     "order": 1700,
@@ -10387,7 +10385,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".global-navbar #teacher-profile"
+    "selector": ".navbar-right"
   },
   {
     "order": 1701,
@@ -10395,7 +10393,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".global-navbar .profile-info"
+    "selector": ".global-navbar #teacher-profile"
   },
   {
     "order": 1702,
@@ -10403,21 +10401,21 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".role-capabilities-popover"
+    "selector": ".global-navbar .profile-info"
   },
   {
     "order": 1703,
     "source": "10-studio-overrides.css",
-    "conditions": [],
-    "selector": ".login-brand .login-logo"
+    "conditions": [
+      "(max-width: 640px)"
+    ],
+    "selector": ".role-capabilities-popover"
   },
   {
     "order": 1704,
     "source": "10-studio-overrides.css",
-    "conditions": [
-      "(max-width: 640px)"
-    ],
-    "selector": "#view-grading .assessment-header"
+    "conditions": [],
+    "selector": ".login-brand .login-logo"
   },
   {
     "order": 1705,
@@ -10425,7 +10423,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-header-top"
+    "selector": "#view-grading .assessment-header"
   },
   {
     "order": 1706,
@@ -10433,7 +10431,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-header .btn-back-dashboard"
+    "selector": "#view-grading .assessment-header-top"
   },
   {
     "order": 1707,
@@ -10441,7 +10439,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-breadcrumb"
+    "selector": "#view-grading .assessment-header .btn-back-dashboard"
   },
   {
     "order": 1708,
@@ -10449,7 +10447,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-breadcrumb .crumb-separator"
+    "selector": "#view-grading .assessment-breadcrumb"
   },
   {
     "order": 1709,
@@ -10457,7 +10455,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-breadcrumb .crumb-class"
+    "selector": "#view-grading .assessment-breadcrumb .crumb-separator"
   },
   {
     "order": 1710,
@@ -10465,7 +10463,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-breadcrumb .crumb-badge"
+    "selector": "#view-grading .assessment-breadcrumb .crumb-class"
   },
   {
     "order": 1711,
@@ -10473,7 +10471,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-breadcrumb .crumb-test"
+    "selector": "#view-grading .assessment-breadcrumb .crumb-badge"
   },
   {
     "order": 1712,
@@ -10481,7 +10479,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-nav-tabs"
+    "selector": "#view-grading .assessment-breadcrumb .crumb-test"
   },
   {
     "order": 1713,
@@ -10489,7 +10487,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#view-grading .assessment-tab-btn"
+    "selector": "#view-grading .assessment-nav-tabs"
   },
   {
     "order": 1714,
@@ -10497,7 +10495,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results .results-header"
+    "selector": "#view-grading .assessment-tab-btn"
   },
   {
     "order": 1715,
@@ -10505,7 +10503,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results .refresh-container"
+    "selector": "#results .results-header"
   },
   {
     "order": 1716,
@@ -10513,7 +10511,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results .refresh-container > .last-updated"
+    "selector": "#results .refresh-container"
   },
   {
     "order": 1717,
@@ -10521,7 +10519,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results .refresh-container > #publish-all-btn, #results .refresh-container > #add-student-btn, #results .refresh-container > #refresh-btn:last-child"
+    "selector": "#results .refresh-container > .last-updated"
   },
   {
     "order": 1718,
@@ -10529,7 +10527,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results .refresh-container button"
+    "selector": "#results .refresh-container > #publish-all-btn, #results .refresh-container > #add-student-btn, #results .refresh-container > #refresh-btn:last-child"
   },
   {
     "order": 1719,
@@ -10537,7 +10535,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".filters-toggle-btn"
+    "selector": "#results .refresh-container button"
   },
   {
     "order": 1720,
@@ -10545,7 +10543,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".filters-active-count"
+    "selector": ".filters-toggle-btn"
   },
   {
     "order": 1721,
@@ -10553,7 +10551,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar"
+    "selector": ".filters-active-count"
   },
   {
     "order": 1722,
@@ -10561,7 +10559,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar > .field-search"
+    "selector": "#filters-toolbar"
   },
   {
     "order": 1723,
@@ -10569,7 +10567,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar > label:not(.field-search), #filters-toolbar > .filter-actions"
+    "selector": "#filters-toolbar > .field-search"
   },
   {
     "order": 1724,
@@ -10577,7 +10575,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar.filters-open > label:not(.field-search)"
+    "selector": "#filters-toolbar > label:not(.field-search), #filters-toolbar > .filter-actions"
   },
   {
     "order": 1725,
@@ -10585,7 +10583,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar.filters-open > .filter-actions"
+    "selector": "#filters-toolbar.filters-open > label:not(.field-search)"
   },
   {
     "order": 1726,
@@ -10593,7 +10591,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar input, #filters-toolbar select, #filters-toolbar .filter-actions button"
+    "selector": "#filters-toolbar.filters-open > .filter-actions"
   },
   {
     "order": 1727,
@@ -10601,7 +10599,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar .filter-actions button"
+    "selector": "#filters-toolbar input, #filters-toolbar select, #filters-toolbar .filter-actions button"
   },
   {
     "order": 1728,
@@ -10609,7 +10607,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#filters-toolbar select"
+    "selector": "#filters-toolbar .filter-actions button"
   },
   {
     "order": 1729,
@@ -10617,7 +10615,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content .results-scroll"
+    "selector": "#filters-toolbar select"
   },
   {
     "order": 1730,
@@ -10625,7 +10623,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content table, #results-content tbody"
+    "selector": "#results-content .results-scroll"
   },
   {
     "order": 1731,
@@ -10633,7 +10631,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content thead"
+    "selector": "#results-content table, #results-content tbody"
   },
   {
     "order": 1732,
@@ -10641,7 +10639,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody"
+    "selector": "#results-content thead"
   },
   {
     "order": 1733,
@@ -10649,7 +10647,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody tr"
+    "selector": "#results-content tbody"
   },
   {
     "order": 1734,
@@ -10657,7 +10655,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody td"
+    "selector": "#results-content tbody tr"
   },
   {
     "order": 1735,
@@ -10665,7 +10663,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody td:first-child, #results-content tbody td:nth-child(2), #results-content tbody td:last-child"
+    "selector": "#results-content tbody td"
   },
   {
     "order": 1736,
@@ -10673,7 +10671,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody td[data-label]::before"
+    "selector": "#results-content tbody td:first-child, #results-content tbody td:nth-child(2), #results-content tbody td:last-child"
   },
   {
     "order": 1737,
@@ -10681,7 +10679,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody td:last-child .table-actions, #results-content tbody td:last-child button"
+    "selector": "#results-content tbody td[data-label]::before"
   },
   {
     "order": 1738,
@@ -10689,7 +10687,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody td:last-child button"
+    "selector": "#results-content tbody td:last-child .table-actions, #results-content tbody td:last-child button"
   },
   {
     "order": 1739,
@@ -10697,7 +10695,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#results-content tbody tr.result-row-openable"
+    "selector": "#results-content tbody td:last-child button"
   },
   {
     "order": 1740,
@@ -10705,7 +10703,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail.sliding-drawer"
+    "selector": "#results-content tbody tr.result-row-openable"
   },
   {
     "order": 1741,
@@ -10713,7 +10711,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .detail-header"
+    "selector": "#attempt-detail.sliding-drawer"
   },
   {
     "order": 1742,
@@ -10721,7 +10719,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .btn-close-drawer"
+    "selector": "#attempt-detail .detail-header"
   },
   {
     "order": 1743,
@@ -10729,7 +10727,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .meta-badges"
+    "selector": "#attempt-detail .btn-close-drawer"
   },
   {
     "order": 1744,
@@ -10737,7 +10735,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .detail-section"
+    "selector": "#attempt-detail .meta-badges"
   },
   {
     "order": 1745,
@@ -10745,7 +10743,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .skill-tabs"
+    "selector": "#attempt-detail .detail-section"
   },
   {
     "order": 1746,
@@ -10753,7 +10751,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .skill-tab-btn"
+    "selector": "#attempt-detail .skill-tabs"
   },
   {
     "order": 1747,
@@ -10761,7 +10759,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .grading-table-wrap"
+    "selector": "#attempt-detail .skill-tab-btn"
   },
   {
     "order": 1748,
@@ -10769,7 +10767,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-table, #attempt-detail #detail-items-table tbody"
+    "selector": "#attempt-detail .grading-table-wrap"
   },
   {
     "order": 1749,
@@ -10777,7 +10775,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-table colgroup, #attempt-detail #detail-items-table thead"
+    "selector": "#attempt-detail #detail-items-table, #attempt-detail #detail-items-table tbody"
   },
   {
     "order": 1750,
@@ -10785,7 +10783,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body"
+    "selector": "#attempt-detail #detail-items-table colgroup, #attempt-detail #detail-items-table thead"
   },
   {
     "order": 1751,
@@ -10793,7 +10791,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body tr.section-header-row, #attempt-detail #detail-items-body tr.section-header-row td"
+    "selector": "#attempt-detail #detail-items-body"
   },
   {
     "order": 1752,
@@ -10801,7 +10799,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body tr:not(.section-header-row)"
+    "selector": "#attempt-detail #detail-items-body tr.section-header-row, #attempt-detail #detail-items-body tr.section-header-row td"
   },
   {
     "order": 1753,
@@ -10809,7 +10807,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .sec-header-wrap"
+    "selector": "#attempt-detail #detail-items-body tr:not(.section-header-row)"
   },
   {
     "order": 1754,
@@ -10817,7 +10815,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .sec-header-badges"
+    "selector": "#attempt-detail #detail-items-body .sec-header-wrap"
   },
   {
     "order": 1755,
@@ -10825,7 +10823,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body tr.row-needs-review"
+    "selector": "#attempt-detail #detail-items-body .sec-header-badges"
   },
   {
     "order": 1756,
@@ -10833,7 +10831,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body tr:not(.section-header-row) > td"
+    "selector": "#attempt-detail #detail-items-body tr.row-needs-review"
   },
   {
     "order": 1757,
@@ -10841,7 +10839,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(1)"
+    "selector": "#attempt-detail #detail-items-body tr:not(.section-header-row) > td"
   },
   {
     "order": 1758,
@@ -10849,7 +10847,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(2)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(1)"
   },
   {
     "order": 1759,
@@ -10857,7 +10855,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(3)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(2)"
   },
   {
     "order": 1760,
@@ -10865,7 +10863,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(4)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(3)"
   },
   {
     "order": 1761,
@@ -10873,7 +10871,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(5)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(4)"
   },
   {
     "order": 1762,
@@ -10881,7 +10879,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(6)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(5)"
   },
   {
     "order": 1763,
@@ -10889,7 +10887,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(7)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(6)"
   },
   {
     "order": 1764,
@@ -10897,7 +10895,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(8)"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(7)"
   },
   {
     "order": 1765,
@@ -10905,7 +10903,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td[data-label]::before"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(8)"
   },
   {
     "order": 1766,
@@ -10913,7 +10911,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body td:nth-child(5)::before"
+    "selector": "#attempt-detail #detail-items-body td[data-label]::before"
   },
   {
     "order": 1767,
@@ -10921,7 +10919,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .prompt-preview-text"
+    "selector": "#attempt-detail #detail-items-body td:nth-child(5)::before"
   },
   {
     "order": 1768,
@@ -10929,7 +10927,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .ans-student-val, #attempt-detail #detail-items-body .ans-expected-val"
+    "selector": "#attempt-detail #detail-items-body .prompt-preview-text"
   },
   {
     "order": 1769,
@@ -10937,7 +10935,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .grade-score-input"
+    "selector": "#attempt-detail #detail-items-body .ans-student-val, #attempt-detail #detail-items-body .ans-expected-val"
   },
   {
     "order": 1770,
@@ -10945,7 +10943,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .grade-feedback-input"
+    "selector": "#attempt-detail #detail-items-body .grade-score-input"
   },
   {
     "order": 1771,
@@ -10953,7 +10951,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .btn-inspect-item, #attempt-detail #detail-items-body .btn-edit-score-inline, #attempt-detail #detail-items-body .prompt-opt-btn"
+    "selector": "#attempt-detail #detail-items-body .grade-feedback-input"
   },
   {
     "order": 1772,
@@ -10961,7 +10959,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #detail-items-body .btn-inspect-item"
+    "selector": "#attempt-detail #detail-items-body .btn-inspect-item, #attempt-detail #detail-items-body .btn-edit-score-inline, #attempt-detail #detail-items-body .prompt-opt-btn"
   },
   {
     "order": 1773,
@@ -10969,7 +10967,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .grading-actions-bar"
+    "selector": "#attempt-detail #detail-items-body .btn-inspect-item"
   },
   {
     "order": 1774,
@@ -10977,7 +10975,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .grading-buttons"
+    "selector": "#attempt-detail .grading-actions-bar"
   },
   {
     "order": 1775,
@@ -10985,7 +10983,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail .grading-buttons button"
+    "selector": "#attempt-detail .grading-buttons"
   },
   {
     "order": 1776,
@@ -10993,7 +10991,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #save-draft-btn"
+    "selector": "#attempt-detail .grading-buttons button"
   },
   {
     "order": 1777,
@@ -11001,7 +10999,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #complete-grading-btn"
+    "selector": "#attempt-detail #save-draft-btn"
   },
   {
     "order": 1778,
@@ -11009,7 +11007,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #grant-retake-btn"
+    "selector": "#attempt-detail #complete-grading-btn"
   },
   {
     "order": 1779,
@@ -11017,10 +11015,18 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#attempt-detail #publish-result-btn"
+    "selector": "#attempt-detail #grant-retake-btn"
   },
   {
     "order": 1780,
+    "source": "10-studio-overrides.css",
+    "conditions": [
+      "(max-width: 640px)"
+    ],
+    "selector": "#attempt-detail #publish-result-btn"
+  },
+  {
+    "order": 1781,
     "source": "10-studio-overrides.css",
     "conditions": [
       "(min-width: 641px)"
@@ -11028,18 +11034,10 @@
     "selector": ".filters-toggle-btn"
   },
   {
-    "order": 1781,
+    "order": 1782,
     "source": "10-studio-overrides.css",
     "conditions": [],
     "selector": ".item-dist-legend"
-  },
-  {
-    "order": 1782,
-    "source": "10-studio-overrides.css",
-    "conditions": [
-      "(max-width: 640px)"
-    ],
-    "selector": "#assessment-tab-items .item-analysis-toolbar"
   },
   {
     "order": 1783,
@@ -11047,7 +11045,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-skill-tabs"
+    "selector": "#assessment-tab-items .item-analysis-toolbar"
   },
   {
     "order": 1784,
@@ -11055,7 +11053,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-filter-tab"
+    "selector": "#assessment-tab-items .item-skill-tabs"
   },
   {
     "order": 1785,
@@ -11063,7 +11061,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-sort-controls"
+    "selector": "#assessment-tab-items .item-filter-tab"
   },
   {
     "order": 1786,
@@ -11071,7 +11069,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-sort-controls .sort-label"
+    "selector": "#assessment-tab-items .item-sort-controls"
   },
   {
     "order": 1787,
@@ -11079,7 +11077,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-sort-btn"
+    "selector": "#assessment-tab-items .item-sort-controls .sort-label"
   },
   {
     "order": 1788,
@@ -11087,7 +11085,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-card"
+    "selector": "#assessment-tab-items .item-sort-btn"
   },
   {
     "order": 1789,
@@ -11095,7 +11093,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-card-header"
+    "selector": "#assessment-tab-items .item-card"
   },
   {
     "order": 1790,
@@ -11103,7 +11101,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-header-left"
+    "selector": "#assessment-tab-items .item-card-header"
   },
   {
     "order": 1791,
@@ -11111,7 +11109,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-position-badge"
+    "selector": "#assessment-tab-items .item-header-left"
   },
   {
     "order": 1792,
@@ -11119,7 +11117,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-skill-tag"
+    "selector": "#assessment-tab-items .item-position-badge"
   },
   {
     "order": 1793,
@@ -11127,7 +11125,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-prompt-snippet"
+    "selector": "#assessment-tab-items .item-skill-tag"
   },
   {
     "order": 1794,
@@ -11135,7 +11133,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-header-right"
+    "selector": "#assessment-tab-items .item-prompt-snippet"
   },
   {
     "order": 1795,
@@ -11143,7 +11141,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-error-badge .error-rate-text"
+    "selector": "#assessment-tab-items .item-header-right"
   },
   {
     "order": 1796,
@@ -11151,7 +11149,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .btn-item-accordion"
+    "selector": "#assessment-tab-items .item-error-badge .error-rate-text"
   },
   {
     "order": 1797,
@@ -11159,7 +11157,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-header-center"
+    "selector": "#assessment-tab-items .btn-item-accordion"
   },
   {
     "order": 1798,
@@ -11167,7 +11165,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-dist-legend"
+    "selector": "#assessment-tab-items .item-header-center"
   },
   {
     "order": 1799,
@@ -11175,7 +11173,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .legend-item"
+    "selector": "#assessment-tab-items .item-dist-legend"
   },
   {
     "order": 1800,
@@ -11183,7 +11181,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .legend-dot"
+    "selector": "#assessment-tab-items .legend-item"
   },
   {
     "order": 1801,
@@ -11191,7 +11189,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .legend-correct"
+    "selector": "#assessment-tab-items .legend-dot"
   },
   {
     "order": 1802,
@@ -11199,7 +11197,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .legend-partial"
+    "selector": "#assessment-tab-items .legend-correct"
   },
   {
     "order": 1803,
@@ -11207,7 +11205,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .legend-incorrect"
+    "selector": "#assessment-tab-items .legend-partial"
   },
   {
     "order": 1804,
@@ -11215,7 +11213,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .legend-unanswered"
+    "selector": "#assessment-tab-items .legend-incorrect"
   },
   {
     "order": 1805,
@@ -11223,7 +11221,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-card-drawer"
+    "selector": "#assessment-tab-items .legend-unanswered"
   },
   {
     "order": 1806,
@@ -11231,7 +11229,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper"
+    "selector": "#assessment-tab-items .item-card-drawer"
   },
   {
     "order": 1807,
@@ -11239,7 +11237,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper table, #assessment-tab-items .item-wrong-table-wrapper tbody"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper"
   },
   {
     "order": 1808,
@@ -11247,7 +11245,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper thead"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper table, #assessment-tab-items .item-wrong-table-wrapper tbody"
   },
   {
     "order": 1809,
@@ -11255,7 +11253,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper thead"
   },
   {
     "order": 1810,
@@ -11263,7 +11261,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody tr"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody"
   },
   {
     "order": 1811,
@@ -11271,7 +11269,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody tr"
   },
   {
     "order": 1812,
@@ -11279,7 +11277,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.col-num"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td"
   },
   {
     "order": 1813,
@@ -11287,7 +11285,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.col-student"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.col-num"
   },
   {
     "order": 1814,
@@ -11295,7 +11293,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.col-answer"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.col-student"
   },
   {
     "order": 1815,
@@ -11303,7 +11301,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td[data-label]::before"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.col-answer"
   },
   {
     "order": 1816,
@@ -11311,21 +11309,21 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.empty-table-cell"
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td[data-label]::before"
   },
   {
     "order": 1817,
     "source": "10-studio-overrides.css",
-    "conditions": [],
-    "selector": ".drilldown-email-toggle-row"
+    "conditions": [
+      "(max-width: 640px)"
+    ],
+    "selector": "#assessment-tab-items .item-wrong-table-wrapper tbody td.empty-table-cell"
   },
   {
     "order": 1818,
     "source": "10-studio-overrides.css",
-    "conditions": [
-      "(max-width: 640px)"
-    ],
-    "selector": "#assessment-tab-distribution .drilldown-card"
+    "conditions": [],
+    "selector": ".drilldown-email-toggle-row"
   },
   {
     "order": 1819,
@@ -11333,7 +11331,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-header"
+    "selector": "#assessment-tab-distribution .drilldown-card"
   },
   {
     "order": 1820,
@@ -11341,7 +11339,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-email-toggle-row"
+    "selector": "#assessment-tab-distribution .drilldown-header"
   },
   {
     "order": 1821,
@@ -11349,7 +11347,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .btn-toggle-email"
+    "selector": "#assessment-tab-distribution .drilldown-email-toggle-row"
   },
   {
     "order": 1822,
@@ -11357,7 +11355,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table-wrapper"
+    "selector": "#assessment-tab-distribution .btn-toggle-email"
   },
   {
     "order": 1823,
@@ -11365,7 +11363,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table, #assessment-tab-distribution .drilldown-table thead, #assessment-tab-distribution .drilldown-table tbody"
+    "selector": "#assessment-tab-distribution .drilldown-table-wrapper"
   },
   {
     "order": 1824,
@@ -11373,7 +11371,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table tr"
+    "selector": "#assessment-tab-distribution .drilldown-table, #assessment-tab-distribution .drilldown-table thead, #assessment-tab-distribution .drilldown-table tbody"
   },
   {
     "order": 1825,
@@ -11381,7 +11379,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table th, #assessment-tab-distribution .drilldown-table td"
+    "selector": "#assessment-tab-distribution .drilldown-table tr"
   },
   {
     "order": 1826,
@@ -11389,7 +11387,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table th"
+    "selector": "#assessment-tab-distribution .drilldown-table th, #assessment-tab-distribution .drilldown-table td"
   },
   {
     "order": 1827,
@@ -11397,7 +11395,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table td.student-score-cell"
+    "selector": "#assessment-tab-distribution .drilldown-table th"
   },
   {
     "order": 1828,
@@ -11405,7 +11403,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table th:last-child"
+    "selector": "#assessment-tab-distribution .drilldown-table td.student-score-cell"
   },
   {
     "order": 1829,
@@ -11413,7 +11411,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table th.col-email"
+    "selector": "#assessment-tab-distribution .drilldown-table th:last-child"
   },
   {
     "order": 1830,
@@ -11421,7 +11419,7 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-table td.student-email-cell"
+    "selector": "#assessment-tab-distribution .drilldown-table th.col-email"
   },
   {
     "order": 1831,
@@ -11429,406 +11427,414 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": "#assessment-tab-distribution .drilldown-card.email-collapsed .student-email-cell"
+    "selector": "#assessment-tab-distribution .drilldown-table td.student-email-cell"
   },
   {
     "order": 1832,
-    "source": "11-analytics.css",
-    "conditions": [],
-    "selector": ".score-distribution-view"
+    "source": "10-studio-overrides.css",
+    "conditions": [
+      "(max-width: 640px)"
+    ],
+    "selector": "#assessment-tab-distribution .drilldown-card.email-collapsed .student-email-cell"
   },
   {
     "order": 1833,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-header-toolbar"
+    "selector": ".score-distribution-view"
   },
   {
     "order": 1834,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-header-info"
+    "selector": ".report-header-toolbar"
   },
   {
     "order": 1835,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-title"
+    "selector": ".report-header-info"
   },
   {
     "order": 1836,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-title svg"
+    "selector": ".report-title"
   },
   {
     "order": 1837,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-meta"
+    "selector": ".report-title svg"
   },
   {
     "order": 1838,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-meta strong"
+    "selector": ".report-meta"
   },
   {
     "order": 1839,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-header-actions"
+    "selector": ".report-meta strong"
   },
   {
     "order": 1840,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".toggle-control"
+    "selector": ".report-header-actions"
   },
   {
     "order": 1841,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".toggle-control:hover"
+    "selector": ".toggle-control"
   },
   {
     "order": 1842,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-skill-tabs"
+    "selector": ".toggle-control:hover"
   },
   {
     "order": 1843,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skill-tab-btn"
+    "selector": ".report-skill-tabs"
   },
   {
     "order": 1844,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skill-tab-btn:hover:not(:disabled)"
+    "selector": ".skill-tab-btn"
   },
   {
     "order": 1845,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skill-tab-btn.active, .skill-tab-btn.active:hover:not(:disabled)"
+    "selector": ".skill-tab-btn:hover:not(:disabled)"
   },
   {
     "order": 1846,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-roster-grid"
+    "selector": ".skill-tab-btn.active, .skill-tab-btn.active:hover:not(:disabled)"
   },
   {
     "order": 1847,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card"
+    "selector": ".report-roster-grid"
   },
   {
     "order": 1848,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card:hover"
+    "selector": ".report-metric-card"
   },
   {
     "order": 1849,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".metric-card-header"
+    "selector": ".report-metric-card:hover"
   },
   {
     "order": 1850,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".metric-card-value"
+    "selector": ".metric-card-header"
   },
   {
     "order": 1851,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card.metric-primary .metric-icon"
+    "selector": ".metric-card-value"
   },
   {
     "order": 1852,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card.metric-success .metric-icon"
+    "selector": ".report-metric-card.metric-primary .metric-icon"
   },
   {
     "order": 1853,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card.metric-warning .metric-icon"
+    "selector": ".report-metric-card.metric-success .metric-icon"
   },
   {
     "order": 1854,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card.metric-neutral .metric-icon"
+    "selector": ".report-metric-card.metric-warning .metric-icon"
   },
   {
     "order": 1855,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card.metric-muted .metric-icon"
+    "selector": ".report-metric-card.metric-neutral .metric-icon"
   },
   {
     "order": 1856,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-metric-card.metric-info .metric-icon"
+    "selector": ".report-metric-card.metric-muted .metric-icon"
   },
   {
     "order": 1857,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-statistics-grid"
+    "selector": ".report-metric-card.metric-info .metric-icon"
   },
   {
     "order": 1858,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-stat-card"
+    "selector": ".report-statistics-grid"
   },
   {
     "order": 1859,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".stat-card-top"
+    "selector": ".report-stat-card"
   },
   {
     "order": 1860,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".stat-icon"
+    "selector": ".stat-card-top"
   },
   {
     "order": 1861,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".stat-value"
+    "selector": ".stat-icon"
   },
   {
     "order": 1862,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".stat-desc"
+    "selector": ".stat-value"
   },
   {
     "order": 1863,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-card-container"
+    "selector": ".stat-desc"
   },
   {
     "order": 1864,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-chart-header"
+    "selector": ".histogram-card-container"
   },
   {
     "order": 1865,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".chart-header-left"
+    "selector": ".histogram-chart-header"
   },
   {
     "order": 1866,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".chart-title"
+    "selector": ".chart-header-left"
   },
   {
     "order": 1867,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".chart-title svg"
+    "selector": ".chart-title"
   },
   {
     "order": 1868,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".chart-subtitle"
+    "selector": ".chart-title svg"
   },
   {
     "order": 1869,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-svg-wrapper"
+    "selector": ".chart-subtitle"
   },
   {
     "order": 1870,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-svg"
+    "selector": ".histogram-svg-wrapper"
   },
   {
     "order": 1871,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-grid-line line"
+    "selector": ".histogram-svg"
   },
   {
     "order": 1872,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-grid-line:first-child line"
+    "selector": ".histogram-grid-line line"
   },
   {
     "order": 1873,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-y-axis-label"
+    "selector": ".histogram-grid-line:first-child line"
   },
   {
     "order": 1874,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-baseline"
+    "selector": ".histogram-y-axis-label"
   },
   {
     "order": 1875,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-hover-slot"
+    "selector": ".histogram-baseline"
   },
   {
     "order": 1876,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-bucket-col:hover .histogram-hover-slot"
+    "selector": ".histogram-hover-slot"
   },
   {
     "order": 1877,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-bucket-col.active .histogram-hover-slot"
+    "selector": ".histogram-bucket-col:hover .histogram-hover-slot"
   },
   {
     "order": 1878,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-bar"
+    "selector": ".histogram-bucket-col.active .histogram-hover-slot"
   },
   {
     "order": 1879,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-bar:hover"
+    "selector": ".histogram-bar"
   },
   {
     "order": 1880,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-bar.bar-selected"
+    "selector": ".histogram-bar:hover"
   },
   {
     "order": 1881,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-count-label"
+    "selector": ".histogram-bar.bar-selected"
   },
   {
     "order": 1882,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-axis-label"
+    "selector": ".histogram-count-label"
   },
   {
     "order": 1883,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-bucket-col.active .histogram-axis-label"
+    "selector": ".histogram-axis-label"
   },
   {
     "order": 1884,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-chart-footer"
+    "selector": ".histogram-bucket-col.active .histogram-axis-label"
   },
   {
     "order": 1885,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".chart-hint"
+    "selector": ".histogram-chart-footer"
   },
   {
     "order": 1886,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-empty-state"
+    "selector": ".chart-hint"
   },
   {
     "order": 1887,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-loading-container"
+    "selector": ".report-empty-state"
   },
   {
     "order": 1888,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skeleton-pulse .skeleton-card"
+    "selector": ".report-loading-container"
   },
   {
     "order": 1889,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skeleton-line"
+    "selector": ".skeleton-pulse .skeleton-card"
   },
   {
     "order": 1890,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skeleton-line.short"
+    "selector": ".skeleton-line"
   },
   {
     "order": 1891,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skeleton-line.large"
+    "selector": ".skeleton-line.short"
   },
   {
     "order": 1892,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skeleton-line.medium"
+    "selector": ".skeleton-line.large"
   },
   {
     "order": 1893,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".skeleton-chart-box"
+    "selector": ".skeleton-line.medium"
   },
   {
     "order": 1894,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-error-panel"
+    "selector": ".skeleton-chart-box"
   },
   {
     "order": 1895,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-drilldown-split-area"
+    "selector": ".report-error-panel"
   },
   {
     "order": 1896,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".histogram-card-slot"
+    "selector": ".histogram-drilldown-split-area"
   },
   {
     "order": 1897,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".report-drilldown-slot"
+    "selector": ".histogram-card-slot"
   },
   {
     "order": 1898,
+    "source": "11-analytics.css",
+    "conditions": [],
+    "selector": ".report-drilldown-slot"
+  },
+  {
+    "order": 1899,
     "source": "11-analytics.css",
     "conditions": [
       "(max-width: 1100px)"
@@ -11836,90 +11842,82 @@
     "selector": ".histogram-drilldown-split-area"
   },
   {
-    "order": 1899,
+    "order": 1900,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".report-drilldown-container"
   },
   {
-    "order": 1900,
+    "order": 1901,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-card"
   },
   {
-    "order": 1901,
+    "order": 1902,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-header"
   },
   {
-    "order": 1902,
+    "order": 1903,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-title"
   },
   {
-    "order": 1903,
+    "order": 1904,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-count"
   },
   {
-    "order": 1904,
+    "order": 1905,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-empty"
   },
   {
-    "order": 1905,
+    "order": 1906,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-badge-all"
   },
   {
-    "order": 1906,
+    "order": 1907,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-table-wrapper"
   },
   {
-    "order": 1907,
+    "order": 1908,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-table"
   },
   {
-    "order": 1908,
+    "order": 1909,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-table th"
   },
   {
-    "order": 1909,
+    "order": 1910,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-table td"
   },
   {
-    "order": 1910,
+    "order": 1911,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".drilldown-table tr:hover td"
   },
   {
-    "order": 1911,
+    "order": 1912,
     "source": "11-analytics.css",
     "conditions": [],
     "selector": ".student-score-cell"
-  },
-  {
-    "order": 1912,
-    "source": "11-analytics.css",
-    "conditions": [
-      "print"
-    ],
-    "selector": "header, .navbar, .navbar-menu, .control-toolbar, .report-header-actions, .skill-tab-btn:not(.active), .chart-hint, .btn-close-drilldown"
   },
   {
     "order": 1913,
@@ -11927,7 +11925,7 @@
     "conditions": [
       "print"
     ],
-    "selector": "body, main"
+    "selector": "header, .navbar, .navbar-menu, .control-toolbar, .report-header-actions, .skill-tab-btn:not(.active), .chart-hint, .btn-close-drilldown"
   },
   {
     "order": 1914,
@@ -11935,7 +11933,7 @@
     "conditions": [
       "print"
     ],
-    "selector": ".score-distribution-view"
+    "selector": "body, main"
   },
   {
     "order": 1915,
@@ -11943,987 +11941,987 @@
     "conditions": [
       "print"
     ],
-    "selector": ".report-header-toolbar, .histogram-card-container, .drilldown-card, .report-metric-card, .report-stat-card"
+    "selector": ".score-distribution-view"
   },
   {
     "order": 1916,
     "source": "11-analytics.css",
-    "conditions": [],
-    "selector": ".item-analysis-container"
+    "conditions": [
+      "print"
+    ],
+    "selector": ".report-header-toolbar, .histogram-card-container, .drilldown-card, .report-metric-card, .report-stat-card"
   },
   {
     "order": 1917,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-analysis-toolbar"
+    "selector": ".item-analysis-container"
   },
   {
     "order": 1918,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-skill-tabs"
+    "selector": ".item-analysis-toolbar"
   },
   {
     "order": 1919,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-filter-tab"
+    "selector": ".item-skill-tabs"
   },
   {
     "order": 1920,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-filter-tab:hover:not(.active)"
+    "selector": ".item-filter-tab"
   },
   {
     "order": 1921,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-filter-tab.active"
+    "selector": ".item-filter-tab:hover:not(.active)"
   },
   {
     "order": 1922,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".tab-count"
+    "selector": ".item-filter-tab.active"
   },
   {
     "order": 1923,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-sort-controls"
+    "selector": ".tab-count"
   },
   {
     "order": 1924,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".sort-label"
+    "selector": ".item-sort-controls"
   },
   {
     "order": 1925,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-sort-btn"
+    "selector": ".sort-label"
   },
   {
     "order": 1926,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-sort-btn:hover:not(.active)"
+    "selector": ".item-sort-btn"
   },
   {
     "order": 1927,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-sort-btn.active"
+    "selector": ".item-sort-btn:hover:not(.active)"
   },
   {
     "order": 1928,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-cards-list"
+    "selector": ".item-sort-btn.active"
   },
   {
     "order": 1929,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-card"
+    "selector": ".item-cards-list"
   },
   {
     "order": 1930,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-card:hover"
+    "selector": ".item-card"
   },
   {
     "order": 1931,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-card.card-expanded"
+    "selector": ".item-card:hover"
   },
   {
     "order": 1932,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-card-header"
+    "selector": ".item-card.card-expanded"
   },
   {
     "order": 1933,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-card-header:hover"
+    "selector": ".item-card-header"
   },
   {
     "order": 1934,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-header-left"
+    "selector": ".item-card-header:hover"
   },
   {
     "order": 1935,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-position-badge"
+    "selector": ".item-header-left"
   },
   {
     "order": 1936,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-skill-tag"
+    "selector": ".item-position-badge"
   },
   {
     "order": 1937,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-prompt-snippet"
+    "selector": ".item-skill-tag"
   },
   {
     "order": 1938,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-header-center"
+    "selector": ".item-prompt-snippet"
   },
   {
     "order": 1939,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-dist-bar"
+    "selector": ".item-header-center"
   },
   {
     "order": 1940,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".bar-segment-correct"
+    "selector": ".item-dist-bar"
   },
   {
     "order": 1941,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".bar-segment-partial"
+    "selector": ".bar-segment-correct"
   },
   {
     "order": 1942,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".bar-segment-incorrect"
+    "selector": ".bar-segment-partial"
   },
   {
     "order": 1943,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".bar-segment-unanswered"
+    "selector": ".bar-segment-incorrect"
   },
   {
     "order": 1944,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".bar-segment-empty"
+    "selector": ".bar-segment-unanswered"
   },
   {
     "order": 1945,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-header-right"
+    "selector": ".bar-segment-empty"
   },
   {
     "order": 1946,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-error-badge"
+    "selector": ".item-header-right"
   },
   {
     "order": 1947,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".badge-danger-soft"
+    "selector": ".item-error-badge"
   },
   {
     "order": 1948,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".badge-warning-soft"
+    "selector": ".badge-danger-soft"
   },
   {
     "order": 1949,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".badge-neutral-soft"
+    "selector": ".badge-warning-soft"
   },
   {
     "order": 1950,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".error-count-text"
+    "selector": ".badge-neutral-soft"
   },
   {
     "order": 1951,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".error-rate-text"
+    "selector": ".error-count-text"
   },
   {
     "order": 1952,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".btn-item-accordion"
+    "selector": ".error-rate-text"
   },
   {
     "order": 1953,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".btn-item-accordion:hover"
+    "selector": ".btn-item-accordion"
   },
   {
     "order": 1954,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-card-drawer"
+    "selector": ".btn-item-accordion:hover"
   },
   {
     "order": 1955,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-detail-section"
+    "selector": ".item-card-drawer"
   },
   {
     "order": 1956,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".detail-subtitle"
+    "selector": ".item-detail-section"
   },
   {
     "order": 1957,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".expected-answer-box"
+    "selector": ".detail-subtitle"
   },
   {
     "order": 1958,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".expected-answer-content code"
+    "selector": ".expected-answer-box"
   },
   {
     "order": 1959,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".common-wrong-pills"
+    "selector": ".expected-answer-content code"
   },
   {
     "order": 1960,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".wrong-pill"
+    "selector": ".common-wrong-pills"
   },
   {
     "order": 1961,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".pill-answer"
+    "selector": ".wrong-pill"
   },
   {
     "order": 1962,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".pill-count"
+    "selector": ".pill-answer"
   },
   {
     "order": 1963,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-wrong-table-wrapper"
+    "selector": ".pill-count"
   },
   {
     "order": 1964,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".table-compact th, .table-compact td"
+    "selector": ".item-wrong-table-wrapper"
   },
   {
     "order": 1965,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".badge-status"
+    "selector": ".table-compact th, .table-compact td"
   },
   {
     "order": 1966,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".status-incorrect"
+    "selector": ".badge-status"
   },
   {
     "order": 1967,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".status-partial"
+    "selector": ".status-incorrect"
   },
   {
     "order": 1968,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".status-unanswered"
+    "selector": ".status-partial"
   },
   {
     "order": 1969,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".item-analysis-state-box"
+    "selector": ".status-unanswered"
   },
   {
     "order": 1970,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".state-title"
+    "selector": ".item-analysis-state-box"
   },
   {
     "order": 1971,
     "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".state-desc"
+    "selector": ".state-title"
   },
   {
     "order": 1972,
-    "source": "12-context-and-assessment.css",
+    "source": "11-analytics.css",
     "conditions": [],
-    "selector": ".exercise-reference-context-field"
+    "selector": ".state-desc"
   },
   {
     "order": 1973,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".exercise-reference-context-field:focus-within"
+    "selector": ".exercise-reference-context-field"
   },
   {
     "order": 1974,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".ai-inherited-context-notice"
+    "selector": ".exercise-reference-context-field:focus-within"
   },
   {
     "order": 1975,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn-toggle-custom-item-context"
+    "selector": ".ai-inherited-context-notice"
   },
   {
     "order": 1976,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn-toggle-custom-item-context:hover"
+    "selector": ".btn-toggle-custom-item-context"
   },
   {
     "order": 1977,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".candidate-sim-overlay"
+    "selector": ".btn-toggle-custom-item-context:hover"
   },
   {
     "order": 1978,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".candidate-sim-modal, .block-csv-modal, .quick-csv-guide-modal"
+    "selector": ".candidate-sim-overlay"
   },
   {
     "order": 1979,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".block-csv-modal"
+    "selector": ".candidate-sim-modal, .block-csv-modal, .quick-csv-guide-modal"
   },
   {
     "order": 1980,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".quick-csv-guide-modal"
+    "selector": ".block-csv-modal"
   },
   {
     "order": 1981,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn.btn-view-csv-guide, .btn-ghost-subtle.btn-view-csv-guide"
+    "selector": ".quick-csv-guide-modal"
   },
   {
     "order": 1982,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn.btn-view-csv-guide:hover, .btn-ghost-subtle.btn-view-csv-guide:hover"
+    "selector": ".btn.btn-view-csv-guide, .btn-ghost-subtle.btn-view-csv-guide"
   },
   {
     "order": 1983,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".quick-guide-table"
+    "selector": ".btn.btn-view-csv-guide:hover, .btn-ghost-subtle.btn-view-csv-guide:hover"
   },
   {
     "order": 1984,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".quick-guide-table th"
+    "selector": ".quick-guide-table"
   },
   {
     "order": 1985,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".quick-guide-table td"
+    "selector": ".quick-guide-table th"
   },
   {
     "order": 1986,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".quick-guide-table tr:nth-child(2n) td"
+    "selector": ".quick-guide-table td"
   },
   {
     "order": 1987,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".page-title-bar[hidden]"
+    "selector": ".quick-guide-table tr:nth-child(2n) td"
   },
   {
     "order": 1988,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-header"
+    "selector": ".page-title-bar[hidden]"
   },
   {
     "order": 1989,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-header-top"
+    "selector": ".assessment-header"
   },
   {
     "order": 1990,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn-back-dashboard"
+    "selector": ".assessment-header-top"
   },
   {
     "order": 1991,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn-back-dashboard:hover"
+    "selector": ".btn-back-dashboard"
   },
   {
     "order": 1992,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-breadcrumb"
+    "selector": ".btn-back-dashboard:hover"
   },
   {
     "order": 1993,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-breadcrumb .crumb-class"
+    "selector": ".assessment-breadcrumb"
   },
   {
     "order": 1994,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-breadcrumb .crumb-separator"
+    "selector": ".assessment-breadcrumb .crumb-class"
   },
   {
     "order": 1995,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-breadcrumb .crumb-test"
+    "selector": ".assessment-breadcrumb .crumb-separator"
   },
   {
     "order": 1996,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-breadcrumb .crumb-badge"
+    "selector": ".assessment-breadcrumb .crumb-test"
   },
   {
     "order": 1997,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-nav-tabs"
+    "selector": ".assessment-breadcrumb .crumb-badge"
   },
   {
     "order": 1998,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn"
+    "selector": ".assessment-nav-tabs"
   },
   {
     "order": 1999,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn:hover:not(:disabled)"
+    "selector": ".assessment-tab-btn"
   },
   {
     "order": 2000,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn:hover svg"
+    "selector": ".assessment-tab-btn:hover:not(:disabled)"
   },
   {
     "order": 2001,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn:active"
+    "selector": ".assessment-tab-btn:hover svg"
   },
   {
     "order": 2002,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn.active"
+    "selector": ".assessment-tab-btn:active"
   },
   {
     "order": 2003,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn.active:hover:not(:disabled)"
+    "selector": ".assessment-tab-btn.active"
   },
   {
     "order": 2004,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-btn.active svg"
+    "selector": ".assessment-tab-btn.active:hover:not(:disabled)"
   },
   {
     "order": 2005,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".assessment-tab-panel[hidden]"
+    "selector": ".assessment-tab-btn.active svg"
   },
   {
     "order": 2006,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".report-kpi-grid"
+    "selector": ".assessment-tab-panel[hidden]"
   },
   {
     "order": 2007,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".clickable-kpi-card"
+    "selector": ".report-kpi-grid"
   },
   {
     "order": 2008,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".clickable-kpi-card:hover"
+    "selector": ".clickable-kpi-card"
   },
   {
     "order": 2009,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".clickable-kpi-card:focus-visible"
+    "selector": ".clickable-kpi-card:hover"
   },
   {
     "order": 2010,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".retake-action-wrap"
+    "selector": ".clickable-kpi-card:focus-visible"
   },
   {
     "order": 2011,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".retake-badge"
+    "selector": ".retake-action-wrap"
   },
   {
     "order": 2012,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".retake-badge.active"
+    "selector": ".retake-badge"
   },
   {
     "order": 2013,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn-retake-renew"
+    "selector": ".retake-badge.active"
   },
   {
     "order": 2014,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn-retake-renew:hover"
+    "selector": ".btn-retake-renew"
   },
   {
     "order": 2015,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".meta-badge.badge-retake-grant"
+    "selector": ".btn-retake-renew:hover"
   },
   {
     "order": 2016,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".prompt-help-text"
+    "selector": ".meta-badge.badge-retake-grant"
   },
   {
     "order": 2017,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-ctx-prompt"
+    "selector": ".prompt-help-text"
   },
   {
     "order": 2018,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-ctx-help"
+    "selector": ".modal-ctx-prompt"
   },
   {
     "order": 2019,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-ctx-answer"
+    "selector": ".modal-ctx-help"
   },
   {
     "order": 2020,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-ctx-answer.modal-ctx-answer-expected"
+    "selector": ".modal-ctx-answer"
   },
   {
     "order": 2021,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-ctx-feedback"
+    "selector": ".modal-ctx-answer.modal-ctx-answer-expected"
   },
   {
     "order": 2022,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-head"
+    "selector": ".modal-ctx-feedback"
   },
   {
     "order": 2023,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-head h4"
+    "selector": ".modal-override-head"
   },
   {
     "order": 2024,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-score-row"
+    "selector": ".modal-override-head h4"
   },
   {
     "order": 2025,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-block input.modal-override-score-input"
+    "selector": ".modal-override-score-row"
   },
   {
     "order": 2026,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-label"
+    "selector": ".modal-override-block input.modal-override-score-input"
   },
   {
     "order": 2027,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-label.modal-override-label-block"
+    "selector": ".modal-override-label"
   },
   {
     "order": 2028,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-max"
+    "selector": ".modal-override-label.modal-override-label-block"
   },
   {
     "order": 2029,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-feedback-row"
+    "selector": ".modal-override-max"
   },
   {
     "order": 2030,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".modal-override-actions"
+    "selector": ".modal-override-feedback-row"
   },
   {
     "order": 2031,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".batch-preview-row-text"
+    "selector": ".modal-override-actions"
   },
   {
     "order": 2032,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".batch-preview-row-meta"
+    "selector": ".batch-preview-row-text"
   },
   {
     "order": 2033,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".btn.btn-copy-sample.is-copied"
+    "selector": ".batch-preview-row-meta"
   },
   {
     "order": 2034,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".pictorial-thumb-preview .pictorial-preview-img"
+    "selector": ".btn.btn-copy-sample.is-copied"
   },
   {
     "order": 2035,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".pictorial-thumb-preview .pictorial-preview-error:not([hidden])"
+    "selector": ".pictorial-thumb-preview .pictorial-preview-img"
   },
   {
     "order": 2036,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".specific-classes-container:not([hidden])"
+    "selector": ".pictorial-thumb-preview .pictorial-preview-error:not([hidden])"
   },
   {
     "order": 2037,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rich-editor__code:not([hidden]), .rich-editor-code:not([hidden])"
+    "selector": ".specific-classes-container:not([hidden])"
   },
   {
     "order": 2038,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rich-editor__error.popup-image-error:not([hidden])"
+    "selector": ".rich-editor__code:not([hidden]), .rich-editor-code:not([hidden])"
   },
   {
     "order": 2039,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-card"
+    "selector": ".rich-editor__error.popup-image-error:not([hidden])"
   },
   {
     "order": 2040,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-body"
+    "selector": ".rw-card"
   },
   {
     "order": 2041,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-footer"
+    "selector": ".rw-body"
   },
   {
     "order": 2042,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-spacer"
+    "selector": ".rw-footer"
   },
   {
     "order": 2043,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-stepper"
+    "selector": ".rw-spacer"
   },
   {
     "order": 2044,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-step"
+    "selector": ".rw-stepper"
   },
   {
     "order": 2045,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-step-number"
+    "selector": ".rw-step"
   },
   {
     "order": 2046,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-step.is-current"
+    "selector": ".rw-step-number"
   },
   {
     "order": 2047,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-step.is-done"
+    "selector": ".rw-step.is-current"
   },
   {
     "order": 2048,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-lead"
+    "selector": ".rw-step.is-done"
   },
   {
     "order": 2049,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-muted"
+    "selector": ".rw-lead"
   },
   {
     "order": 2050,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-error, .rw-errors:not(:empty)"
+    "selector": ".rw-muted"
   },
   {
     "order": 2051,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-family"
+    "selector": ".rw-error, .rw-errors:not(:empty)"
   },
   {
     "order": 2052,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-family legend"
+    "selector": ".rw-family"
   },
   {
     "order": 2053,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-grid, .rw-level-grid"
+    "selector": ".rw-family legend"
   },
   {
     "order": 2054,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-card, .rw-level-card"
+    "selector": ".rw-variant-grid, .rw-level-grid"
   },
   {
     "order": 2055,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-card input, .rw-level-card input"
+    "selector": ".rw-variant-card, .rw-level-card"
   },
   {
     "order": 2056,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-card:focus-within, .rw-level-card:focus-within"
+    "selector": ".rw-variant-card input, .rw-level-card input"
   },
   {
     "order": 2057,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-card.is-selected, .rw-level-card.is-selected"
+    "selector": ".rw-variant-card:focus-within, .rw-level-card:focus-within"
   },
   {
     "order": 2058,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-title"
+    "selector": ".rw-variant-card.is-selected, .rw-level-card.is-selected"
   },
   {
     "order": 2059,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-desc"
+    "selector": ".rw-variant-title"
   },
   {
     "order": 2060,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-variant-example"
+    "selector": ".rw-variant-desc"
   },
   {
     "order": 2061,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-subtitle"
+    "selector": ".rw-variant-example"
   },
   {
     "order": 2062,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-summary"
+    "selector": ".rw-subtitle"
   },
   {
     "order": 2063,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-summary li"
+    "selector": ".rw-summary"
   },
   {
     "order": 2064,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-field"
+    "selector": ".rw-summary li"
   },
   {
     "order": 2065,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-input"
+    "selector": ".rw-field"
   },
   {
     "order": 2066,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-input-score"
+    "selector": ".rw-input"
   },
   {
     "order": 2067,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-question"
+    "selector": ".rw-input-score"
   },
   {
     "order": 2068,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-question-head"
+    "selector": ".rw-question"
   },
   {
     "order": 2069,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-question-head h4"
+    "selector": ".rw-question-head"
   },
   {
     "order": 2070,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-requirements"
+    "selector": ".rw-question-head h4"
   },
   {
     "order": 2071,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-requirement-row"
+    "selector": ".rw-requirements"
   },
   {
     "order": 2072,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-advanced"
+    "selector": ".rw-requirement-row"
   },
   {
     "order": 2073,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-advanced summary"
+    "selector": ".rw-advanced"
   },
   {
     "order": 2074,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-sandbox-result"
+    "selector": ".rw-advanced summary"
   },
   {
     "order": 2075,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-result"
+    "selector": ".rw-sandbox-result"
   },
   {
     "order": 2076,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-card-head"
+    "selector": ".rw-result"
   },
   {
     "order": 2077,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".rw-chip"
+    "selector": ".rw-card-head"
   },
   {
     "order": 2078,
     "source": "12-context-and-assessment.css",
-    "conditions": [
-      "(max-width: 640px)"
-    ],
-    "selector": ".rw-stepper"
+    "conditions": [],
+    "selector": ".rw-chip"
   },
   {
     "order": 2079,
@@ -12931,118 +12929,126 @@
     "conditions": [
       "(max-width: 640px)"
     ],
-    "selector": ".rw-requirement-row"
+    "selector": ".rw-stepper"
   },
   {
     "order": 2080,
     "source": "12-context-and-assessment.css",
-    "conditions": [],
-    "selector": ".cbt-writing-aid"
+    "conditions": [
+      "(max-width: 640px)"
+    ],
+    "selector": ".rw-requirement-row"
   },
   {
     "order": 2081,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".cbt-writing-aid h4"
+    "selector": ".cbt-writing-aid"
   },
   {
     "order": 2082,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".cbt-writing-aid ol"
+    "selector": ".cbt-writing-aid h4"
   },
   {
     "order": 2083,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".cbt-writing-aid p"
+    "selector": ".cbt-writing-aid ol"
   },
   {
     "order": 2084,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".cbt-writing-aid-note"
+    "selector": ".cbt-writing-aid p"
   },
   {
     "order": 2085,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".cbt-vocab-chips"
+    "selector": ".cbt-writing-aid-note"
   },
   {
     "order": 2086,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".cbt-vocab-chips li"
+    "selector": ".cbt-vocab-chips"
   },
   {
     "order": 2087,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-list"
+    "selector": ".cbt-vocab-chips li"
   },
   {
     "order": 2088,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-row"
+    "selector": ".req-list"
   },
   {
     "order": 2089,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-name"
+    "selector": ".req-row"
   },
   {
     "order": 2090,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-evidence"
+    "selector": ".req-name"
   },
   {
     "order": 2091,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-note"
+    "selector": ".req-evidence"
   },
   {
     "order": 2092,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-score"
+    "selector": ".req-note"
   },
   {
     "order": 2093,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-score-input"
+    "selector": ".req-score"
   },
   {
     "order": 2094,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-denom"
+    "selector": ".req-score-input"
   },
   {
     "order": 2095,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-ai"
+    "selector": ".req-denom"
   },
   {
     "order": 2096,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".req-errors"
+    "selector": ".req-ai"
   },
   {
     "order": 2097,
     "source": "12-context-and-assessment.css",
     "conditions": [],
-    "selector": ".score-by-requirement-hint"
+    "selector": ".req-errors"
   },
   {
     "order": 2098,
+    "source": "12-context-and-assessment.css",
+    "conditions": [],
+    "selector": ".score-by-requirement-hint"
+  },
+  {
+    "order": 2099,
     "source": "12-context-and-assessment.css",
     "conditions": [
       "(max-width: 640px)"
@@ -13050,199 +13056,199 @@
     "selector": ".req-row"
   },
   {
-    "order": 2099,
+    "order": 2100,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".rw-shared-context"
   },
   {
-    "order": 2100,
+    "order": 2101,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".rw-shared-preview"
   },
   {
-    "order": 2101,
+    "order": 2102,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".rw-shared-preview summary"
   },
   {
-    "order": 2102,
+    "order": 2103,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".rw-shared-preview p"
   },
   {
-    "order": 2103,
+    "order": 2104,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-preview"
   },
   {
-    "order": 2104,
+    "order": 2105,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-summary"
   },
   {
-    "order": 2105,
+    "order": 2106,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-chip"
   },
   {
-    "order": 2106,
+    "order": 2107,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-chip.is-ok"
   },
   {
-    "order": 2107,
+    "order": 2108,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-chip.is-warning"
   },
   {
-    "order": 2108,
+    "order": 2109,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-chip.is-error"
   },
   {
-    "order": 2109,
+    "order": 2110,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-action"
   },
   {
-    "order": 2110,
+    "order": 2111,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-notices"
   },
   {
-    "order": 2111,
+    "order": 2112,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-table-wrap"
   },
   {
-    "order": 2112,
+    "order": 2113,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-table"
   },
   {
-    "order": 2113,
+    "order": 2114,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-table th, .import-table td"
   },
   {
-    "order": 2114,
+    "order": 2115,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-table th"
   },
   {
-    "order": 2115,
+    "order": 2116,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-line"
   },
   {
-    "order": 2116,
+    "order": 2117,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-status"
   },
   {
-    "order": 2117,
+    "order": 2118,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-badge"
   },
   {
-    "order": 2118,
+    "order": 2119,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-badge.is-error"
   },
   {
-    "order": 2119,
+    "order": 2120,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-badge.is-warning"
   },
   {
-    "order": 2120,
+    "order": 2121,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-row.is-error"
   },
   {
-    "order": 2121,
+    "order": 2122,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-messages"
   },
   {
-    "order": 2122,
+    "order": 2123,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-hint"
   },
   {
-    "order": 2123,
+    "order": 2124,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-more, .import-preview-empty"
   },
   {
-    "order": 2124,
+    "order": 2125,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-body"
   },
   {
-    "order": 2125,
+    "order": 2126,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-section-title"
   },
   {
-    "order": 2126,
+    "order": 2127,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-list"
   },
   {
-    "order": 2127,
+    "order": 2128,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-list li"
   },
   {
-    "order": 2128,
+    "order": 2129,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-downloads"
   },
   {
-    "order": 2129,
+    "order": 2130,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-toc"
   },
   {
-    "order": 2130,
+    "order": 2131,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-toc-chip"
   },
   {
-    "order": 2131,
+    "order": 2132,
     "source": "12-context-and-assessment.css",
     "conditions": [
       "(hover: hover)"
@@ -13250,133 +13256,133 @@
     "selector": ".guide-toc-chip:hover"
   },
   {
-    "order": 2132,
+    "order": 2133,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-type"
   },
   {
-    "order": 2133,
+    "order": 2134,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-type.is-focus"
   },
   {
-    "order": 2134,
+    "order": 2135,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-type-head"
   },
   {
-    "order": 2135,
+    "order": 2136,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-type-title"
   },
   {
-    "order": 2136,
+    "order": 2137,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-type-family"
   },
   {
-    "order": 2137,
+    "order": 2138,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-student"
   },
   {
-    "order": 2138,
+    "order": 2139,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-subtitle"
   },
   {
-    "order": 2139,
+    "order": 2140,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-table-wrap"
   },
   {
-    "order": 2140,
+    "order": 2141,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-table"
   },
   {
-    "order": 2141,
+    "order": 2142,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-table th, .guide-table td"
   },
   {
-    "order": 2142,
+    "order": 2143,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-table th"
   },
   {
-    "order": 2143,
+    "order": 2144,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".guide-mistakes"
   },
   {
-    "order": 2144,
+    "order": 2145,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".add-item-shortcuts"
   },
   {
-    "order": 2145,
+    "order": 2146,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".add-item-shortcuts summary"
   },
   {
-    "order": 2146,
+    "order": 2147,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".add-item-shortcuts .add-item-buttons"
   },
   {
-    "order": 2147,
+    "order": 2148,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-overlay .aq-dialog"
   },
   {
-    "order": 2148,
+    "order": 2149,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-body"
   },
   {
-    "order": 2149,
+    "order": 2150,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-family"
   },
   {
-    "order": 2150,
+    "order": 2151,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-family h4"
   },
   {
-    "order": 2151,
+    "order": 2152,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-type-grid"
   },
   {
-    "order": 2152,
+    "order": 2153,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-type-btn"
   },
   {
-    "order": 2153,
+    "order": 2154,
     "source": "12-context-and-assessment.css",
     "conditions": [
       "(hover: hover)"
@@ -13384,37 +13390,37 @@
     "selector": ".aq-type-btn:hover"
   },
   {
-    "order": 2154,
+    "order": 2155,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-chosen"
   },
   {
-    "order": 2155,
+    "order": 2156,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-points"
   },
   {
-    "order": 2156,
+    "order": 2157,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-points input"
   },
   {
-    "order": 2157,
+    "order": 2158,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-panel"
   },
   {
-    "order": 2158,
+    "order": 2159,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-single"
   },
   {
-    "order": 2159,
+    "order": 2160,
     "source": "12-context-and-assessment.css",
     "conditions": [
       "(max-width: 800px)"
@@ -13422,277 +13428,277 @@
     "selector": ".aq-single"
   },
   {
-    "order": 2160,
+    "order": 2161,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-form-row"
   },
   {
-    "order": 2161,
+    "order": 2162,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-required"
   },
   {
-    "order": 2162,
+    "order": 2163,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-note-text"
   },
   {
-    "order": 2163,
+    "order": 2164,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-side"
   },
   {
-    "order": 2164,
+    "order": 2165,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-side h5"
   },
   {
-    "order": 2165,
+    "order": 2166,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-card"
   },
   {
-    "order": 2166,
+    "order": 2167,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-prompt"
   },
   {
-    "order": 2167,
+    "order": 2168,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-options"
   },
   {
-    "order": 2168,
+    "order": 2169,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-meta, .aq-preview-points"
   },
   {
-    "order": 2169,
+    "order": 2170,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-tokens"
   },
   {
-    "order": 2170,
+    "order": 2171,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-token"
   },
   {
-    "order": 2171,
+    "order": 2172,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-input"
   },
   {
-    "order": 2172,
+    "order": 2173,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-preview-textarea"
   },
   {
-    "order": 2173,
+    "order": 2174,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-message-list"
   },
   {
-    "order": 2174,
+    "order": 2175,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-message-list .is-error"
   },
   {
-    "order": 2175,
+    "order": 2176,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-note"
   },
   {
-    "order": 2176,
+    "order": 2177,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-bulk-input textarea"
   },
   {
-    "order": 2177,
+    "order": 2178,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-quick-label"
   },
   {
-    "order": 2178,
+    "order": 2179,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-table-scroll"
   },
   {
-    "order": 2179,
+    "order": 2180,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-grid"
   },
   {
-    "order": 2180,
+    "order": 2181,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-grid th, .aq-grid td"
   },
   {
-    "order": 2181,
+    "order": 2182,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-grid th"
   },
   {
-    "order": 2182,
+    "order": 2183,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-cell"
   },
   {
-    "order": 2183,
+    "order": 2184,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-status"
   },
   {
-    "order": 2184,
+    "order": 2185,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-status.is-error"
   },
   {
-    "order": 2185,
+    "order": 2186,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-status.is-warning"
   },
   {
-    "order": 2186,
+    "order": 2187,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-row-messages"
   },
   {
-    "order": 2187,
+    "order": 2188,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-grid-empty"
   },
   {
-    "order": 2188,
+    "order": 2189,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-bulk-summary"
   },
   {
-    "order": 2189,
+    "order": 2190,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-file-actions"
   },
   {
-    "order": 2190,
+    "order": 2191,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-footer"
   },
   {
-    "order": 2191,
+    "order": 2192,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-footer-actions"
   },
   {
-    "order": 2192,
+    "order": 2193,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-added"
   },
   {
-    "order": 2193,
+    "order": 2194,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-dialog > .csv-layout-header"
   },
   {
-    "order": 2194,
+    "order": 2195,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-dialog .aq-body"
   },
   {
-    "order": 2195,
+    "order": 2196,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-dialog .aq-footer"
   },
   {
-    "order": 2196,
+    "order": 2197,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-points input"
   },
   {
-    "order": 2197,
+    "order": 2198,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-sticky"
   },
   {
-    "order": 2198,
+    "order": 2199,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-points"
   },
   {
-    "order": 2199,
+    "order": 2200,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-undo-toast"
   },
   {
-    "order": 2200,
+    "order": 2201,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".import-undo-label"
   },
   {
-    "order": 2201,
+    "order": 2202,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-media-row"
   },
   {
-    "order": 2202,
+    "order": 2203,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-media-base"
   },
   {
-    "order": 2203,
+    "order": 2204,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".aq-media-base input"
   },
   {
-    "order": 2204,
+    "order": 2205,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".ti-block"
   },
   {
-    "order": 2205,
+    "order": 2206,
     "source": "12-context-and-assessment.css",
     "conditions": [],
     "selector": ".ti-block summary"

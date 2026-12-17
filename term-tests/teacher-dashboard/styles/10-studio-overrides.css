@@ -762,6 +762,8 @@ button.btn-icon:disabled,
 .portal-tone-ok { color: #166534; font-weight: 600; }
 .portal-tone-warn { color: #b45309; font-weight: 600; }
 .portal-tone-blocked { color: #b91c1c; font-weight: 600; }
+/* Ghi chú cạnh điểm đẩy lên Portal: chặn trần (thi nâng điểm) hoặc Portal đã có điểm khác. */
+.portal-push-note { color: var(--izone-text-muted); font-size: 12px; }
 .portal-sync input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; box-shadow: none; }
 .portal-sync .portal-sync-row button { width: auto; }
 

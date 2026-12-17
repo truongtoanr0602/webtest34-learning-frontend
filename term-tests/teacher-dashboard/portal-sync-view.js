@@ -39,28 +39,43 @@ const BLOCK_REASON = {
 // Lý do chặn nghĩa là không có ô điểm Portal để so sánh.
 const NO_PORTAL_CELL = new Set(['not_in_portal_class', 'portal_test_missing', 'link_missing']);
 const num = (value) => (value === null || value === undefined ? null : Number(value));
-// Ghi chú khi điểm Portal đã bị chặn theo chuẩn đầu ra (thi nâng điểm).
-function capNote(row, converted) {
+// Ghi chú cạnh điểm đẩy lên Portal: bị chặn trần (thi nâng điểm) hoặc Portal đã có điểm khác (không ghi đè).
+function pushNote(row, converted) {
+    if (row.status === 'mismatch' || row.status === 'changed_after_sync') {
+        return `Portal đã có ${num(row.portalScore) ?? '—'}, không ghi đè`;
+    }
     const cap = num(row.scoreCap);
     const uncapped = num(row.uncappedScore);
-    if (cap === null || converted === null)
-        return '';
-    return uncapped !== null && uncapped > converted ? ` (chặn từ ${uncapped}, trần ${cap})` : ` (trần ${cap})`;
+    return cap !== null && converted !== null && uncapped !== null && uncapped > converted ? `chặn trần ${cap}` : '';
 }
+// Điểm bài Webtest (đạt/tối đa) → quy đổi thang Portal (trước khi chặn) → điểm đẩy lên Portal (sau khi chặn trần).
 export function previewRowView(row) {
     const [statusLabel, tone] = PREVIEW_STATUS[row.status] || [row.status, 'blocked'];
     const earned = num(row.webtestEarned);
     const hasScore = earned !== null && num(row.webtestMaximum) !== null;
     const converted = num(row.convertedScore);
+    const uncapped = num(row.uncappedScore);
     return {
         studentRef: row.studentRef,
         name: row.name || 'Học viên',
         statusLabel, tone,
         selectable: row.status === 'ready',
         reasonText: row.reason ? (BLOCK_REASON[row.reason] || row.reason) : '',
-        webtestText: hasScore ? `${earned}/${num(row.webtestMaximum)}${converted === null ? '' : ` → ${converted}`}${capNote(row, converted)}` : '—',
-        portalText: (row.status === 'blocked' && !hasScore) || NO_PORTAL_CELL.has(row.reason ?? '') ? '—' : (num(row.portalScore) === null ? 'Trống' : String(num(row.portalScore)))
+        webtestText: hasScore ? `${earned}/${num(row.webtestMaximum)}` : '—',
+        convertedText: hasScore && converted !== null ? String(uncapped ?? converted) : '—',
+        pushText: hasScore && converted !== null ? String(converted) : '—',
+        pushNote: hasScore ? pushNote(row, converted) : '',
+        // Bài thi lại chưa gắn cột: máy chủ gửi kèm điểm Portal của cột sẽ gắn (có khoá portalScore) thì vẫn hiện.
+        portalText: (row.status === 'blocked' && !hasScore) || (NO_PORTAL_CELL.has(row.reason ?? '') && !(row.reason === 'link_missing' && 'portalScore' in row))
+            ? '—' : (num(row.portalScore) === null ? 'Trống' : String(num(row.portalScore)))
     };
+}
+// Cột đích trên Portal: 'retake' là cột "(Thi lại)" (thi nâng điểm), còn lại là lần ghi đầu của ô bài gốc.
+export function portalTargetText(slot, testName) {
+    const name = String(testName ?? '').trim();
+    if (!name)
+        return '';
+    return slot === 'retake' ? `Ghi vào cột "${name} (Thi lại)" trên Portal` : `Ghi vào cột bài gốc "${name}" trên Portal`;
 }
 export const selectableRefs = (rows) => rows.filter(r => r.status === 'ready').map(r => r.studentRef);
 // Chỉ vân tay, học viên đã chọn và xác nhận tường minh; không bao giờ gửi điểm hay mã Portal.

@@ -3,7 +3,7 @@
 import type { DashboardRequest, DashboardState } from './dashboard-state.js';
 import type { Lifecycle } from './lifecycle.js';
 import type { PreviewRow } from '../portal-sync-view.js';
-import { portalTestsPath, portalLinkPath, portalSyncPreviewPath, portalSyncPath, portalSyncStatusPath, portalSyncErrorView, previewRowView, selectableRefs, syncRequestBody, syncConfirmMessage, syncResultView, retryRefs, linkedPortalTest, syncSummaryText, scaleWarningText, selectAllState, shouldReloadPreviewAfterSyncError } from '../portal-sync-view.js';
+import { portalTestsPath, portalLinkPath, portalSyncPreviewPath, portalSyncPath, portalSyncStatusPath, portalSyncErrorView, previewRowView, selectableRefs, syncRequestBody, syncConfirmMessage, syncResultView, retryRefs, linkedPortalTest, syncSummaryText, scaleWarningText, selectAllState, shouldReloadPreviewAfterSyncError, portalTargetText } from '../portal-sync-view.js';
 
 type PortalError = { code?: string, message?: string, status?: number };
 interface PortalTest { portalClassTestId: number | string, name: string, maxScore: number, linkedAssignmentId?: string | null }
@@ -49,6 +49,9 @@ export function createPortalPanel({ root, lifecycle, state, request, document, w
     const preview = portal.preview;
     box.hidden = !preview;
     if (!preview) return;
+    const target = portalEl('portal-target');
+    target.textContent = portalTargetText(preview.slot, portal.link?.name);
+    target.hidden = !target.textContent;
     for (const raw of preview.rows as PreviewRow[]) {
       const view = previewRowView(raw);
       const result = portal.sync.has(raw.studentRef) ? syncResultView(portal.sync.get(raw.studentRef)!) : null;
@@ -66,6 +69,19 @@ export function createPortalPanel({ root, lifecycle, state, request, document, w
       tr.append(pick);
       portalCell(tr, view.name);
       portalCell(tr, view.webtestText);
+      portalCell(tr, view.convertedText);
+      // Con số Portal sẽ nhận (in đậm), kèm ghi chú chặn trần hoặc không ghi đè.
+      const push = document.createElement('td');
+      const strong = document.createElement('strong');
+      strong.textContent = view.pushText;
+      push.append(strong);
+      if (view.pushNote) {
+        const note = document.createElement('span');
+        note.className = 'portal-push-note';
+        note.textContent = ` ${view.pushNote}`;
+        push.append(note);
+      }
+      tr.append(push);
       portalCell(tr, view.portalText);
       portalCell(tr, view.reasonText ? `${view.statusLabel}: ${view.reasonText}` : view.statusLabel, view.tone);
       portalCell(tr, result ? [result.statusLabel, result.errorText].filter(Boolean).join(': ') : '', result?.tone);

@@ -7,7 +7,7 @@ import { authHeaders, defaultApiBase } from '../api/teacher.js';
 import { escapeHtml } from '../ui/presentation.js';
 import { formatDashboardScore } from '../results/presentation.js';
 import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } from '../exam-room/presentation.js';
-import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
+import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, portalTargetText, previewRowView, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
 import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, parseExitLimit, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeConfirmCopy, retakeTypeLabel, sessionProgress } from './model.js';
 import { parseCsvRows } from '../studio/content-import.js';
 import { courseCodeOfTestKey, readRetakeImportRows, readRetakePastedRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
@@ -241,18 +241,20 @@ export function mountRetakePage(root) {
         ];
         $('#retake-stats').innerHTML = items.map(([key, n, label, tone]) => `<button type="button" class="retake-stat${filter === key ? ' active' : ''}" data-filter="${key}"${tone && n ? ` data-tone="${tone}"` : ''} aria-pressed="${filter === key}"><b>${n}</b><span>${label}</span></button>`).join('');
     }
+    // Cột "Điểm đẩy lên Portal": chưa đẩy thì là con số Portal sẽ nhận (sau chặn trần nếu thi nâng điểm); đã đẩy là số đọc lại từ Portal.
     function portalCell(row) {
         const p = row.preview;
         if (!p || ['todo', 'doing', 'submitted'].includes(row.state.key))
             return '—';
         if (row.state.key === 'pushed')
-            return `<strong>${escapeHtml(String(p.portalScore))}</strong>`;
+            return `<span class="retake-sub">Đã ghi</span><strong>${escapeHtml(String(p.portalScore))}</strong>`;
         if (p.convertedScore === null || p.convertedScore === undefined)
             return '—';
-        const capped = p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
-        return `<span class="retake-muted">→ ${escapeHtml(String(p.convertedScore))}</span>${capped ? `<span class="retake-sub">chặn từ ${escapeHtml(String(p.uncappedScore))}</span>` : ''}`;
+        const view = previewRowView(p);
+        const capped = view.pushNote.startsWith('chặn trần');
+        return `<strong>${escapeHtml(view.pushText)}</strong>${capped ? `<span class="retake-sub">${escapeHtml(view.pushNote)} (từ ${escapeHtml(view.convertedText)})</span>` : ''}`;
     }
-    // Máy chủ luôn chặn điểm Portal theo mức trần của khối (cả thi bù và thi nâng điểm); nhắc khi điểm quy đổi vượt trần.
+    // Chỉ thi nâng điểm bị chặn theo mức trần của khối (thi bù ghi nguyên điểm); nhắc khi điểm quy đổi vượt trần.
     function capBadge(row) {
         const p = row.preview;
         const over = p && p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
@@ -794,8 +796,7 @@ export function mountRetakePage(root) {
     });
     function columnName(group) {
         const tests = group.suggestion?.candidates || [];
-        const test = tests.find((t) => t.portalClassTestId === group.columnId);
-        return test ? `${test.name}${group.rows[0].retakeType === 'nang_diem' ? ' (Thi lại)' : ''}` : '';
+        return tests.find((t) => t.portalClassTestId === group.columnId)?.name || '';
     }
     function renderPushPlan() {
         const blocked = rows.filter(r => r.state.key === 'error' && plan.some(g => g.assignmentId === r.retakeAssignmentId));
@@ -805,16 +806,20 @@ export function mountRetakePage(root) {
             const column = group.error
                 ? `<p class="retake-error">${escapeHtml(group.error)}</p>`
                 : (group.suggestion?.linkedPortalClassTestId || group.suggestion?.suggested
-                    ? `<span class="retake-muted">ô Portal "${escapeHtml(columnName(group))}"${group.suggestion.linkedPortalClassTestId ? '' : ' · sẽ gắn khi xác nhận'}</span>`
+                    ? `<p class="retake-push-target">${escapeHtml(portalTargetText(first.retakeType === 'nang_diem' ? 'retake' : 'original', columnName(group)))}${group.suggestion.linkedPortalClassTestId ? '' : ' · sẽ gắn khi xác nhận'}</p>`
                     : `<label class="retake-muted">Không tìm thấy cột bài gốc, hãy chọn: <select data-column="${gi}"><option value="">— Chọn cột —</option>${candidates.map((t) => `<option value="${t.portalClassTestId}">${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('')}</select></label>`);
             return `<section class="retake-push-group">
         <h3>${escapeHtml(first.className)} · ${escapeHtml(retakeTypeLabel(first.retakeType))} · ${escapeHtml(String(first.originalTitle || '').split(' · ').slice(0, -1).join(' · '))}</h3>
         ${column}
-        <table><tbody>${group.rows.map((r) => {
-                const p = r.preview || {};
-                const capped = p.scoreCap !== undefined && p.uncappedScore !== null && p.uncappedScore > p.convertedScore;
-                return `<tr><td>${escapeHtml(r.name)}</td><td class="num">${escapeHtml(formatDashboardScore(r.total))}</td>
-            <td class="num"><strong>→ ${escapeHtml(String(p.convertedScore ?? '—'))}</strong>${capped ? ` <span class="retake-muted">(chặn từ ${escapeHtml(String(p.uncappedScore))})</span>` : ''}</td></tr>`;
+        <table class="retake-push-table">
+          <thead><tr><th>Học viên</th><th class="num">Điểm bài Webtest</th><th class="num">Quy đổi</th><th class="num">Điểm đẩy lên Portal</th><th class="num">Portal hiện có</th></tr></thead>
+          <tbody>${group.rows.map((r) => {
+                const view = previewRowView(r.preview || { studentRef: r.studentRef, status: 'blocked' });
+                return `<tr><td>${escapeHtml(r.name)}</td>
+            <td class="num">${escapeHtml(view.webtestText !== '—' ? view.webtestText : formatDashboardScore(r.total))}</td>
+            <td class="num">${escapeHtml(view.convertedText)}</td>
+            <td class="num"><strong>${escapeHtml(view.pushText)}</strong>${view.pushNote ? `<span class="retake-sub">${escapeHtml(view.pushNote)}</span>` : ''}</td>
+            <td class="num">${escapeHtml(view.portalText)}</td></tr>`;
             }).join('')}</tbody></table>
         <p class="retake-push-status" data-push-status="${gi}"></p>
       </section>`;

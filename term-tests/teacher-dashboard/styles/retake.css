@@ -146,8 +146,10 @@
 .retake-push-group { display: grid; gap: 6px; }
 .retake-push-group h3 { margin: 4px 0 0; font-size: 14px; color: var(--izone-navy); }
 .retake-push-group table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.retake-push-group td { padding: 6px 8px; border-top: 1px solid var(--izone-slate-100); }
-.retake-push-group td.num { text-align: right; white-space: nowrap; }
+.retake-push-group th, .retake-push-group td { padding: 6px 8px; border-top: 1px solid var(--izone-slate-100); }
+.retake-push-group th { text-align: left; font-size: 12px; font-weight: 600; color: var(--izone-text-muted); }
+.retake-push-group td.num, .retake-push-group th.num { text-align: right; white-space: nowrap; }
+.retake-push-target { margin: 0; font-size: 13px; font-weight: 600; color: var(--izone-navy); }
 .retake-push-status { font-size: 13px; font-weight: 600; }
 .retake-push-status[data-tone="ok"] { color: var(--izone-success-text); }
 .retake-push-status[data-tone="bad"] { color: var(--izone-danger); }
