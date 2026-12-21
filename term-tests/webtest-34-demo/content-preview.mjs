@@ -1,20 +1,21 @@
 // NGUỒN: file .mts này; content-preview.mjs do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; build tự thêm rev (tree webtest-34-demo/) và đọc rev từ chính file .mjs đã sinh.
-import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261216-live-speaking';
-import { escape } from './candidate/text-utils.js?rev=20261216-live-speaking';
-import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261216-live-speaking';
-import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261216-live-speaking';
-import { createExamMode } from './candidate/exam-mode.js?rev=20261216-live-speaking';
-import { createIntroScreen } from './candidate/intro-screen.js?rev=20261216-live-speaking';
-import { createReviewScreen } from './candidate/review-screen.js?rev=20261216-live-speaking';
-import { createExamTimer } from './candidate/exam-timer.js?rev=20261216-live-speaking';
-import { createDraftSync } from './candidate/draft-sync.js?rev=20261216-live-speaking';
-import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261216-live-speaking';
-import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261216-live-speaking';
-export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261216-live-speaking';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261216-live-speaking';
-export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261216-live-speaking';
-export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261216-live-speaking';
+import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261221-exam-workspace';
+import { escape } from './candidate/text-utils.js?rev=20261221-exam-workspace';
+import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261221-exam-workspace';
+import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261221-exam-workspace';
+import { createExamMode } from './candidate/exam-mode.js?rev=20261221-exam-workspace';
+import { createIntroScreen } from './candidate/intro-screen.js?rev=20261221-exam-workspace';
+import { createReviewScreen } from './candidate/review-screen.js?rev=20261221-exam-workspace';
+import { createExamTimer } from './candidate/exam-timer.js?rev=20261221-exam-workspace';
+import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261221-exam-workspace';
+import { createDraftSync } from './candidate/draft-sync.js?rev=20261221-exam-workspace';
+import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261221-exam-workspace';
+import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261221-exam-workspace';
+export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261221-exam-workspace';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261221-exam-workspace';
+export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261221-exam-workspace';
+export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261221-exam-workspace';
 export async function mount(course) {
     if (!['03', '34', '45'].includes(course))
         throw new Error('Unknown demo course');
@@ -451,7 +452,7 @@ export async function mount(course) {
           <div id="demo-save-alert" class="cbt-save-alert" role="alert"></div>
         </header>
 
-        <main class="demo-width cbt-main-content" style="max-width:1380px;margin:0 auto;padding:20px 24px;">
+        <main class="demo-width cbt-main-content">
           ${noticeBanner}
           <div id="demo-result" class="cbt-result-box" style="display:none;" hidden></div>
           <div id="demo-ai-card" hidden style="margin:20px 0;background:white;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 8px 20px rgba(0,0,0,0.04)"></div>
@@ -490,6 +491,7 @@ export async function mount(course) {
                 update();
             }
         });
+        let workspace = null;
         dynamicExamControls = initDynamicExamInteractions(document.body, {
             definition: learningState.definition,
             state,
@@ -501,8 +503,11 @@ export async function mount(course) {
             },
             onSectionChange: (secName) => {
                 activeSection = secName;
+                workspace?.syncSection();
             }
         });
+        // Thu gọn cột phải, gập thẻ, kéo tỉ lệ chia đôi Reading (từ 1024px); nhớ trên máy theo từng học viên.
+        workspace = initExamWorkspace(document.body, { studentRef: learningState.studentRef });
         const examTimer = createExamTimer({ course, examDuration, testToken, isLearningMode, state, learningState, countUp: isPreview });
         const canonicalStyle = document.createElement('style');
         canonicalStyle.textContent = `

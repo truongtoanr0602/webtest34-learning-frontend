@@ -3498,3 +3498,213 @@ body {
     min-height: 44px;
   }
 }
+
+/* ==========================================================================
+   Không gian làm bài toàn màn hình: bỏ giới hạn 1400px, thu gọn cột phải, gập thẻ,
+   kéo tỉ lệ chia đôi Reading. Trạng thái do candidate/exam-workspace.ts đặt (data-aside, data-collapsed,
+   --cbt-split-a/--cbt-split-b); phần thu gọn và thanh kéo chỉ áp từ 1024px.
+   ========================================================================== */
+.cbt-exam-shell .cbt-main-content {
+  max-width: none;
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.cbt-exam-shell .cbt-topbar .cbt-topbar-inner,
+.cbt-exam-shell .cbt-section-nav-bar {
+  max-width: none;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.cbt-exam-shell .cbt-exam-layout {
+  max-width: none;
+}
+
+.cbt-aside-rail,
+.cbt-aside-bar,
+.cbt-card-collapse,
+.cbt-split-divider {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .cbt-exam-shell .cbt-exam-layout {
+    padding: 0;
+    gap: 16px;
+  }
+
+  .cbt-exam-shell[data-aside="collapsed"] .cbt-exam-layout {
+    grid-template-columns: minmax(0, 1fr) 56px;
+  }
+
+  .cbt-exam-shell[data-aside="collapsed"] .cbt-side-panel > :not(.cbt-aside-rail) {
+    display: none;
+  }
+
+  /* Nút thu gọn cột phải */
+  .cbt-exam-shell .cbt-aside-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: -4px;
+  }
+
+  .cbt-aside-collapse {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--izone-border);
+    border-radius: 6px;
+    background: var(--izone-card-bg);
+    color: var(--izone-slate);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cbt-aside-collapse:hover {
+    border-color: var(--izone-primary);
+    color: var(--izone-primary);
+  }
+
+  /* Dải hẹp khi đã thu gọn: bấm đâu cũng mở lại */
+  .cbt-exam-shell[data-aside="collapsed"] .cbt-aside-rail {
+    display: flex;
+  }
+
+  .cbt-aside-rail {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 56px;
+    padding: 12px 0;
+    border: 1px solid var(--izone-border);
+    border-radius: 12px;
+    background: var(--izone-card-bg);
+    box-shadow: var(--izone-shadow-card);
+    color: var(--izone-navy);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .cbt-aside-rail:hover {
+    border-color: var(--izone-primary);
+  }
+
+  .cbt-rail-icon {
+    display: inline-flex;
+    color: var(--izone-slate);
+  }
+
+  .cbt-rail-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cbt-rail-track {
+    position: relative;
+    display: block;
+    width: 6px;
+    height: 160px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--izone-border);
+  }
+
+  .cbt-rail-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--izone-primary);
+  }
+
+  .cbt-aside-collapse:focus-visible,
+  .cbt-aside-rail:focus-visible,
+  .cbt-card-collapse:focus-visible,
+  .cbt-split-divider:focus-visible {
+    outline: 2px solid var(--izone-primary);
+    outline-offset: 2px;
+  }
+
+  /* Gập từng thẻ khi cột phải đang mở */
+  .cbt-card-collapse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--izone-slate);
+    cursor: pointer;
+  }
+
+  .cbt-card-collapse:hover {
+    border-color: var(--izone-border);
+    color: var(--izone-navy);
+  }
+
+  .cbt-card-collapse svg {
+    transition: transform 0.15s ease;
+  }
+
+  .cbt-panel-card[data-collapsed="true"] .cbt-card-collapse svg {
+    transform: rotate(-90deg);
+  }
+
+  .cbt-card-header > .cbt-progress-badge,
+  .cbt-qnav-header > .cbt-qnav-chip {
+    margin-left: auto;
+  }
+
+  .cbt-panel-card[data-collapsed="true"] > :not(.cbt-card-header):not(.cbt-qnav-header) {
+    display: none;
+  }
+
+  .cbt-panel-card[data-collapsed="true"] > .cbt-card-header {
+    margin-bottom: 0;
+  }
+
+  /* Reading chia đôi: thanh kéo giữa hai cột, tỉ lệ 35–65% */
+  .cbt-exam-shell .cbt-split-pane {
+    grid-template-columns: minmax(0, var(--cbt-split-a, 1fr)) 16px minmax(0, var(--cbt-split-b, 1fr));
+    gap: 0;
+  }
+
+  .cbt-exam-shell .cbt-split-divider {
+    display: block;
+    position: relative;
+    align-self: stretch;
+    min-height: 120px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .cbt-split-divider::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 7px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--izone-border);
+  }
+
+  .cbt-split-divider:hover::before,
+  .cbt-split-divider.is-dragging::before {
+    left: 6px;
+    width: 4px;
+    background: var(--izone-primary);
+  }
+}

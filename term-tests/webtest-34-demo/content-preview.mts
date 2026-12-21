@@ -17,6 +17,7 @@ import { createExamMode } from './candidate/exam-mode.js';
 import { createIntroScreen } from './candidate/intro-screen.js';
 import { createReviewScreen } from './candidate/review-screen.js';
 import { createExamTimer } from './candidate/exam-timer.js';
+import { initExamWorkspace } from './candidate/exam-workspace.js';
 import { createDraftSync } from './candidate/draft-sync.js';
 import { createSubmitFlow } from './candidate/submit-flow.js';
 import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js';
@@ -464,7 +465,7 @@ export async function mount(course: string) {
           <div id="demo-save-alert" class="cbt-save-alert" role="alert"></div>
         </header>
 
-        <main class="demo-width cbt-main-content" style="max-width:1380px;margin:0 auto;padding:20px 24px;">
+        <main class="demo-width cbt-main-content">
           ${noticeBanner}
           <div id="demo-result" class="cbt-result-box" style="display:none;" hidden></div>
           <div id="demo-ai-card" hidden style="margin:20px 0;background:white;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 8px 20px rgba(0,0,0,0.04)"></div>
@@ -506,6 +507,7 @@ export async function mount(course: string) {
       }
     });
 
+    let workspace: ReturnType<typeof initExamWorkspace> | null = null;
     dynamicExamControls = initDynamicExamInteractions(document.body, {
       definition: learningState.definition,
       state,
@@ -517,8 +519,11 @@ export async function mount(course: string) {
       },
       onSectionChange: (secName) => {
         activeSection = secName;
+        workspace?.syncSection();
       }
     });
+    // Thu gọn cột phải, gập thẻ, kéo tỉ lệ chia đôi Reading (từ 1024px); nhớ trên máy theo từng học viên.
+    workspace = initExamWorkspace(document.body, { studentRef: learningState.studentRef });
 
     const examTimer = createExamTimer({ course, examDuration, testToken, isLearningMode, state, learningState, countUp: isPreview });
 

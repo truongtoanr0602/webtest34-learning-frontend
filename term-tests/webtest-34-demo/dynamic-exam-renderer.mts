@@ -36,6 +36,9 @@ export const ICONS = {
   clock: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
   check: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
   play: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+  chevronsRight: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>`,
+  chevronsLeft: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>`,
+  chevronDown: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
   pause: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
 };
 
@@ -336,14 +339,24 @@ export function renderSidePanel(definition: ExamDefinition, state: Partial<ExamS
 
   return `
     <aside class="side-panel cbt-side-panel">
+      <!-- Dải hẹp khi thu gọn cột phải (chỉ hiện từ 1024px, khi shell có data-aside="collapsed") -->
+      <button type="button" class="cbt-aside-rail" data-aside-toggle aria-expanded="true" aria-label="Mở bảng tiến độ và bảng câu hỏi" title="Mở bảng tiến độ và bảng câu hỏi">
+        <span class="cbt-rail-icon">${ICONS.chevronsLeft}</span>
+        <span class="cbt-rail-count" id="cbtRailCount">${answeredTotal}/${totalItems}</span>
+        <span class="cbt-rail-track"><span class="cbt-rail-fill" id="cbtRailFill" style="height: ${pct}%;"></span></span>
+      </button>
+      <div class="cbt-aside-bar">
+        <button type="button" class="cbt-aside-collapse" data-aside-toggle aria-expanded="true" title="Thu gọn để mở rộng vùng làm bài">${ICONS.chevronsRight}<span>Thu gọn</span></button>
+      </div>
       <!-- Card 1: Tiến độ làm bài -->
-      <div class="panel-card cbt-panel-card cbt-progress-card">
+      <div class="panel-card cbt-panel-card cbt-progress-card" data-workspace-card="progress" data-collapsed="false">
         <div class="cbt-card-header">
           <div class="cbt-card-title-wrap">
             <span class="cbt-card-icon">${ICONS.barChart}</span>
             <strong class="cbt-card-title">Tiến độ làm bài</strong>
           </div>
           <span class="progress-ratio cbt-progress-badge" id="progressRatioDisplay">${answeredTotal}/${totalItems}</span>
+          <button type="button" class="cbt-card-collapse" data-card-toggle="progress" aria-expanded="true" aria-label="Gập hoặc mở thẻ Tiến độ làm bài" title="Gập / mở">${ICONS.chevronDown}</button>
         </div>
         <div class="progress-track cbt-progress-track">
           <div class="progress-fill cbt-progress-bar" id="progressFillBar" style="width: ${pct}%;"></div>
@@ -368,13 +381,14 @@ export function renderSidePanel(definition: ExamDefinition, state: Partial<ExamS
       </div>
 
       <!-- Card 2: Bảng câu hỏi Question Navigator -->
-      <div class="panel-card cbt-panel-card question-navigator-card cbt-qnav-card">
+      <div class="panel-card cbt-panel-card question-navigator-card cbt-qnav-card" data-workspace-card="qnav" data-collapsed="false">
         <div class="navigator-header cbt-qnav-header">
           <div class="cbt-card-title-wrap">
             <span class="cbt-card-icon">${ICONS.compass}</span>
             <strong class="cbt-card-title">Bảng câu hỏi</strong>
           </div>
           <span class="navigator-summary cbt-qnav-chip" id="qnav-summary">${totalItems} câu</span>
+          <button type="button" class="cbt-card-collapse" data-card-toggle="qnav" aria-expanded="true" aria-label="Gập hoặc mở thẻ Bảng câu hỏi" title="Gập / mở">${ICONS.chevronDown}</button>
         </div>
         <div class="cbt-qnav-legend">
           <span class="cbt-legend-item"><span class="cbt-legend-dot dot-unanswered"></span> Chưa làm</span>
@@ -1069,6 +1083,8 @@ export function renderDynamicExam(definition: ExamDefinition, container: HTMLEle
               </div>
             </div>
 
+            <div class="cbt-split-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="35" aria-valuemax="65" aria-valuenow="50" aria-label="Kéo để đổi tỉ lệ bài đọc và câu hỏi (bấm đúp để về 50/50)" title="Kéo để đổi tỉ lệ, bấm đúp để về 50/50"></div>
+
             <div class="matching-questions-column cbt-matching-col" data-pane-type="questions">
               <div class="matching-column-header cbt-matching-header">${hasSplitPane ? 'Danh sách câu hỏi ghép nối' : 'Câu hỏi'}</div>
               <div class="demo-questions-wrap cbt-questions-wrap">
@@ -1406,10 +1422,13 @@ export function initDynamicExamInteractions(rootElArg: HTMLElement | null | unde
     const progressRatio = rootEl.querySelector<HTMLElement>('#progressRatioDisplay');
     if (progressRatio) progressRatio.textContent = `${answeredTotal}/${totalItems}`;
     const progressFill = rootEl.querySelector<HTMLElement>('#progressFillBar');
-    if (progressFill) {
-      const pct = totalItems ? Math.round((answeredTotal / totalItems) * 100) : 0;
-      progressFill.style.width = `${pct}%`;
-    }
+    const pct = totalItems ? Math.round((answeredTotal / totalItems) * 100) : 0;
+    if (progressFill) progressFill.style.width = `${pct}%`;
+    // Dải hẹp khi thu gọn cột phải: cùng số liệu tiến độ.
+    const railCount = rootEl.querySelector<HTMLElement>('#cbtRailCount');
+    if (railCount) railCount.textContent = `${answeredTotal}/${totalItems}`;
+    const railFill = rootEl.querySelector<HTMLElement>('#cbtRailFill');
+    if (railFill) railFill.style.height = `${pct}%`;
 
     // Update Side section badges
     blocks.forEach((b: ExamBlock, i: number) => {
