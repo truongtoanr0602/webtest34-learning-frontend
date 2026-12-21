@@ -142,6 +142,8 @@ try {
     let students = [];
     let linked = false;
     let synced = false;
+    const baseRoomStudents = [{ name: 'Học Viên A', status: 'not_entered', connectionStatus: 'disconnected', incidentCount: 1, className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại' }];
+    let roomStudents = baseRoomStudents;
     const session = () => ({
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
       title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: 'open', createdBy: 'qm@izone.test', students
@@ -208,7 +210,7 @@ try {
       if (path === `/retake-sessions/${SESSION_ID}/close` && method === 'POST') return json(route, 200, { ok: true, sessionId: SESSION_ID, status: 'closed' });
       if (path === `/retake-sessions/${SESSION_ID}/exam/room`) {
         return json(route, 200, { ok: true, room: { readyCount: 0, totalCount: 1, assignments: [{ ok: true, assignmentId: RETAKE_ID, status: 'waiting', className: 'IC-1', formTitle: 'Test 1 – Đề thi lại' }],
-          students: [{ name: 'Học Viên A', status: 'not_entered', connectionStatus: 'disconnected', incidentCount: 1, className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại' }] } });
+          students: roomStudents } });
       }
       return json(route, 404, { ok: false, error: 'NOT_MOCKED', message: `${method} ${path}` });
     }, () => sessionStorage.setItem('izone_teacher_token', 'smoke-token'));
@@ -383,6 +385,66 @@ try {
     await waitFor(async () => /Lớp IC-1/.test(await page.locator('#retake-room-body').textContent()), 'phòng thi gộp theo lớp');
     assert.match(await page.locator('#retake-room-body').textContent(), /Rời 1/);
     await shot(page, 'proctor');
+
+    // Cảnh báo coi thi: bật cảnh báo, học viên rời bài → toast + âm báo + thông báo hệ điều hành + tiêu đề tab nhấp nháy.
+    await page.evaluate(() => {
+      window.__notes = [];
+      window.__beeps = 0;
+      window.Notification = class { static permission = 'granted'; static requestPermission() { return Promise.resolve('granted'); } constructor(title, options) { window.__notes.push(options.body); } close() {} };
+      const original = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () { window.__beeps += 1; return original.call(this); };
+    });
+    assert.equal(await page.locator('#retake-alerts-btn').textContent(), 'Bật cảnh báo');
+    await page.click('#retake-alerts-btn');
+    await waitFor(async () => (await page.locator('#retake-alerts-btn').textContent()) === 'Tắt cảnh báo', 'bật cảnh báo');
+    assert.match(await page.locator('#retake-alerts-status').textContent(), /Đang bật: âm báo · thông báo hệ điều hành/);
+    await waitFor(() => page.evaluate(() => window.__beeps >= 2), 'kêu thử khi bật');
+    assert.equal(await page.evaluate(() => localStorage.getItem('izone_retake_proctor_alerts')), '1');
+    const beepsBefore = await page.evaluate(() => window.__beeps);
+    const leftAt = new Date(Date.now() - 65_000).toISOString();
+    const incident = { incidentId: 'inc-1', type: 'left_exam', startedAt: leftAt, endedAt: null };
+    const inProgress = { ...baseRoomStudents[0], assignmentId: RETAKE_ID, studentRef: STUDENT_REF, status: 'in_progress', connectionStatus: 'connected', incidentCount: 2,
+      incidents: [{ incidentId: 'inc-0', type: 'left_exam', startedAt: new Date(Date.now() - 600_000).toISOString(), endedAt: new Date(Date.now() - 590_000).toISOString() }] };
+    const reloadRoom = async () => { await page.click('#retake-tab-detail'); await page.click('#retake-tab-proctor'); };
+    roomStudents = [inProgress];
+    await reloadRoom();
+    await waitFor(async () => /Rời 1 lần · lần cuối/.test(await page.locator('#retake-room-body').textContent()), 'mốc so sánh đầu tiên');
+    assert.equal(await page.locator('.retake-toast').count(), 0, 'lịch sử có sẵn không báo');
+    roomStudents = [{ ...inProgress, incidents: [...inProgress.incidents, incident], openIncidents: [incident] }];
+    await reloadRoom();
+    await page.locator('.retake-toast').first().waitFor({ state: 'visible' });
+    assert.match(await page.locator('.retake-toast').first().textContent(), /Lớp IC-1 · Học Viên A rời bài lúc \d\d:\d\d/);
+    assert.deepEqual((await page.evaluate(() => window.__notes)).length, 1, 'thông báo hệ điều hành');
+    assert.ok(await page.evaluate(n => window.__beeps > n, beepsBefore), 'kêu khi học viên rời');
+    assert.match(await page.locator('#retake-room-body .retake-away').textContent(), /^Đang rời từ \d\d:\d\d · 1 phút/);
+    assert.equal(await page.locator('#retake-away-filter').textContent(), 'Đang rời (1)');
+    await waitFor(() => page.evaluate(() => document.title === '(1) Học viên rời bài'), 'tiêu đề tab nhấp nháy', 3000);
+    await shot(page, 'proctor-away');
+    await page.click('#retake-room-body .retake-away');
+    await page.locator('#retake-incident-dialog').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#retake-incident-body tbody tr').count(), 2);
+    assert.match(await page.locator('#retake-incident-body tbody tr').first().textContent(), /Rời bài[\s\S]*Đang rời/);
+    assert.match(await page.locator('#retake-incident-body tbody tr').nth(1).textContent(), /10 giây/);
+    await shot(page, 'proctor-incidents');
+    await page.click('#retake-incident-close');
+    // Quay lại: cập nhật toast, không kêu thêm; bấm Đã thấy thì tắt nhấp nháy.
+    const beepsAway = await page.evaluate(() => window.__beeps);
+    roomStudents = [{ ...inProgress, incidents: [...inProgress.incidents, { ...incident, endedAt: new Date().toISOString() }], openIncidents: [] }];
+    await reloadRoom();
+    await waitFor(async () => /đã quay lại lúc/.test(await page.locator('.retake-toast').first().textContent()), 'toast cập nhật khi quay lại');
+    assert.equal(await page.evaluate(() => window.__beeps), beepsAway, 'quay lại không kêu');
+    await page.click('.retake-toast [data-ack]');
+    assert.equal(await page.locator('.retake-toast').count(), 0);
+    await waitFor(() => page.evaluate(() => !/Học viên rời bài/.test(document.title)), 'dừng nhấp nháy tiêu đề', 3000);
+    await page.click('#retake-away-filter');
+    assert.match(await page.locator('#retake-room-body').textContent(), /Không có học viên nào đang rời bài/);
+    await page.click('#retake-away-filter');
+    await page.click('#retake-alerts-btn');
+    assert.equal(await page.locator('#retake-alerts-btn').textContent(), 'Bật cảnh báo');
+    roomStudents = baseRoomStudents;
+    await reloadRoom();
+    await waitFor(async () => /Rời 1 lần/.test(await page.locator('#retake-room-body').textContent()), 'trả lại phòng thi ban đầu');
+
     const resultCalls = calls.filter(c => c.path.endsWith('/results')).length;
     await page.click('#retake-tab-detail');
     await page.locator('#retake-panel-detail').waitFor({ state: 'visible' });

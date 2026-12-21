@@ -12,8 +12,11 @@ import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUr
 import { parseCsvRows } from '../studio/content-import.js';
 import { courseCodeOfTestKey, readRetakeImportRows, readRetakePastedRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
 import { createConfirmDialog } from './confirm-dialog.js';
+import { alertText, awaySummary, diffRoom, formatAwayDuration, formatVnClock, incidentTypeLabel, needsReminder, openLeave, sortRoomRows, studentIncidents, studentKey, toastStack } from './proctor-alerts.js';
 const ROOM_POLL_MS = 8000;
 const SEARCH_DELAY_MS = 300;
+const ALERTS_KEY = 'izone_retake_proctor_alerts';
+const TITLE_FLASH_MS = 1000;
 export function mountRetakePage(root) {
     const $ = (sel) => root.querySelector(sel);
     const token = (() => { try {
@@ -46,6 +49,24 @@ export function mountRetakePage(root) {
     const selected = new Set();
     let listStatus = 'open';
     let tab = 'detail';
+    // Coi thi: dữ liệu lần tải gần nhất, mốc so sánh để tìm sự kiện mới, và các cảnh báo chưa bấm "Đã thấy".
+    let roomLoading = false;
+    let roomStudents = [];
+    let roomAssignments = [];
+    let roomDiff = null;
+    let roomDiffSession = '';
+    let awayOnly = false;
+    let incidentDialogKey = '';
+    let proctorAlerts = [];
+    let alertsWanted = (() => { try {
+        return localStorage.getItem(ALERTS_KEY) === '1';
+    }
+    catch {
+        return false;
+    } })();
+    let audio = null;
+    let titleTimer = null;
+    const baseTitle = root.title;
     function showView(name) {
         for (const [key, el] of Object.entries(views))
             el.hidden = key !== name;
@@ -193,7 +214,8 @@ export function mountRetakePage(root) {
         if (next !== 'proctor')
             return;
         void loadRoom();
-        roomTimer = setInterval(() => { if (!document.hidden)
+        // Đang bật cảnh báo thì vẫn tải khi tab bị ẩn (giám sát viên đang ở Zoom); Chrome có thể giãn nhịp tab ẩn lâu.
+        roomTimer = setInterval(() => { if (!root.hidden || alertsWanted)
             void loadRoom(); }, ROOM_POLL_MS);
     }
     // Tải bản xem trước Portal của từng bài song song; bảng đã hiện trước, cột Portal điền dần.
@@ -879,27 +901,219 @@ export function mountRetakePage(root) {
     });
     // ---------- Chế độ coi thi ----------
     async function loadRoom() {
-        if (!current)
+        if (!current || roomLoading)
             return;
+        roomLoading = true;
+        const sessionId = current.sessionId;
         const box = $('#retake-room-body');
         try {
-            const { room } = await request(retakePaths.room(current.sessionId));
+            const { room } = await request(retakePaths.room(sessionId));
+            if (current?.sessionId !== sessionId)
+                return;
             const waiting = (room.assignments || []).some((a) => a.status === 'waiting');
             $('#retake-room-summary').textContent = `${room.readyCount}/${room.totalCount} sẵn sàng`;
             $('#retake-start-btn').disabled = !waiting || current.status !== 'open';
-            const errors = (room.assignments || []).filter((a) => !a.ok);
-            box.innerHTML = (current.mode !== 'exam' ? '<p class="retake-muted">Buổi tự giám sát: học viên tự bắt đầu trong hạn, không có phòng chờ.</p>' : '')
-                + errors.map((a) => `<p class="retake-error">${escapeHtml(a.className)} · ${escapeHtml(a.formTitle)}: ${escapeHtml(a.message || a.error)}</p>`).join('')
-                + (groupByClass(room.students || []).map(group => `<section class="retake-card retake-room-group">
-            <h3>Lớp ${escapeHtml(group.className)} <span class="retake-muted">· ${group.rows.length} học viên</span></h3>
-            ${group.rows.map((s) => `<div class="retake-room-row"><span>${escapeHtml(s.name)}<span class="retake-sub">${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}${s.deadlineAt ? ` · hạn ${escapeHtml(formatExamDeadline(s.deadlineAt))}` : ''}</span></span>
-              <span class="retake-badges">${Number(s.incidentCount) ? badge(`Rời ${Number(s.incidentCount)}`, 'warn') : ''}${badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''))}</span></div>`).join('')}
-          </section>`).join('') || '<p class="retake-muted">Chưa có học viên trong phòng thi.</p>');
+            roomStudents = room.students || [];
+            roomAssignments = room.assignments || [];
+            const now = Date.now();
+            if (roomDiffSession !== sessionId) {
+                roomDiff = null;
+                roomDiffSession = sessionId;
+                proctorAlerts = [];
+            }
+            const { state, events } = diffRoom(roomDiff, roomStudents, now);
+            roomDiff = state;
+            applyRoomEvents(events, now);
+            renderRoom(now);
         }
         catch (error) {
             box.innerHTML = `<p class="retake-error">${escapeHtml(errorText(error))}</p>`;
         }
+        finally {
+            roomLoading = false;
+        }
     }
+    function renderRoom(now) {
+        const errors = roomAssignments.filter((a) => !a.ok);
+        const awayCount = roomStudents.filter(s => openLeave(s)).length;
+        const filterBtn = $('#retake-away-filter');
+        filterBtn.textContent = `Đang rời (${awayCount})`;
+        filterBtn.classList.toggle('active', awayOnly);
+        filterBtn.setAttribute('aria-pressed', String(awayOnly));
+        const shown = awayOnly ? roomStudents.filter(s => openLeave(s)) : roomStudents;
+        $('#retake-room-body').innerHTML = (current.mode !== 'exam' ? '<p class="retake-muted">Buổi tự giám sát: học viên tự bắt đầu trong hạn, không có phòng chờ.</p>' : '')
+            + errors.map((a) => `<p class="retake-error">${escapeHtml(a.className)} · ${escapeHtml(a.formTitle)}: ${escapeHtml(a.message || a.error)}</p>`).join('')
+            + (groupByClass(shown).map(group => `<section class="retake-card retake-room-group">
+          <h3>Lớp ${escapeHtml(group.className)} <span class="retake-muted">· ${group.rows.length} học viên</span></h3>
+          ${sortRoomRows(group.rows).map((s) => roomRowHtml(s, now)).join('')}
+        </section>`).join('') || `<p class="retake-muted">${awayOnly ? 'Không có học viên nào đang rời bài.' : 'Chưa có học viên trong phòng thi.'}</p>`);
+        if (incidentDialogKey)
+            renderIncidentDialog();
+    }
+    function roomRowHtml(s, now) {
+        const away = awaySummary(s, now);
+        const awayBtn = away.text
+            ? `<button type="button" class="retake-away" data-incidents="${escapeHtml(studentKey(s))}"${away.open ? ' data-open="true"' : ''} aria-label="${escapeHtml(`${away.text}. Xem các lần rời bài của ${s.name || 'học viên'}`)}">${escapeHtml(away.text)}</button>`
+            : '';
+        return `<div class="retake-room-row${away.open ? ' is-away' : ''}"><span>${escapeHtml(s.name)}<span class="retake-sub">${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}${s.deadlineAt ? ` · hạn ${escapeHtml(formatExamDeadline(s.deadlineAt))}` : ''}</span></span>
+      <span class="retake-badges">${awayBtn}${badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''))}</span></div>`;
+    }
+    // Danh sách mọi lần rời của một học viên; vẽ lại theo mỗi lần tải khi đang mở.
+    function renderIncidentDialog() {
+        const s = roomStudents.find(item => studentKey(item) === incidentDialogKey);
+        $('#retake-incident-sub').textContent = s ? `Lớp ${s.className || '—'} · ${s.name || 'Học viên'}` : 'Học viên không còn trong phòng thi.';
+        const list = s ? [...studentIncidents(s)].reverse() : [];
+        const now = Date.now();
+        $('#retake-incident-body').innerHTML = list.length
+            ? `<table class="retake-incident-table"><thead><tr><th>Loại</th><th>Rời lúc</th><th>Quay lại</th><th class="num">Thời lượng</th></tr></thead><tbody>${list.map(item => {
+                const ended = item.endedAt ? Date.parse(item.endedAt) : now;
+                return `<tr${item.endedAt ? '' : ' class="is-away"'}><td>${escapeHtml(incidentTypeLabel(item.type))}</td><td>${escapeHtml(formatVnClock(item.startedAt, { seconds: true }))}</td>
+          <td>${item.endedAt ? escapeHtml(formatVnClock(item.endedAt, { seconds: true })) : '<b>Đang rời</b>'}</td>
+          <td class="num">${item.type === 'device_switch' ? '—' : escapeHtml(formatAwayDuration(ended - Date.parse(item.startedAt || '')))}</td></tr>`;
+            }).join('')}</tbody></table><p class="retake-muted">Giờ Việt Nam. Hiện tối đa 50 lần gần nhất.</p>`
+            : '<p class="retake-muted">Chưa có lần rời bài nào.</p>';
+    }
+    $('#retake-room-body').addEventListener('click', event => {
+        const btn = event.target.closest('[data-incidents]');
+        if (!btn)
+            return;
+        incidentDialogKey = btn.dataset.incidents || '';
+        renderIncidentDialog();
+        $('#retake-incident-dialog').showModal();
+    });
+    $('#retake-incident-close').addEventListener('click', () => $('#retake-incident-dialog').close());
+    $('#retake-incident-dialog').addEventListener('close', () => { incidentDialogKey = ''; });
+    $('#retake-away-filter').addEventListener('click', () => { awayOnly = !awayOnly; renderRoom(Date.now()); });
+    // ---------- Cảnh báo coi thi: toast, âm báo, tiêu đề tab, thông báo hệ điều hành ----------
+    function applyRoomEvents(events, now) {
+        const loud = [];
+        for (const event of events) {
+            const text = alertText(event);
+            if (event.kind === 'returned') {
+                const existing = proctorAlerts.find(a => a.incidentId === event.incidentId);
+                if (existing)
+                    Object.assign(existing, { kind: 'returned', text, stillOpen: false });
+                else
+                    proctorAlerts.unshift({ id: `returned:${event.incidentId}`, kind: 'returned', text, incidentId: event.incidentId, acknowledged: false, stillOpen: false, lastSoundAt: now });
+                continue;
+            }
+            proctorAlerts.unshift({ id: `${event.kind}:${event.incidentId || event.studentKey}:${now}`, kind: event.kind, text, incidentId: event.incidentId, acknowledged: false, stillOpen: event.kind === 'left', lastSoundAt: now });
+            if (event.sound)
+                loud.push(text);
+        }
+        if (loud.length)
+            signal(loud);
+        else if (proctorAlerts.some(a => needsReminder(a, now))) {
+            for (const a of proctorAlerts)
+                if (needsReminder(a, now))
+                    a.lastSoundAt = now;
+            beep();
+        }
+        renderAlerts();
+    }
+    function signal(texts) {
+        if (!alertsWanted)
+            return;
+        beep();
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            try {
+                const note = new Notification('Coi thi lại', { body: texts[0] + (texts.length > 1 ? ` (và ${texts.length - 1} sự kiện khác)` : ''), tag: 'retake-proctor' });
+                note.onclick = () => { window.focus(); note.close(); };
+            }
+            catch { /* trình duyệt không cho tạo thông báo: vẫn còn toast và âm báo */ }
+        }
+    }
+    function audioReady() { return Boolean(audio && audio.state === 'running'); }
+    function unlockAudio() {
+        try {
+            audio ||= new AudioContext();
+            void audio.resume().then(updateAlertsUi, updateAlertsUi);
+        }
+        catch {
+            audio = null;
+        }
+    }
+    // Hai tiếng bíp ngắn, tạo bằng Web Audio (không cần file âm thanh).
+    function beep() {
+        if (!alertsWanted || !audio || !audioReady())
+            return;
+        const start = audio.currentTime;
+        for (const [offset, freq] of [[0, 880], [0.22, 660]]) {
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.0001, start + offset);
+            gain.gain.exponentialRampToValueAtTime(0.3, start + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.18);
+            osc.connect(gain).connect(audio.destination);
+            osc.start(start + offset);
+            osc.stop(start + offset + 0.2);
+        }
+    }
+    function renderAlerts() {
+        const pending = proctorAlerts.filter(a => !a.acknowledged);
+        const { visible, hiddenCount } = toastStack(pending);
+        $('#retake-alerts').innerHTML = visible.map(a => `<div class="retake-toast" data-kind="${a.kind}" role="${a.kind === 'returned' ? 'status' : 'alert'}">
+        <p>${escapeHtml(a.text)}</p><button type="button" class="btn-secondary btn-sm" data-ack="${escapeHtml(a.id)}">Đã thấy</button></div>`).join('')
+            + (hiddenCount ? `<div class="retake-toast retake-toast-more"><p>và ${hiddenCount} học viên khác</p><button type="button" class="btn-secondary btn-sm" data-ack="*">Đã thấy tất cả</button></div>` : '');
+        const loudCount = pending.filter(a => a.kind !== 'returned').length;
+        if (titleTimer)
+            clearInterval(titleTimer);
+        titleTimer = null;
+        root.title = baseTitle;
+        if (loudCount && alertsWanted) {
+            let on = false;
+            titleTimer = setInterval(() => { on = !on; root.title = on ? `(${loudCount}) Học viên rời bài` : baseTitle; }, TITLE_FLASH_MS);
+        }
+    }
+    $('#retake-alerts').addEventListener('click', event => {
+        const id = event.target.closest('[data-ack]')?.dataset.ack;
+        if (!id)
+            return;
+        for (const a of proctorAlerts)
+            if (id === '*' || a.id === id)
+                a.acknowledged = true;
+        proctorAlerts = proctorAlerts.filter(a => !a.acknowledged);
+        renderAlerts();
+    });
+    function updateAlertsUi() {
+        const btn = $('#retake-alerts-btn');
+        const status = $('#retake-alerts-status');
+        const on = alertsWanted && audioReady();
+        btn.setAttribute('aria-pressed', String(on));
+        btn.textContent = on ? 'Tắt cảnh báo' : (alertsWanted ? 'Bấm để bật lại âm báo' : 'Bật cảnh báo');
+        btn.classList.toggle('retake-alerts-relock', alertsWanted && !on);
+        const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+        const os = perm === 'granted' ? ' · thông báo hệ điều hành' : (perm === 'denied'
+            ? ' · thông báo hệ điều hành bị chặn (mở lại: bấm biểu tượng cạnh địa chỉ trang → Thông báo → Cho phép)' : '');
+        status.textContent = on ? `Đang bật: âm báo${os}.` : (alertsWanted ? 'Trình duyệt tắt âm sau khi tải lại trang.' : 'Cảnh báo đang tắt.');
+    }
+    $('#retake-alerts-btn').addEventListener('click', async () => {
+        if (alertsWanted && audioReady()) {
+            alertsWanted = false;
+        }
+        else {
+            alertsWanted = true;
+            unlockAudio();
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                try {
+                    await Notification.requestPermission();
+                }
+                catch { /* bỏ qua: vẫn có toast và âm báo */ }
+            }
+            setTimeout(beep, 50);
+        }
+        try {
+            localStorage.setItem(ALERTS_KEY, alertsWanted ? '1' : '0');
+        }
+        catch { /* chế độ riêng tư */ }
+        updateAlertsUi();
+        renderAlerts();
+    });
+    // Sau F5 trình duyệt khoá âm thanh: bất kỳ cú bấm nào trên trang cũng mở lại.
+    root.addEventListener('pointerdown', () => { if (alertsWanted && !audioReady())
+        unlockAudio(); });
+    updateAlertsUi();
     $('#retake-start-btn').addEventListener('click', async () => {
         if (!current || !await ask(retakeConfirmCopy('start')))
             return;

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?rev=20261217-retake-cap-all">
-  <link rel="stylesheet" href="./styles/retake.css?rev=20261208-retake-cap">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261221-proctor-alerts">
 </head>
 <body>
   <header class="global-navbar">
@@ -112,6 +112,12 @@
             <button type="button" id="retake-start-btn" class="btn-primary" disabled>Bắt đầu cả buổi</button>
             <button type="button" id="retake-self-btn" class="btn-secondary">Chuyển sang Tự giám sát</button>
           </div>
+          <div class="retake-alert-bar">
+            <button type="button" id="retake-alerts-btn" class="btn-secondary" aria-pressed="false">Bật cảnh báo</button>
+            <span id="retake-alerts-status" class="retake-muted" role="status"></span>
+            <button type="button" id="retake-away-filter" class="retake-chip" aria-pressed="false">Đang rời (0)</button>
+          </div>
+          <p class="retake-muted retake-room-tip">Mở trang này ở <b>cửa sổ riêng đặt cạnh Zoom</b> (không để chung tab, không thu nhỏ) và bấm <b>Bật cảnh báo</b> đầu buổi: khi học viên rời bài, trang sẽ kêu, hiện thông báo ở góc màn hình và nhấp nháy tiêu đề tab. Tải lại trang (F5) thì bấm bật lại.</p>
         </div>
         <div id="retake-room-body" class="retake-room-grid"></div>
       </div>
@@ -217,6 +223,15 @@
   </dialog>
 
   <!-- Xác nhận thao tác (thay confirm/prompt của trình duyệt) -->
+  <!-- Cảnh báo coi thi: nằm ngoài vùng phòng thi để không bị vẽ lại mỗi lần tải -->
+  <section id="retake-alerts" class="retake-toasts" aria-live="polite" aria-label="Cảnh báo coi thi"></section>
+
+  <dialog id="retake-incident-dialog" class="retake-dialog" aria-labelledby="retake-incident-title">
+    <div class="retake-dialog-head"><h2 id="retake-incident-title">Các lần rời bài</h2><p id="retake-incident-sub" class="retake-muted"></p></div>
+    <div id="retake-incident-body" class="retake-dialog-body"></div>
+    <div class="retake-dialog-foot"><button type="button" class="btn-secondary" id="retake-incident-close">Đóng</button></div>
+  </dialog>
+
   <dialog id="retake-confirm-dialog" class="retake-dialog retake-confirm" data-tone="primary" aria-labelledby="retake-confirm-title" aria-describedby="retake-confirm-message">
     <form class="retake-form" novalidate>
       <div class="retake-confirm-main">
@@ -235,6 +250,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./retake/main.js?rev=20261208-retake-cap"></script>
+  <script type="module" src="./retake/main.js?rev=20261221-proctor-alerts"></script>
 </body>
 </html>
