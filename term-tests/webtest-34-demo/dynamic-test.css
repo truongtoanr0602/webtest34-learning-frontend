@@ -3708,3 +3708,26 @@ body {
     background: var(--izone-primary);
   }
 }
+
+/* Cột phải bám theo khi cuộn bài: cả khung cột (ô lưới) dính ngay dưới thanh trên.
+   Cột cao hơn màn hình thì cuộn bên trong cột, không bị cắt. */
+@media (min-width: 1024px) {
+  .cbt-exam-shell .cbt-exam-layout > .cbt-side-container {
+    position: sticky;
+    top: calc(var(--cbt-topbar-h, 0px) + 12px);
+    align-self: start;
+    max-height: calc(100vh - var(--cbt-topbar-h, 0px) - 24px);
+    max-height: calc(100dvh - var(--cbt-topbar-h, 0px) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Chừa chỗ cho vòng focus 2px của các nút trong cột. */
+    padding: 4px;
+    margin: -4px;
+  }
+
+  .cbt-exam-shell .cbt-exam-layout > .cbt-side-container > .cbt-side-panel {
+    position: static;
+    padding-bottom: 0;
+  }
+}

@@ -1,7 +1,7 @@
 // Dựng kết quả bài làm cho học viên (tách nguyên văn từ content-preview.mjs).
 // NGUỒN: file .ts này; result-view.js do `npm run build` sinh ra (xem text-utils.ts).
-import { scrollBehavior } from './motion.js?rev=20261221-exam-workspace';
-import { escape } from './text-utils.js?rev=20261221-exam-workspace';
+import { scrollBehavior } from './motion.js?rev=20261221-sticky-aside';
+import { escape } from './text-utils.js?rev=20261221-sticky-aside';
 export function resultViewModel(result) {
     const summary = result?.summary || {};
     const gradingStatus = result?.gradingStatus || 'pending';

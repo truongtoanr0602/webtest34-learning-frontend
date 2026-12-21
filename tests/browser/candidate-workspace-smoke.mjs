@@ -38,8 +38,24 @@ async function checkViewport(browser, vp) {
   assert.ok(topbar.x <= 1 && clientWidth - (topbar.x + topbar.width) <= 1, `thanh trên chưa phủ hết bề ngang ở ${vp.width}px`);
   assert.equal(await asideState(page), 'open');
   const mainOpen = (await box(page, '#examMainViewport')).width;
-  assert.ok(Math.abs((await box(page, '#examSidePanelContainer')).width - 280) <= 1, 'cột phải không rộng 280px');
+  assert.ok(Math.abs((await box(page, '.cbt-side-panel')).width - 280) <= 1, 'cột phải không rộng 280px');
   await shot(page, vp, '1-cot-mo');
+
+  // Cột phải bám dưới thanh trên khi cuộn bài và không tràn khỏi màn hình.
+  await page.evaluate(() => {
+    const filler = document.createElement('div');
+    filler.id = 'smokeScrollFiller';
+    filler.style.height = '3000px';
+    document.querySelector('#examMainViewport').append(filler);
+    scrollTo({ top: 1500, behavior: 'instant' });
+  });
+  const stuck = await page.evaluate(() => ({
+    side: document.querySelector('#examSidePanelContainer').getBoundingClientRect(),
+    topbarBottom: document.querySelector('.cbt-topbar').getBoundingClientRect().bottom,
+  }));
+  assert.ok(stuck.side.top >= stuck.topbarBottom && stuck.side.top <= stuck.topbarBottom + 20, `cột phải không bám khi cuộn (top ${stuck.side.top})`);
+  assert.ok(stuck.side.bottom <= vp.height, 'cột phải tràn khỏi màn hình khi cuộn');
+  await page.evaluate(() => { document.querySelector('#smokeScrollFiller').remove(); scrollTo({ top: 0, behavior: 'instant' }); });
 
   // 2. Thu gọn cột phải: dải hẹp 56px, vùng làm bài rộng thêm.
   await page.click('.cbt-aside-collapse');
