@@ -194,6 +194,7 @@ export function mountRetakePage(root) {
         $('#retake-open-student').href = link;
         $('#retake-add-btn').hidden = s.status !== 'open';
         $('#retake-close-btn').hidden = s.status !== 'open';
+        $('#retake-delete-btn').hidden = s.status !== 'closed';
         $('#retake-tab-detail').href = `#session=${s.sessionId}`;
         $('#retake-tab-proctor').href = `#session=${s.sessionId}&view=proctor`;
     }
@@ -396,6 +397,24 @@ export function mountRetakePage(root) {
             await request(retakePaths.close(current.sessionId), json('POST'));
             notify('Đã đóng buổi thi lại.');
             await renderDetail(current.sessionId);
+        }
+        catch (error) {
+            notify(errorText(error), 'error');
+        }
+    });
+    // Xoá buổi đã đóng: chỉ ẩn khỏi danh sách; bài làm và điểm giữ trong hệ thống.
+    $('#retake-delete-btn').addEventListener('click', async () => {
+        if (!current || current.status !== 'closed')
+            return;
+        const attempts = (current.students || []).filter((st) => st.hasAttempt).length;
+        if (!await ask(retakeConfirmCopy('deleteSession', { count: attempts })))
+            return;
+        try {
+            await request(retakePaths.session(current.sessionId), json('DELETE'));
+            current = null;
+            // route() ẩn thông báo khi đổi fragment: hiện thông báo sau khi về danh sách.
+            window.addEventListener('hashchange', () => notify('Đã xoá buổi thi lại khỏi danh sách.'), { once: true });
+            location.hash = '';
         }
         catch (error) {
             notify(errorText(error), 'error');

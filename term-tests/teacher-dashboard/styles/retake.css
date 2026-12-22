@@ -243,3 +243,4 @@
 .retake-incident-table td { padding: 8px; border-bottom: 1px solid var(--izone-slate-100); font-variant-numeric: tabular-nums; }
 .retake-incident-table .num { text-align: right; }
 .retake-incident-table tr.is-away td { color: var(--izone-danger); }
+.retake-page .retake-danger-btn, .retake-page .retake-danger-btn:hover:not(:disabled) { color: var(--izone-danger); border-color: var(--izone-soft-border); }

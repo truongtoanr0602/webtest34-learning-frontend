@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css?rev=20261217-retake-cap-all">
-  <link rel="stylesheet" href="./styles/retake.css?rev=20261221-proctor-alerts">
+  <link rel="stylesheet" href="./styles/retake.css?rev=20261222-retake-delete">
 </head>
 <body>
   <header class="global-navbar">
@@ -62,6 +62,7 @@
           </div>
           <div class="retake-actions">
             <button type="button" id="retake-close-btn" class="btn-secondary">Đóng buổi</button>
+            <button type="button" id="retake-delete-btn" class="btn-secondary retake-danger-btn" hidden>Xoá buổi</button>
           </div>
         </div>
         <div class="retake-share-row">
@@ -250,6 +251,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./retake/main.js?rev=20261221-proctor-alerts"></script>
+  <script type="module" src="./retake/main.js?rev=20261222-retake-delete"></script>
 </body>
 </html>

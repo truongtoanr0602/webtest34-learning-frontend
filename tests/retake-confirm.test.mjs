@@ -38,3 +38,14 @@ test('trang Buổi thi lại không còn dùng confirm()/prompt()/alert() của 
   const source = readFileSync(new URL('../term-tests/teacher-dashboard/retake/page.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /(^|[^.\w])(confirm|prompt|alert)\(/m);
 });
+
+test('xoá buổi đã đóng: nguy hiểm; nêu rõ số bài làm và việc không còn xem theo buổi trên giao diện', () => {
+  const empty = retakeConfirmCopy('deleteSession', { count: 0 });
+  assert.equal(empty.tone, 'danger');
+  assert.equal(empty.confirmLabel, 'Xoá buổi');
+  assert.match(empty.message, /chưa có bài làm nào/);
+  const withWork = retakeConfirmCopy('deleteSession', { count: 8 });
+  assert.match(withWork.message, /8 bài làm/);
+  assert.match(withWork.message, /không còn xem được trên giao diện/);
+  assert.match(withWork.message, /Portal/);
+});

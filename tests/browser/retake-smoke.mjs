@@ -142,11 +142,13 @@ try {
     let students = [];
     let linked = false;
     let synced = false;
+    let sessionStatus = 'open';
+    let deleted = false;
     const baseRoomStudents = [{ name: 'Học Viên A', status: 'not_entered', connectionStatus: 'disconnected', incidentCount: 1, className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại' }];
     let roomStudents = baseRoomStudents;
     const session = () => ({
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
-      title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: 'open', createdBy: 'qm@izone.test', students
+      title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: sessionStatus, createdBy: 'qm@izone.test', students
     });
     // Thi nâng điểm bị chặn theo mức trần: 18/25 quy đổi 72 > trần 60 → ghi 60. Chưa gắn cột vẫn có điểm tính trước.
     const converted = () => 60;
@@ -207,7 +209,8 @@ try {
       }
       if (path === `/retake-sessions/${SESSION_ID}/exam/start` && method === 'POST') return json(route, 200, { ok: true, assignments: [{ ok: true, assignmentId: RETAKE_ID }] });
       if (path === `/retake-sessions/${SESSION_ID}/exam/self-proctoring` && method === 'POST') return json(route, 200, { ok: true, assignments: [{ ok: true, assignmentId: RETAKE_ID }] });
-      if (path === `/retake-sessions/${SESSION_ID}/close` && method === 'POST') return json(route, 200, { ok: true, sessionId: SESSION_ID, status: 'closed' });
+      if (path === `/retake-sessions/${SESSION_ID}/close` && method === 'POST') { sessionStatus = 'closed'; return json(route, 200, { ok: true, sessionId: SESSION_ID, status: 'closed' }); }
+      if (path === `/retake-sessions/${SESSION_ID}` && method === 'DELETE') { deleted = true; sessions = []; return json(route, 200, { ok: true, sessionId: SESSION_ID, deleted: true, deletedAt: '2026-12-22T03:00:00.000Z' }); }
       if (path === `/retake-sessions/${SESSION_ID}/exam/room`) {
         return json(route, 200, { ok: true, room: { readyCount: 0, totalCount: 1, assignments: [{ ok: true, assignmentId: RETAKE_ID, status: 'waiting', className: 'IC-1', formTitle: 'Test 1 – Đề thi lại' }],
           students: roomStudents } });
@@ -501,6 +504,23 @@ try {
     await page.click('#retake-close-btn');
     await confirmBox.locator('[data-confirm-ok]').click();
     await waitFor(() => posts('/close').length === 1, 'đóng buổi');
+
+    // Xoá buổi đã đóng: chỉ hiện khi đã đóng; hộp xác nhận nêu số bài làm; xác nhận thì gửi DELETE và về danh sách.
+    await page.locator('#retake-delete-btn').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#retake-close-btn').isHidden(), true);
+    await page.click('#retake-delete-btn');
+    await confirmBox.waitFor({ state: 'visible' });
+    assert.equal(await confirmBox.getAttribute('data-tone'), 'danger');
+    assert.match(await confirmBox.textContent(), /Buổi có 1 bài làm[\s\S]*không còn xem được trên giao diện/);
+    await shot(page, 'confirm-delete');
+    await page.keyboard.press('Escape');
+    await confirmBox.waitFor({ state: 'hidden' });
+    assert.equal(deleted, false, 'Esc thì không xoá');
+    await page.click('#retake-delete-btn');
+    await confirmBox.locator('[data-confirm-ok]').click();
+    await page.locator('#retake-list-view').waitFor({ state: 'visible' });
+    assert.equal(deleted, true);
+    await waitFor(async () => /Đã xoá buổi thi lại/.test(await page.locator('#retake-flash').textContent()) && await page.locator('#retake-flash').isVisible(), 'thông báo đã xoá');
     assert.deepEqual(nativeDialogs, [], 'không còn hộp thoại gốc của trình duyệt');
     assert.deepEqual(page.errors, []);
     await page.context().close();

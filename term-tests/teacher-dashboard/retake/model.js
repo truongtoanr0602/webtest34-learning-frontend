@@ -45,6 +45,15 @@ export function retakeConfirmCopy(kind, ctx = {}) {
     switch (kind) {
         case 'close':
             return { title: 'Đóng buổi thi lại?', message: 'Sau khi đóng, học viên không bắt đầu được lần làm mới. Bài đã nộp và điểm vẫn giữ nguyên.', confirmLabel: 'Đóng buổi', tone: 'danger' };
+        case 'deleteSession':
+            return {
+                title: 'Xoá buổi thi lại?',
+                message: ctx.count
+                    ? `Buổi có ${ctx.count} bài làm. Sau khi xoá, buổi biến mất khỏi danh sách và các bài làm thi lại không còn xem được trên giao diện. Bài làm, điểm và điểm đã đẩy lên Portal vẫn được giữ trong hệ thống; cần xem lại thì nhờ kỹ thuật khôi phục buổi.`
+                    : 'Buổi chưa có bài làm nào. Sau khi xoá, buổi biến mất khỏi danh sách Buổi thi lại.',
+                confirmLabel: 'Xoá buổi',
+                tone: 'danger'
+            };
         case 'remove':
             return { title: 'Xoá học viên khỏi buổi?', message: `Xoá ${who} khỏi buổi thi lại. Chỉ xoá được khi học viên chưa vào thi.`, confirmLabel: 'Xoá khỏi buổi', tone: 'danger' };
         case 'changeType':
