@@ -41,21 +41,45 @@ async function checkViewport(browser, vp) {
   assert.ok(Math.abs((await box(page, '.cbt-side-panel')).width - 280) <= 1, 'cột phải không rộng 280px');
   await shot(page, vp, '1-cot-mo');
 
-  // Cột phải bám dưới thanh trên khi cuộn bài và không tràn khỏi màn hình.
+  // Cột phải hiện đủ mọi thẻ, không có thanh cuộn riêng, và bám theo khi cuộn bài.
+  const sideBox = () => page.evaluate(() => {
+    const side = document.querySelector('#examSidePanelContainer');
+    const cards = [...side.querySelectorAll('.cbt-panel-card')];
+    return {
+      side: side.getBoundingClientRect().toJSON(),
+      innerScroll: side.scrollHeight - side.clientHeight,
+      lastBottom: cards.at(-1).getBoundingClientRect().bottom,
+      topbarBottom: document.querySelector('.cbt-topbar').getBoundingClientRect().bottom,
+    };
+  });
+  const scrollPage = async top => {
+    await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), top);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  };
   await page.evaluate(() => {
     const filler = document.createElement('div');
     filler.id = 'smokeScrollFiller';
     filler.style.height = '3000px';
     document.querySelector('#examMainViewport').append(filler);
-    scrollTo({ top: 1500, behavior: 'instant' });
   });
-  const stuck = await page.evaluate(() => ({
-    side: document.querySelector('#examSidePanelContainer').getBoundingClientRect(),
-    topbarBottom: document.querySelector('.cbt-topbar').getBoundingClientRect().bottom,
-  }));
-  assert.ok(stuck.side.top >= stuck.topbarBottom && stuck.side.top <= stuck.topbarBottom + 20, `cột phải không bám khi cuộn (top ${stuck.side.top})`);
-  assert.ok(stuck.side.bottom <= vp.height, 'cột phải tràn khỏi màn hình khi cuộn');
-  await page.evaluate(() => { document.querySelector('#smokeScrollFiller').remove(); scrollTo({ top: 0, behavior: 'instant' }); });
+  const atTop = await sideBox();
+  assert.ok(atTop.innerScroll <= 1, `cột phải còn thanh cuộn riêng (${atTop.innerScroll}px)`);
+  const tall = atTop.side.height > vp.height - atTop.topbarBottom - 24;
+  // Cuộn xuống từng nấc: cột trôi theo tới khi lộ hết thẻ cuối rồi bám.
+  for (const y of [200, 600, 1500]) await scrollPage(y);
+  const down = await sideBox();
+  assert.ok(down.lastBottom <= vp.height + 1, `thẻ cuối bị che khi cuộn xuống (đáy ${down.lastBottom}, màn ${vp.height})`);
+  if (tall) {
+    assert.ok(Math.abs(down.side.bottom - (vp.height - 12)) <= 2, `cột cao chưa bám ở đáy màn (đáy ${down.side.bottom})`);
+    // Cuộn ngược lên: cột trôi về, đầu cột lại nằm dưới thanh trên.
+    for (const y of [1400, 1200, 1000]) await scrollPage(y);
+    const up = await sideBox();
+    assert.ok(Math.abs(up.side.top - (up.topbarBottom + 12)) <= 2, `cuộn lên nhưng đầu cột chưa về dưới thanh trên (top ${up.side.top})`);
+  } else {
+    assert.ok(Math.abs(down.side.top - (down.topbarBottom + 12)) <= 2, `cột phải không bám dưới thanh trên (top ${down.side.top})`);
+  }
+  await page.evaluate(() => document.querySelector('#smokeScrollFiller').remove());
+  await scrollPage(0);
 
   // 2. Thu gọn cột phải: dải hẹp 56px, vùng làm bài rộng thêm.
   await page.click('.cbt-aside-collapse');

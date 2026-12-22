@@ -79,6 +79,46 @@ export function isAsideCollapsed({ preferred, splitActive, splitOverride }: { pr
   return splitOverride ?? true;
 }
 
+// Cột phải bám khi cuộn mà không cần thanh cuộn riêng. Cột vừa màn hình: bám ngay dưới thanh trên (maxTop).
+// Cột cao hơn màn hình: mỗi lần trang cuộn `delta` px, vị trí bám dịch ngược cùng lượng đó, kẹp trong
+// [đáy cột chạm đáy màn hình, maxTop]: cuộn xuống thì cột trôi theo tới khi lộ hết đáy, cuộn lên thì trôi về đầu.
+export const ASIDE_GAP = 12;
+export function nextAsideTop({ current, delta, viewportHeight, columnHeight, topbarHeight }: {
+  current: number, delta: number, viewportHeight: number, columnHeight: number, topbarHeight: number
+}): number {
+  const maxTop = topbarHeight + ASIDE_GAP;
+  const minTop = viewportHeight - columnHeight - ASIDE_GAP;
+  if (minTop >= maxTop) return maxTop;
+  const base = Number.isFinite(current) ? current : maxTop;
+  return Math.round(Math.min(maxTop, Math.max(minTop, base - delta)));
+}
+
+function followAside(shell: HTMLElement) {
+  const column = shell.querySelector<HTMLElement>('.cbt-exam-layout > .cbt-side-container');
+  const view = shell.ownerDocument?.defaultView;
+  if (!column || !view) return;
+  const desktop = view.matchMedia?.('(min-width: 1024px)');
+  let top = Number.NaN;
+  let lastY = view.scrollY;
+  const update = () => {
+    const delta = view.scrollY - lastY;
+    lastY = view.scrollY;
+    if (desktop && !desktop.matches) {
+      column.style.removeProperty('top');
+      top = Number.NaN;
+      return;
+    }
+    const topbarHeight = parseFloat(view.getComputedStyle(column).getPropertyValue('--cbt-topbar-h')) || 0;
+    top = nextAsideTop({ current: top, delta, viewportHeight: view.innerHeight, columnHeight: column.offsetHeight, topbarHeight });
+    column.style.top = `${top}px`;
+  };
+  view.addEventListener('scroll', update, { passive: true });
+  view.addEventListener('resize', update);
+  desktop?.addEventListener?.('change', update);
+  if (typeof view.ResizeObserver === 'function') new view.ResizeObserver(update).observe(column);
+  update();
+}
+
 export function initExamWorkspace(rootEl: HTMLElement, { studentRef, storage }: { studentRef?: unknown, storage?: StorageLike | null } = {}) {
   const shell = rootEl.querySelector<HTMLElement>('.cbt-exam-shell');
   if (!shell) return { syncSection() {} };
@@ -175,6 +215,7 @@ export function initExamWorkspace(rootEl: HTMLElement, { studentRef, storage }: 
   applyCards();
   applySplit();
   syncSection();
+  followAside(shell);
   return { syncSection };
 }
 

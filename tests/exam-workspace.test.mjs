@@ -8,7 +8,8 @@ import {
   workspaceStorageKey,
   isAsideCollapsed,
   splitRatioFromPointer,
-  stepSplitRatio
+  stepSplitRatio,
+  nextAsideTop
 } from '../term-tests/webtest-34-demo/candidate/exam-workspace.js';
 
 const memoryStorage = (initial = {}) => {
@@ -79,4 +80,22 @@ test('phần Reading chia đôi tự thu cột phải; học viên mở lại th
   assert.equal(isAsideCollapsed({ preferred: false, splitActive: true, splitOverride: null }), true, 'vào Reading chia đôi: tự thu');
   assert.equal(isAsideCollapsed({ preferred: false, splitActive: true, splitOverride: false }), false, 'học viên mở lại trong phần Reading');
   assert.equal(isAsideCollapsed({ preferred: false, splitActive: false, splitOverride: false }), false);
+});
+
+test('cột phải vừa màn hình thì luôn bám dưới thanh trên', () => {
+  const base = { viewportHeight: 1080, columnHeight: 827, topbarHeight: 57 };
+  assert.equal(nextAsideTop({ ...base, current: Number.NaN, delta: 0 }), 69);
+  assert.equal(nextAsideTop({ ...base, current: 69, delta: 500 }), 69);
+  assert.equal(nextAsideTop({ ...base, current: 69, delta: -500 }), 69);
+});
+
+test('cột phải cao hơn màn hình trôi theo trang tới khi lộ đáy, cuộn lên thì trôi về đầu', () => {
+  const base = { viewportHeight: 768, columnHeight: 827, topbarHeight: 57 };
+  // minTop = 768 - 827 - 12 = -71; maxTop = 69
+  assert.equal(nextAsideTop({ ...base, current: Number.NaN, delta: 0 }), 69);
+  assert.equal(nextAsideTop({ ...base, current: 69, delta: 40 }), 29);
+  assert.equal(nextAsideTop({ ...base, current: 29, delta: 1000 }), -71);
+  assert.equal(nextAsideTop({ ...base, current: -71, delta: 300 }), -71);
+  assert.equal(nextAsideTop({ ...base, current: -71, delta: -50 }), -21);
+  assert.equal(nextAsideTop({ ...base, current: -21, delta: -1000 }), 69);
 });
