@@ -874,7 +874,8 @@ export function mountRetakePage(root: Document) {
       if (current?.sessionId !== sessionId) return;
       const waiting = (room.assignments || []).some((a: Any) => a.status === 'waiting');
       // Bộ đếm "sẵn sàng" và 2 nút điều khiển chỉ dành cho Thi tập trung; buổi toàn Tự giám sát thì ẩn.
-      const hasExam = !(room.assignments || []).length || (room.assignments || []).some((a: Any) => a.mode !== 'self');
+      // Chưa có bài nào thì theo chế độ của buổi.
+      const hasExam = (room.assignments || []).length ? (room.assignments || []).some((a: Any) => a.mode !== 'self') : current.mode === 'exam';
       const selfCount = Number(room.selfCount) || 0;
       $('#retake-room-summary').textContent = [hasExam ? `${room.readyCount}/${room.totalCount} sẵn sàng` : '', selfCount ? `${selfCount} học viên Tự giám sát` : ''].filter(Boolean).join(' · ');
       $<HTMLButtonElement>('#retake-start-btn').disabled = !waiting || current.status !== 'open';
@@ -905,11 +906,13 @@ export function mountRetakePage(root: Document) {
     filterBtn.classList.toggle('active', awayOnly);
     filterBtn.setAttribute('aria-pressed', String(awayOnly));
     const shown = awayOnly ? roomStudents.filter(s => openLeave(s)) : roomStudents;
+    // Nhãn "Tự giám sát" trên từng dòng chỉ cần khi buổi có cả hai chế độ.
+    const mixed = roomStudents.some(s => isSelfProctored(s)) && roomStudents.some(s => !isSelfProctored(s));
     $('#retake-room-body').innerHTML = (current.mode !== 'exam' ? '<p class="retake-muted">Buổi tự giám sát: học viên tự bắt đầu trong hạn, không có phòng chờ. Tiến độ và giờ hoạt động lấy theo lần tự lưu bài gần nhất, có thể trễ vài chục giây.</p>' : '')
       + errors.map((a: Any) => `<p class="retake-error">${escapeHtml(a.className)} · ${escapeHtml(a.formTitle)}: ${escapeHtml(a.message || a.error)}</p>`).join('')
       + (groupByClass(shown).map(group => `<section class="retake-card retake-room-group">
           <h3>Lớp ${escapeHtml(group.className)} <span class="retake-muted">· ${group.rows.length} học viên</span></h3>
-          ${sortRoomRows(group.rows).map((s: Any) => roomRowHtml(s, now)).join('')}
+          ${sortRoomRows(group.rows).map((s: Any) => roomRowHtml(s, now, mixed)).join('')}
         </section>`).join('') || `<p class="retake-muted">${awayOnly ? 'Không có học viên nào đang rời bài.' : 'Chưa có học viên trong phòng thi.'}</p>`);
     if (incidentDialogKey) renderIncidentDialog();
   }
@@ -923,7 +926,7 @@ export function mountRetakePage(root: Document) {
     if (s.autoSubmitted) return badge('Bị tự nộp', 'bad');
     return badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''));
   }
-  function roomRowHtml(s: Any, now: number) {
+  function roomRowHtml(s: Any, now: number, mixed: boolean) {
     const away = awaySummary(s, now);
     const self = isSelfProctored(s);
     const awayBtn = away.text
@@ -932,7 +935,7 @@ export function mountRetakePage(root: Document) {
     const progress = s.status === 'in_progress' && Number.isInteger(s.progress?.total) && s.progress.total > 0 ? `Đã làm ${s.progress.answered}/${s.progress.total} câu` : '';
     const deadline = formatRoomDeadline(s.deadlineAt, now);
     const pieces = [
-      self ? '<span class="retake-room-mode">Tự giám sát</span>' : '',
+      self && mixed ? '<span class="retake-room-mode">Tự giám sát</span>' : '',
       escapeHtml(self ? (s.lastActivityAt && s.status === 'in_progress' ? `Hoạt động lúc ${formatVnClock(s.lastActivityAt)}` : '') : formatExamConnectionStatus(s.connectionStatus)),
       escapeHtml(progress),
       deadline && s.status !== 'submitted' ? `hạn ${escapeHtml(deadline)}` : ''
@@ -950,7 +953,7 @@ export function mountRetakePage(root: Document) {
     const now = Date.now();
     // Học viên Tự giám sát có thể còn lần rời từ Thi tập trung (trước khi chuyển chế độ): thêm cột Chế độ.
     const withMode = Boolean(s && isSelfProctored(s));
-    const limitNote = s && withMode ? ` Giới hạn Tự giám sát: ${Number(s.exitLimit) || 0} lần; chỉ lần rời ở Tự giám sát mới tính vào giới hạn.` : '';
+    const limitNote = s && withMode ? ` Giới hạn Tự giám sát: ${Number(s.exitLimit) || 0} lần; chỉ lần rời ở Tự giám sát trong lần làm hiện tại mới tính vào giới hạn.` : '';
     $('#retake-incident-body').innerHTML = list.length
       ? `<table class="retake-incident-table"><thead><tr><th>Loại</th>${withMode ? '<th>Chế độ</th>' : ''}<th>Rời lúc</th><th>Quay lại</th><th class="num">Thời lượng</th></tr></thead><tbody>${list.map(item => {
         const closed = Boolean(s && closedWithoutReturn(s, item));

@@ -172,6 +172,11 @@ test('Tự giám sát: đã nộp hoặc lần rời Thi tập trung chưa khép
   const submitted = { ...openSelf, status: 'submitted', autoSubmitted: true };
   assert.equal(openLeave(submitted), null);
   assert.match(awaySummary(submitted, T0).detail, /lần cuối 14:03–nộp bài$/);
+  const newAttempt = selfStudent({ incidents: [{ ...leave('old', 'self', T0 - 900_000), currentAttempt: false }] });
+  assert.equal(openLeave(newAttempt), null, 'lần rời còn mở của lần làm cũ (trước Quyền làm lại) không treo Đang rời');
+  assert.equal(awaySummary(newAttempt, T0).text, 'Rời 0/3 lần');
+  const before = diffRoom(null, [selfStudent()], T0).state;
+  assert.deepEqual(diffRoom(before, [newAttempt], T0 + 8000).events, [], 'không báo rời cho lần làm cũ');
   const examSubmitted = student({ status: 'submitted', incidents: [leave('x1', undefined, T0 - 90_000)] });
   assert.equal(openLeave(examSubmitted), null, 'Thi tập trung đã nộp cũng không còn Đang rời');
 });

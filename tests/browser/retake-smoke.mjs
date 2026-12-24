@@ -148,9 +148,10 @@ try {
     let roomStudents = baseRoomStudents;
     // Buổi có học viên Tự giám sát: thêm bài Tự giám sát vào phòng thi; only = buổi toàn Tự giám sát.
     let roomSelf = null;
+    let sessionMode = 'exam';
     const session = () => ({
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
-      title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: sessionStatus, createdBy: 'qm@izone.test', students
+      title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: sessionMode, exitLimit: sessionMode === 'self' ? 3 : null, closesAt: null, status: sessionStatus, createdBy: 'qm@izone.test', students
     });
     // Thi nâng điểm bị chặn theo mức trần: 18/25 quy đổi 72 > trần 60 → ghi 60. Chưa gắn cột vẫn có điểm tính trước.
     const converted = () => 60;
@@ -498,16 +499,31 @@ try {
     await shot(page, 'proctor-self-incidents');
     await page.click('#retake-incident-close');
     await page.click('.retake-toast [data-ack]');
-    // Buổi toàn Tự giám sát: ẩn bộ đếm sẵn sàng và 2 nút điều khiển Thi tập trung.
+    // Buổi Tự giám sát thật (chế độ của buổi là self): ẩn bộ đếm sẵn sàng và 2 nút điều khiển Thi tập trung,
+    // ghi chú trải hết chiều ngang. Buổi chưa có bài nào cũng theo chế độ của buổi.
+    sessionMode = 'self';
     roomSelf = { ...roomSelf, only: true };
-    roomStudents = [selfLong];
-    await reloadRoom();
+    roomStudents = [selfLong, { ...selfRisk, studentRef: 'self-3', name: 'Lê C', exitCount: 0, incidents: [], incidentCount: 0 }];
+    const proctorUrl = `${origin}/term-tests/teacher-dashboard/retake.html#session=${SESSION_ID}&view=proctor`;
+    await page.goto(proctorUrl);
+    await page.reload();
     await waitFor(async () => (await page.locator('#retake-room-summary').textContent()) === '2 học viên Tự giám sát', 'bộ đếm buổi toàn Tự giám sát');
     assert.equal(await page.locator('#retake-start-btn').isVisible(), false);
     assert.equal(await page.locator('#retake-self-btn').isVisible(), false);
+    const [note, firstGroup] = await Promise.all([page.locator('#retake-room-body > p').first().boundingBox(), page.locator('.retake-room-group').first().boundingBox()]);
+    assert.ok(note.y + note.height <= firstGroup.y, 'ghi chú Tự giám sát nằm trên, trải hết chiều ngang, không chiếm ô cạnh thẻ lớp');
+    await shot(page, 'proctor-self-session');
+    roomSelf = { only: true, selfCount: 0, assignments: [] };
+    roomStudents = [];
+    await page.click('#retake-tab-detail');
+    await page.click('#retake-tab-proctor');
+    await waitFor(async () => /Chưa có học viên trong phòng thi/.test(await page.locator('#retake-room-body').textContent()), 'phòng thi trống');
+    assert.equal(await page.locator('#retake-start-btn').isVisible(), false, 'buổi Tự giám sát chưa có bài: không hiện nút Thi tập trung');
+    assert.equal(await page.locator('#retake-room-summary').textContent(), '');
+    sessionMode = 'exam';
     roomSelf = null;
     roomStudents = baseRoomStudents;
-    await reloadRoom();
+    await page.reload();
     await waitFor(async () => page.locator('#retake-start-btn').isVisible(), 'trả lại nút điều khiển');
 
     const resultCalls = calls.filter(c => c.path.endsWith('/results')).length;

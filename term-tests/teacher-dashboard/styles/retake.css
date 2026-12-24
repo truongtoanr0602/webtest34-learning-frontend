@@ -118,6 +118,8 @@
 @media (prefers-reduced-motion: reduce) { .retake-live::before { animation: none; } }
 .retake-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; align-items: start; }
 .retake-room-group { align-content: start; }
+/* Ghi chú, lỗi, danh sách trống trải hết chiều ngang, không chiếm một ô cạnh thẻ lớp. */
+.retake-room-grid > p { grid-column: 1 / -1; margin: 0; }
 .retake-room-group h3 { margin: 0; font-size: 15px; color: var(--izone-navy); }
 .retake-room-row { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--izone-slate-100); font-size: 14px; }
 .retake-room-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }

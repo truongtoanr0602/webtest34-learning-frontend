@@ -5,7 +5,8 @@
 export const ALERT_MIN_AWAY_MS = 3000;
 export const REMINDER_MS = 120_000;
 
-export interface RoomIncident { incidentId?: string, type?: string, mode?: string, startedAt?: string, endedAt?: string | null }
+// currentAttempt: lần rời Tự giám sát thuộc lần làm hiện tại (false = lần làm cũ, trước khi có Quyền làm lại).
+export interface RoomIncident { incidentId?: string, type?: string, mode?: string, currentAttempt?: boolean, startedAt?: string, endedAt?: string | null }
 export interface RoomStudent {
   assignmentId?: string;
   studentRef?: string;
@@ -47,9 +48,11 @@ const time = (value: string | null | undefined) => {
 const isLeave = (incident: RoomIncident) => incident.type === 'left_exam';
 export const isSelfProctored = (student: RoomStudent) => student.mode === 'self';
 // Lần rời chưa ghi giờ quay lại nhưng đã khép: học viên đã nộp bài (thường là lần rời làm bài bị tự nộp),
-// hoặc lần rời ở chế độ Thi tập trung của học viên đã chuyển sang Tự giám sát.
+// lần rời ở chế độ Thi tập trung của học viên đã chuyển sang Tự giám sát, hoặc lần rời của một lần làm cũ.
 export function closedWithoutReturn(student: RoomStudent, incident: RoomIncident): boolean {
-  return !incident.endedAt && (student.status === 'submitted' || (isSelfProctored(student) && incident.mode === 'exam'));
+  if (incident.endedAt) return false;
+  if (student.status === 'submitted') return true;
+  return isSelfProctored(student) && (incident.mode === 'exam' || incident.currentAttempt === false);
 }
 const stillAway = (student: RoomStudent, incident: RoomIncident) => isLeave(incident) && !incident.endedAt && !closedWithoutReturn(student, incident);
 const awayMs = (incident: RoomIncident, nowMs: number) => (incident.endedAt ? time(incident.endedAt) : nowMs) - time(incident.startedAt);
