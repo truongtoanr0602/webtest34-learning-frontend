@@ -411,7 +411,7 @@ try {
     const reloadRoom = async () => { await page.click('#retake-tab-detail'); await page.click('#retake-tab-proctor'); };
     roomStudents = [inProgress];
     await reloadRoom();
-    await waitFor(async () => /Rời 1 lần · lần cuối/.test(await page.locator('#retake-room-body').textContent()), 'mốc so sánh đầu tiên');
+    await waitFor(async () => /Rời 1 lần/.test(await page.locator('#retake-room-body').textContent()), 'mốc so sánh đầu tiên');
     assert.equal(await page.locator('.retake-toast').count(), 0, 'lịch sử có sẵn không báo');
     roomStudents = [{ ...inProgress, incidents: [...inProgress.incidents, incident], openIncidents: [incident] }];
     await reloadRoom();
@@ -419,7 +419,11 @@ try {
     assert.match(await page.locator('.retake-toast').first().textContent(), /Lớp IC-1 · Học Viên A rời bài lúc \d\d:\d\d/);
     assert.deepEqual((await page.evaluate(() => window.__notes)).length, 1, 'thông báo hệ điều hành');
     assert.ok(await page.evaluate(n => window.__beeps > n, beepsBefore), 'kêu khi học viên rời');
-    assert.match(await page.locator('#retake-room-body .retake-away').textContent(), /^Đang rời từ \d\d:\d\d · 1 phút/);
+    assert.match(await page.locator('#retake-room-body .retake-away').textContent(), /^Đang rời · 1 phút/);
+    assert.match(await page.locator('#retake-room-body .retake-away').getAttribute('title'), /^Đang rời từ \d\d:\d\d · 1 phút/);
+    // Tên không bị nút rời bài bóp: tên và nút nằm ở hai tầng khác nhau của dòng.
+    const [nameBox, awayBox] = await Promise.all([page.locator('#retake-room-body .is-away .retake-room-name').boundingBox(), page.locator('#retake-room-body .is-away .retake-away').boundingBox()]);
+    assert.ok(awayBox.y >= nameBox.y + nameBox.height - 1, 'nút rời bài phải nằm dưới tên');
     assert.equal(await page.locator('#retake-away-filter').textContent(), 'Đang rời (1)');
     await waitFor(() => page.evaluate(() => document.title === '(1) Học viên rời bài'), 'tiêu đề tab nhấp nháy', 3000);
     await shot(page, 'proctor-away');

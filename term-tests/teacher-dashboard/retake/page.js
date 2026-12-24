@@ -969,13 +969,19 @@ export function mountRetakePage(root) {
         if (incidentDialogKey)
             renderIncidentDialog();
     }
+    // Dòng học viên 2 tầng: tầng 1 tên (được xuống dòng) + trạng thái; tầng 2 chữ phụ (kết nối, hạn) + nút rời bài ngắn.
+    // Nút rời bài có viền, biểu tượng danh sách và mũi tên để khác hẳn chữ thông tin; chi tiết giờ ở chú thích và hộp chi tiết.
+    const AWAY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
+    const AWAY_CHEVRON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
     function roomRowHtml(s, now) {
         const away = awaySummary(s, now);
         const awayBtn = away.text
-            ? `<button type="button" class="retake-away" data-incidents="${escapeHtml(studentKey(s))}"${away.open ? ' data-open="true"' : ''} aria-label="${escapeHtml(`${away.text}. Xem các lần rời bài của ${s.name || 'học viên'}`)}">${escapeHtml(away.text)}</button>`
+            ? `<button type="button" class="retake-away" data-incidents="${escapeHtml(studentKey(s))}"${away.open ? ' data-open="true"' : ''} title="${escapeHtml(`${away.detail}. Bấm để xem từng lần rời bài.`)}" aria-label="${escapeHtml(`${away.detail}. Xem các lần rời bài của ${s.name || 'học viên'}`)}">${AWAY_ICON}<span>${escapeHtml(away.text)}</span>${AWAY_CHEVRON}</button>`
             : '';
-        return `<div class="retake-room-row${away.open ? ' is-away' : ''}"><span>${escapeHtml(s.name)}<span class="retake-sub">${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}${s.deadlineAt ? ` · hạn ${escapeHtml(formatExamDeadline(s.deadlineAt))}` : ''}</span></span>
-      <span class="retake-badges">${awayBtn}${badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''))}</span></div>`;
+        const sub = `${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}${s.deadlineAt ? ` · hạn ${escapeHtml(formatExamDeadline(s.deadlineAt))}` : ''}`;
+        return `<div class="retake-room-row${away.open ? ' is-away' : ''}">
+      <div class="retake-room-main"><span class="retake-room-name">${escapeHtml(s.name)}</span>${badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''))}</div>
+      <div class="retake-room-meta"><span class="retake-sub">${sub}</span>${awayBtn}</div></div>`;
     }
     // Danh sách mọi lần rời của một học viên; vẽ lại theo mỗi lần tải khi đang mở.
     function renderIncidentDialog() {

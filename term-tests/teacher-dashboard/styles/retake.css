@@ -116,9 +116,15 @@
 .retake-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--izone-success-text); animation: retake-pulse 1.6s infinite; }
 @keyframes retake-pulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .retake-live::before { animation: none; } }
-.retake-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.retake-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
 .retake-room-group h3 { margin: 0; font-size: 15px; color: var(--izone-navy); }
-.retake-room-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding-top: 8px; border-top: 1px solid var(--izone-slate-100); font-size: 14px; }
+.retake-room-row { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--izone-slate-100); font-size: 14px; }
+.retake-room-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.retake-room-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--izone-navy); }
+.retake-room-row.is-away .retake-room-name { font-weight: 800; }
+.retake-room-main > .retake-badge { flex-shrink: 0; }
+.retake-room-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 26px; }
+.retake-room-meta .retake-sub { margin: 0; }
 
 /* Hộp thoại */
 .retake-dialog { border: 0; border-radius: 12px; padding: 0; width: min(600px, 94vw); color: var(--izone-text-body); box-shadow: 0 20px 48px -8px var(--izone-shadow-modal-color); }
@@ -225,8 +231,11 @@
 .retake-page .retake-alerts-relock { border-color: var(--izone-warning-border); color: var(--izone-warning-text); }
 .retake-room-tip { flex-basis: 100%; }
 .retake-room-row.is-away { background: var(--izone-soft-red); margin: 0 -8px; padding: 8px; border-radius: 8px; }
-.retake-page .retake-away { font: inherit; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  border: 1px solid var(--izone-warning-border); background: var(--izone-warning-bg); color: var(--izone-warning-text); }
+.retake-page .retake-away { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; font: inherit; font-size: 12px; font-weight: 700;
+  padding: 3px 8px 3px 7px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--izone-warning-border); background: var(--izone-warning-bg); color: var(--izone-warning-text); box-shadow: 0 1px 1px var(--izone-shadow-modal-color); }
+.retake-page .retake-away[data-open="true"] { border-color: var(--izone-danger); }
+.retake-page .retake-away:focus-visible { outline: 2px solid var(--izone-primary); outline-offset: 2px; }
 .retake-page .retake-away[data-open="true"], .retake-page .retake-away[data-open="true"]:hover:not(:disabled) { border-color: var(--izone-soft-border); background: var(--izone-surface); color: var(--izone-danger); }
 .retake-page .retake-away:hover:not(:disabled) { border-color: var(--izone-warning-text); background: var(--izone-warning-bg); color: var(--izone-warning-text); }
 .retake-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 8px; width: min(380px, calc(100vw - 32px)); }

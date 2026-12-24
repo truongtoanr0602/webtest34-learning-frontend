@@ -114,9 +114,9 @@ test('giờ Việt Nam và thời lượng dễ đọc', () => {
 
 test('tóm tắt trên dòng học viên: đang rời, đã rời, chưa rời', () => {
   const open = awaySummary(student({ incidents: [left('i1', T0)], openIncidents: [{ incidentId: 'i1' }] }), T0 + 180_000);
-  assert.deepEqual([open.open, open.text], [true, 'Đang rời từ 14:05 · 3 phút']);
+  assert.deepEqual([open.open, open.text, open.detail], [true, 'Đang rời · 3 phút', 'Đang rời từ 14:05 · 3 phút']);
   const done = awaySummary(student({ incidentCount: 2, incidents: [left('i0', T0 - 600_000, T0 - 590_000), left('i1', T0, T0 + 180_000)] }), T0 + 300_000);
-  assert.deepEqual([done.open, done.text], [false, 'Rời 2 lần · lần cuối 14:05–14:08 (3 phút)']);
+  assert.deepEqual([done.open, done.text, done.detail], [false, 'Rời 2 lần', 'Rời 2 lần · lần cuối 14:05–14:08 (3 phút)']);
   assert.equal(awaySummary(student(), T0).text, '');
 });
 

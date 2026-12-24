@@ -84,18 +84,22 @@ export const incidentTypeLabel = (type) => (type === 'device_switch' ? 'Đổi t
 export function openLeave(student) {
     return studentIncidents(student).filter(item => isLeave(item) && !item.endedAt).at(-1) || null;
 }
+// Chip rời bài trên dòng học viên: `text` ngắn để không chiếm chỗ của tên; `detail` đầy đủ giờ rời/quay lại cho chú thích.
 export function awaySummary(student, nowMs) {
     const current = openLeave(student);
-    if (current)
-        return { open: true, text: `Đang rời từ ${formatVnClock(current.startedAt)} · ${formatAwayDuration(awayMs(current, nowMs))}` };
+    if (current) {
+        const duration = formatAwayDuration(awayMs(current, nowMs));
+        return { open: true, text: `Đang rời · ${duration}`, detail: `Đang rời từ ${formatVnClock(current.startedAt)} · ${duration}` };
+    }
     const leaves = studentIncidents(student).filter(isLeave);
     const count = Array.isArray(student.incidents) ? leaves.length : Number(student.incidentCount) || 0;
     if (!count)
-        return { open: false, text: '' };
+        return { open: false, text: '', detail: '' };
     const last = leaves.at(-1);
+    const text = `Rời ${count} lần`;
     if (!last)
-        return { open: false, text: `Rời ${count} lần` };
-    return { open: false, text: `Rời ${count} lần · lần cuối ${formatVnClock(last.startedAt)}–${formatVnClock(last.endedAt)} (${formatAwayDuration(awayMs(last, nowMs))})` };
+        return { open: false, text, detail: text };
+    return { open: false, text, detail: `${text} · lần cuối ${formatVnClock(last.startedAt)}–${formatVnClock(last.endedAt)} (${formatAwayDuration(awayMs(last, nowMs))})` };
 }
 export function sortRoomRows(rows) {
     return [...rows.filter(row => openLeave(row)), ...rows.filter(row => !openLeave(row))];
