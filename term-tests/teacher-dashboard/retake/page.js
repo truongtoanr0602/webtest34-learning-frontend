@@ -12,7 +12,7 @@ import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUr
 import { parseCsvRows } from '../studio/content-import.js';
 import { courseCodeOfTestKey, readRetakeImportRows, readRetakePastedRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
 import { createConfirmDialog } from './confirm-dialog.js';
-import { alertText, awaySummary, diffRoom, formatAwayDuration, formatVnClock, incidentTypeLabel, needsReminder, openLeave, sortRoomRows, studentIncidents, studentKey, toastStack } from './proctor-alerts.js';
+import { alertText, awaySummary, closedWithoutReturn, diffRoom, formatAwayDuration, formatRoomDeadline, formatVnClock, incidentTypeLabel, isSelfProctored, needsReminder, openLeave, sortRoomRows, studentIncidents, studentKey, toastStack } from './proctor-alerts.js';
 const ROOM_POLL_MS = 8000;
 const SEARCH_DELAY_MS = 300;
 const ALERTS_KEY = 'izone_retake_proctor_alerts';
@@ -930,8 +930,13 @@ export function mountRetakePage(root) {
             if (current?.sessionId !== sessionId)
                 return;
             const waiting = (room.assignments || []).some((a) => a.status === 'waiting');
-            $('#retake-room-summary').textContent = `${room.readyCount}/${room.totalCount} sẵn sàng`;
+            // Bộ đếm "sẵn sàng" và 2 nút điều khiển chỉ dành cho Thi tập trung; buổi toàn Tự giám sát thì ẩn.
+            const hasExam = !(room.assignments || []).length || (room.assignments || []).some((a) => a.mode !== 'self');
+            const selfCount = Number(room.selfCount) || 0;
+            $('#retake-room-summary').textContent = [hasExam ? `${room.readyCount}/${room.totalCount} sẵn sàng` : '', selfCount ? `${selfCount} học viên Tự giám sát` : ''].filter(Boolean).join(' · ');
             $('#retake-start-btn').disabled = !waiting || current.status !== 'open';
+            $('#retake-start-btn').hidden = !hasExam;
+            $('#retake-self-btn').hidden = !hasExam;
             roomStudents = room.students || [];
             roomAssignments = room.assignments || [];
             const now = Date.now();
@@ -942,6 +947,10 @@ export function mountRetakePage(root) {
             }
             const { state, events } = diffRoom(roomDiff, roomStudents, now);
             roomDiff = state;
+            // Lần rời đã khép (quay lại hoặc đã nộp bài) thì thôi nhắc lại bằng âm báo.
+            for (const a of proctorAlerts)
+                if (a.stillOpen && a.incidentId && state.incidents.get(a.incidentId) !== 'open')
+                    a.stillOpen = false;
             applyRoomEvents(events, now);
             renderRoom(now);
         }
@@ -960,7 +969,7 @@ export function mountRetakePage(root) {
         filterBtn.classList.toggle('active', awayOnly);
         filterBtn.setAttribute('aria-pressed', String(awayOnly));
         const shown = awayOnly ? roomStudents.filter(s => openLeave(s)) : roomStudents;
-        $('#retake-room-body').innerHTML = (current.mode !== 'exam' ? '<p class="retake-muted">Buổi tự giám sát: học viên tự bắt đầu trong hạn, không có phòng chờ.</p>' : '')
+        $('#retake-room-body').innerHTML = (current.mode !== 'exam' ? '<p class="retake-muted">Buổi tự giám sát: học viên tự bắt đầu trong hạn, không có phòng chờ. Tiến độ và giờ hoạt động lấy theo lần tự lưu bài gần nhất, có thể trễ vài chục giây.</p>' : '')
             + errors.map((a) => `<p class="retake-error">${escapeHtml(a.className)} · ${escapeHtml(a.formTitle)}: ${escapeHtml(a.message || a.error)}</p>`).join('')
             + (groupByClass(shown).map(group => `<section class="retake-card retake-room-group">
           <h3>Lớp ${escapeHtml(group.className)} <span class="retake-muted">· ${group.rows.length} học viên</span></h3>
@@ -969,19 +978,33 @@ export function mountRetakePage(root) {
         if (incidentDialogKey)
             renderIncidentDialog();
     }
-    // Dòng học viên 2 tầng: tầng 1 tên (được xuống dòng) + trạng thái; tầng 2 chữ phụ (kết nối, hạn) + nút rời bài ngắn.
+    // Dòng học viên 2 tầng: tầng 1 tên (được xuống dòng) + một nhãn trạng thái; tầng 2 các mẩu thông tin xám
+    // (chế độ, kết nối/giờ hoạt động, tiến độ, hạn), mỗi mẩu không ngắt giữa chừng, + nút rời bài ở cuối.
     // Nút rời bài có viền, biểu tượng danh sách và mũi tên để khác hẳn chữ thông tin; chi tiết giờ ở chú thích và hộp chi tiết.
     const AWAY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
     const AWAY_CHEVRON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+    function roomStatusBadge(s) {
+        if (s.autoSubmitted)
+            return badge('Bị tự nộp', 'bad');
+        return badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''));
+    }
     function roomRowHtml(s, now) {
         const away = awaySummary(s, now);
+        const self = isSelfProctored(s);
         const awayBtn = away.text
             ? `<button type="button" class="retake-away" data-incidents="${escapeHtml(studentKey(s))}"${away.open ? ' data-open="true"' : ''} title="${escapeHtml(`${away.detail}. Bấm để xem từng lần rời bài.`)}" aria-label="${escapeHtml(`${away.detail}. Xem các lần rời bài của ${s.name || 'học viên'}`)}">${AWAY_ICON}<span>${escapeHtml(away.text)}</span>${AWAY_CHEVRON}</button>`
             : '';
-        const sub = `${escapeHtml(formatExamConnectionStatus(s.connectionStatus))}${s.deadlineAt ? ` · hạn ${escapeHtml(formatExamDeadline(s.deadlineAt))}` : ''}`;
+        const progress = s.status === 'in_progress' && Number.isInteger(s.progress?.total) && s.progress.total > 0 ? `Đã làm ${s.progress.answered}/${s.progress.total} câu` : '';
+        const deadline = formatRoomDeadline(s.deadlineAt, now);
+        const pieces = [
+            self ? '<span class="retake-room-mode">Tự giám sát</span>' : '',
+            escapeHtml(self ? (s.lastActivityAt && s.status === 'in_progress' ? `Hoạt động lúc ${formatVnClock(s.lastActivityAt)}` : '') : formatExamConnectionStatus(s.connectionStatus)),
+            escapeHtml(progress),
+            deadline && s.status !== 'submitted' ? `hạn ${escapeHtml(deadline)}` : ''
+        ].filter(Boolean).map(piece => `<span>${piece}</span>`).join('');
         return `<div class="retake-room-row${away.open ? ' is-away' : ''}">
-      <div class="retake-room-main"><span class="retake-room-name">${escapeHtml(s.name)}</span>${badge(formatExamRoomStatus(s.status), s.status === 'submitted' ? 'ok' : (s.status === 'in_progress' ? 'info' : ''))}</div>
-      <div class="retake-room-meta"><span class="retake-sub">${sub}</span>${awayBtn}</div></div>`;
+      <div class="retake-room-main"><span class="retake-room-name">${escapeHtml(s.name)}</span>${roomStatusBadge(s)}</div>
+      <div class="retake-room-meta"><span class="retake-sub retake-room-facts">${pieces}</span>${awayBtn}</div></div>`;
     }
     // Danh sách mọi lần rời của một học viên; vẽ lại theo mỗi lần tải khi đang mở.
     function renderIncidentDialog() {
@@ -989,13 +1012,19 @@ export function mountRetakePage(root) {
         $('#retake-incident-sub').textContent = s ? `Lớp ${s.className || '—'} · ${s.name || 'Học viên'}` : 'Học viên không còn trong phòng thi.';
         const list = s ? [...studentIncidents(s)].reverse() : [];
         const now = Date.now();
+        // Học viên Tự giám sát có thể còn lần rời từ Thi tập trung (trước khi chuyển chế độ): thêm cột Chế độ.
+        const withMode = Boolean(s && isSelfProctored(s));
+        const limitNote = s && withMode ? ` Giới hạn Tự giám sát: ${Number(s.exitLimit) || 0} lần; chỉ lần rời ở Tự giám sát mới tính vào giới hạn.` : '';
         $('#retake-incident-body').innerHTML = list.length
-            ? `<table class="retake-incident-table"><thead><tr><th>Loại</th><th>Rời lúc</th><th>Quay lại</th><th class="num">Thời lượng</th></tr></thead><tbody>${list.map(item => {
+            ? `<table class="retake-incident-table"><thead><tr><th>Loại</th>${withMode ? '<th>Chế độ</th>' : ''}<th>Rời lúc</th><th>Quay lại</th><th class="num">Thời lượng</th></tr></thead><tbody>${list.map(item => {
+                const closed = Boolean(s && closedWithoutReturn(s, item));
+                const away = !item.endedAt && !closed;
                 const ended = item.endedAt ? Date.parse(item.endedAt) : now;
-                return `<tr${item.endedAt ? '' : ' class="is-away"'}><td>${escapeHtml(incidentTypeLabel(item.type))}</td><td>${escapeHtml(formatVnClock(item.startedAt, { seconds: true }))}</td>
-          <td>${item.endedAt ? escapeHtml(formatVnClock(item.endedAt, { seconds: true })) : '<b>Đang rời</b>'}</td>
-          <td class="num">${item.type === 'device_switch' ? '—' : escapeHtml(formatAwayDuration(ended - Date.parse(item.startedAt || '')))}</td></tr>`;
-            }).join('')}</tbody></table><p class="retake-muted">Giờ Việt Nam. Hiện tối đa 50 lần gần nhất.</p>`
+                const back = item.endedAt ? escapeHtml(formatVnClock(item.endedAt, { seconds: true })) : (closed ? '<span class="retake-muted">Không quay lại</span>' : '<b>Đang rời</b>');
+                const duration = item.type === 'device_switch' || closed ? '—' : escapeHtml(formatAwayDuration(ended - Date.parse(item.startedAt || '')));
+                return `<tr${away ? ' class="is-away"' : ''}><td>${escapeHtml(incidentTypeLabel(item.type))}</td>${withMode ? `<td>${item.mode === 'self' ? 'Tự giám sát' : 'Thi tập trung'}</td>` : ''}<td>${escapeHtml(formatVnClock(item.startedAt, { seconds: true }))}</td>
+          <td>${back}</td><td class="num">${duration}</td></tr>`;
+            }).join('')}</tbody></table><p class="retake-muted">Giờ Việt Nam. Hiện tối đa 50 lần gần nhất.${limitNote}</p>`
             : '<p class="retake-muted">Chưa có lần rời bài nào.</p>';
     }
     $('#retake-room-body').addEventListener('click', event => {

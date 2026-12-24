@@ -116,15 +116,22 @@
 .retake-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--izone-success-text); animation: retake-pulse 1.6s infinite; }
 @keyframes retake-pulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .retake-live::before { animation: none; } }
-.retake-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+.retake-room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; align-items: start; }
+.retake-room-group { align-content: start; }
 .retake-room-group h3 { margin: 0; font-size: 15px; color: var(--izone-navy); }
 .retake-room-row { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--izone-slate-100); font-size: 14px; }
 .retake-room-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .retake-room-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--izone-navy); }
 .retake-room-row.is-away .retake-room-name { font-weight: 800; }
 .retake-room-main > .retake-badge { flex-shrink: 0; }
-.retake-room-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 26px; }
+.retake-room-meta { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; min-height: 26px; }
 .retake-room-meta .retake-sub { margin: 0; }
+/* Mẩu thông tin tầng 2: chỉ ngắt dòng giữa các mẩu, không ngắt giữa chừng một mẩu. Dấu "·" nằm trong khoảng cách
+   giữa hai mẩu; dấu của mẩu đầu mỗi dòng rơi ra ngoài mép trái và bị khung cắt đi. */
+.retake-room-facts { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; min-width: 0; overflow: hidden; }
+.retake-room-facts > span { position: relative; white-space: nowrap; }
+.retake-room-facts > span::before { content: "·"; position: absolute; left: -9px; color: var(--izone-slate-300); }
+.retake-room-mode { font-weight: 600; color: var(--izone-navy); }
 
 /* Hộp thoại */
 .retake-dialog { border: 0; border-radius: 12px; padding: 0; width: min(600px, 94vw); color: var(--izone-text-body); box-shadow: 0 20px 48px -8px var(--izone-shadow-modal-color); }
@@ -243,6 +250,7 @@
   border: 1px solid var(--izone-danger); box-shadow: 0 12px 32px -8px var(--izone-shadow-modal-color); font-size: 14px; color: var(--izone-navy); }
 .retake-toast p { margin: 0; flex: 1; }
 .retake-toast[data-kind="returned"] { border-color: var(--izone-success-border); }
+.retake-toast[data-kind="auto_submitted"] { border-color: var(--izone-danger); background: var(--izone-soft-red); }
 .retake-toast-more { border-color: var(--izone-border); }
 .retake-toasts .btn-secondary { font: inherit; font-size: 13px; font-weight: 600; min-height: 32px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
   border: 1px solid var(--izone-border); background: var(--izone-surface); color: var(--izone-slate); }

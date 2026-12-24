@@ -146,6 +146,8 @@ try {
     let deleted = false;
     const baseRoomStudents = [{ name: 'Học Viên A', status: 'not_entered', connectionStatus: 'disconnected', incidentCount: 1, className: 'IC-1', originalTitle: 'Test 1 · IC-1', formTitle: 'Test 1 – Đề thi lại' }];
     let roomStudents = baseRoomStudents;
+    // Buổi có học viên Tự giám sát: thêm bài Tự giám sát vào phòng thi; only = buổi toàn Tự giám sát.
+    let roomSelf = null;
     const session = () => ({
       sessionId: SESSION_ID, publicToken: SESSION_TOKEN, sessionDate: '2026-12-06', slotLabel: 'Sáng T7 (9h15 - 12h00)',
       title: 'Thi lại – Sáng T7 (9h15 - 12h00) 06/12/2026', mode: 'exam', exitLimit: null, closesAt: null, status: sessionStatus, createdBy: 'qm@izone.test', students
@@ -212,8 +214,9 @@ try {
       if (path === `/retake-sessions/${SESSION_ID}/close` && method === 'POST') { sessionStatus = 'closed'; return json(route, 200, { ok: true, sessionId: SESSION_ID, status: 'closed' }); }
       if (path === `/retake-sessions/${SESSION_ID}` && method === 'DELETE') { deleted = true; sessions = []; return json(route, 200, { ok: true, sessionId: SESSION_ID, deleted: true, deletedAt: '2026-12-22T03:00:00.000Z' }); }
       if (path === `/retake-sessions/${SESSION_ID}/exam/room`) {
-        return json(route, 200, { ok: true, room: { readyCount: 0, totalCount: 1, assignments: [{ ok: true, assignmentId: RETAKE_ID, status: 'waiting', className: 'IC-1', formTitle: 'Test 1 – Đề thi lại' }],
-          students: roomStudents } });
+        const examAssignment = { ok: true, assignmentId: RETAKE_ID, status: 'waiting', className: 'IC-1', formTitle: 'Test 1 – Đề thi lại' };
+        const assignments = roomSelf ? [...(roomSelf.only ? [] : [examAssignment]), ...roomSelf.assignments] : [examAssignment];
+        return json(route, 200, { ok: true, room: { readyCount: 0, totalCount: roomSelf?.only ? 0 : 1, selfCount: roomSelf?.selfCount || 0, assignments, students: roomStudents } });
       }
       return json(route, 404, { ok: false, error: 'NOT_MOCKED', message: `${method} ${path}` });
     }, () => sessionStorage.setItem('izone_teacher_token', 'smoke-token'));
@@ -451,6 +454,61 @@ try {
     roomStudents = baseRoomStudents;
     await reloadRoom();
     await waitFor(async () => /Rời 1 lần/.test(await page.locator('#retake-room-body').textContent()), 'trả lại phòng thi ban đầu');
+
+    // Tự giám sát trên tab Coi thi: nhãn chế độ, giờ hoạt động, tiến độ, Rời X/N, Bị tự nộp, lịch sử gộp 2 chế độ.
+    const SELF_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a9a';
+    const ago = ms => new Date(Date.now() - ms).toISOString();
+    const selfLong = { assignmentId: SELF_ID, studentRef: 'self-1', mode: 'self', name: 'Nguyễn Hoàng Bảo Ngọc Phương Thảo', className: 'IC-2', status: 'in_progress',
+      lastActivityAt: ago(40_000), progress: { answered: 12, total: 40 }, deadlineAt: new Date(Date.now() + 86_400_000).toISOString(), exitCount: 1, exitLimit: 3, incidentCount: 2, openIncidents: [],
+      incidents: [{ incidentId: 'ex-1', type: 'left_exam', mode: 'exam', startedAt: ago(900_000), endedAt: null }, { incidentId: 'sp-1', type: 'left_exam', mode: 'self', startedAt: ago(300_000), endedAt: ago(290_000) }] };
+    const selfRisk = { assignmentId: SELF_ID, studentRef: 'self-2', mode: 'self', name: 'Trần B', className: 'IC-2', status: 'in_progress', lastActivityAt: ago(10_000),
+      progress: { answered: 30, total: 40 }, deadlineAt: new Date(Date.now() + 86_400_000).toISOString(), exitCount: 3, exitLimit: 3, incidentCount: 3, openIncidents: [],
+      incidents: [1, 2, 3].map(n => ({ incidentId: `sr-${n}`, type: 'left_exam', mode: 'self', startedAt: ago(200_000 - n * 20_000), endedAt: ago(195_000 - n * 20_000) })) };
+    roomSelf = { selfCount: 2, assignments: [{ ok: true, assignmentId: SELF_ID, mode: 'self', className: 'IC-2', formTitle: 'Test 2', exitLimit: 3 }] };
+    roomStudents = [...baseRoomStudents, selfLong, selfRisk];
+    await reloadRoom();
+    await waitFor(async () => /Rời 1\/3 lần/.test(await page.locator('#retake-room-body').textContent()), 'dòng Tự giám sát');
+    assert.equal(await page.locator('#retake-room-summary').textContent(), '0/1 sẵn sàng · 2 học viên Tự giám sát');
+    assert.equal(await page.locator('#retake-start-btn').isVisible(), true, 'buổi có Thi tập trung vẫn có nút điều khiển');
+    const longRow = page.locator('.retake-room-row', { hasText: 'Phương Thảo' });
+    assert.match(await longRow.textContent(), /Tự giám sát[\s\S]*Hoạt động lúc \d\d:\d\d[\s\S]*Đã làm 12\/40 câu[\s\S]*hạn \d\d:\d\d \d\d\/\d\d/);
+    assert.equal(await longRow.locator('.retake-room-row').count(), 0);
+    assert.equal(await longRow.evaluate(el => el.classList.contains('is-away')), false, 'lần rời Thi tập trung chưa khép không làm dòng đỏ');
+    const [longName, longBadge] = await Promise.all([longRow.locator('.retake-room-name').boundingBox(), longRow.locator('.retake-badge').boundingBox()]);
+    assert.ok(longName.width >= 180, `tên dài phải đủ rộng (${longName.width}px)`);
+    assert.ok(longName.x + longName.width <= longBadge.x + 1, 'tên không chồng lên nhãn trạng thái');
+    assert.equal(await page.locator('.retake-room-row', { hasText: 'Trần B' }).locator('.retake-away').textContent(), 'Rời 3/3 lần');
+    // Trần B rời thêm lần nữa → bị tự nộp: một cảnh báo nằm lại, nhãn Bị tự nộp, không còn Đang rời.
+    roomStudents = [...baseRoomStudents, selfLong, { ...selfRisk, status: 'submitted', autoSubmitted: true, exitCount: 4,
+      incidents: [...selfRisk.incidents, { incidentId: 'sr-4', type: 'left_exam', mode: 'self', startedAt: ago(5_000), endedAt: null }] }];
+    await reloadRoom();
+    await page.locator('.retake-toast[data-kind="auto_submitted"]').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('.retake-toast').count(), 1, 'chỉ một cảnh báo, không kèm rời bài');
+    assert.match(await page.locator('.retake-toast').textContent(), /Lớp IC-2 · Trần B bị tự nộp bài vì rời màn hình quá 3 lần/);
+    const riskRow = page.locator('.retake-room-row', { hasText: 'Trần B' });
+    assert.equal(await riskRow.locator('.retake-badge').textContent(), 'Bị tự nộp');
+    assert.equal(await riskRow.locator('.retake-away').textContent(), 'Rời 4 lần');
+    assert.equal(await page.locator('#retake-away-filter').textContent(), 'Đang rời (0)');
+    await shot(page, 'proctor-self');
+    await longRow.locator('.retake-away').click();
+    await page.locator('#retake-incident-dialog').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#retake-incident-body thead').textContent(), /Chế độ/);
+    assert.match(await page.locator('#retake-incident-body tbody tr').nth(1).textContent(), /Thi tập trung[\s\S]*Không quay lại/);
+    assert.match(await page.locator('#retake-incident-body').textContent(), /Giới hạn Tự giám sát: 3 lần/);
+    await shot(page, 'proctor-self-incidents');
+    await page.click('#retake-incident-close');
+    await page.click('.retake-toast [data-ack]');
+    // Buổi toàn Tự giám sát: ẩn bộ đếm sẵn sàng và 2 nút điều khiển Thi tập trung.
+    roomSelf = { ...roomSelf, only: true };
+    roomStudents = [selfLong];
+    await reloadRoom();
+    await waitFor(async () => (await page.locator('#retake-room-summary').textContent()) === '2 học viên Tự giám sát', 'bộ đếm buổi toàn Tự giám sát');
+    assert.equal(await page.locator('#retake-start-btn').isVisible(), false);
+    assert.equal(await page.locator('#retake-self-btn').isVisible(), false);
+    roomSelf = null;
+    roomStudents = baseRoomStudents;
+    await reloadRoom();
+    await waitFor(async () => page.locator('#retake-start-btn').isVisible(), 'trả lại nút điều khiển');
 
     const resultCalls = calls.filter(c => c.path.endsWith('/results')).length;
     await page.click('#retake-tab-detail');

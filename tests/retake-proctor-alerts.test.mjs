@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  awaySummary, diffRoom, formatAwayDuration, formatVnClock, incidentTypeLabel, needsReminder,
+  awaySummary, diffRoom, formatAwayDuration, formatRoomDeadline, formatVnClock, incidentTypeLabel, needsReminder, openLeave,
   sortRoomRows, studentIncidents, studentKey, toastStack, alertText, ALERT_MIN_AWAY_MS, REMINDER_MS
 } from '../term-tests/teacher-dashboard/retake/proctor-alerts.js';
 
@@ -147,4 +147,55 @@ test('nhắc lại mỗi 2 phút khi học viên vẫn đang rời và chưa b�
   assert.equal(needsReminder({ ...alert, acknowledged: true }, T0 + 300_000), false);
   assert.equal(needsReminder({ ...alert, stillOpen: false }, T0 + 300_000), false);
   assert.equal(needsReminder({ ...alert, kind: 'disconnected' }, T0 + 300_000), false);
+});
+
+// ---------- Tự giám sát trên tab Coi thi ----------
+const selfStudent = (over = {}) => student({ mode: 'self', connectionStatus: undefined, exitCount: 0, exitLimit: 3, ...over });
+const leave = (id, mode, startMs, endMs = null) => ({ incidentId: id, type: 'left_exam', mode, startedAt: iso(startMs), endedAt: endMs === null ? null : iso(endMs) });
+
+test('Tự giám sát: nút ghi Rời X/N lần; chỉ có lần rời Thi tập trung vẫn hiện nút để mở lịch sử', () => {
+  const s = selfStudent({ exitCount: 2, incidents: [leave('e1', 'exam', T0 - 600_000, T0 - 590_000), leave('p1', 'self', T0 - 60_000, T0 - 50_000), leave('p2', 'self', T0 - 30_000, T0 - 20_000)] });
+  const summary = awaySummary(s, T0);
+  assert.equal(summary.text, 'Rời 2/3 lần');
+  assert.match(summary.detail, /thêm 1 lần ở Thi tập trung/);
+  assert.equal(awaySummary(selfStudent({ incidents: [leave('e1', 'exam', T0 - 600_000, T0 - 590_000)] }), T0).text, 'Rời 0/3 lần');
+  assert.equal(awaySummary(selfStudent(), T0).text, '', 'không rời lần nào thì không có nút');
+  assert.equal(awaySummary(selfStudent({ exitCount: 4, status: 'submitted', autoSubmitted: true }), T0).text, 'Rời 4 lần', 'quá giới hạn không ghi 4/3');
+});
+
+test('Tự giám sát: đã nộp hoặc lần rời Thi tập trung chưa khép thì không còn là Đang rời', () => {
+  const openExam = selfStudent({ incidents: [leave('e1', 'exam', T0 - 600_000)] });
+  assert.equal(openLeave(openExam), null, 'lần rời Thi tập trung trước khi chuyển chế độ không treo mãi');
+  const openSelf = selfStudent({ exitCount: 1, incidents: [leave('p1', 'self', T0 - 90_000)] });
+  assert.equal(openLeave(openSelf)?.incidentId, 'p1');
+  assert.match(awaySummary(openSelf, T0).detail, /rời 1\/3 lần/);
+  const submitted = { ...openSelf, status: 'submitted', autoSubmitted: true };
+  assert.equal(openLeave(submitted), null);
+  assert.match(awaySummary(submitted, T0).detail, /lần cuối 14:03–nộp bài$/);
+  const examSubmitted = student({ status: 'submitted', incidents: [leave('x1', undefined, T0 - 90_000)] });
+  assert.equal(openLeave(examSubmitted), null, 'Thi tập trung đã nộp cũng không còn Đang rời');
+});
+
+test('bị tự nộp: chỉ một cảnh báo có âm báo, không báo kèm rời bài; lần tải đầu không báo bài đã tự nộp từ trước', () => {
+  const first = diffRoom(null, [selfStudent({ status: 'submitted', autoSubmitted: true, studentRef: 'old', incidents: [leave('o1', 'self', T0 - 90_000)] }), selfStudent()], T0);
+  assert.deepEqual(first.events, []);
+  const doing = selfStudent({ exitCount: 3, incidents: [leave('p1', 'self', T0 - 60_000, T0 - 50_000)] });
+  const base = diffRoom(first.state, [first.state && selfStudent({ status: 'submitted', autoSubmitted: true, studentRef: 'old' }), doing], T0).state;
+  const submitted = { ...doing, status: 'submitted', autoSubmitted: true, exitCount: 4, incidents: [...doing.incidents, leave('p2', 'self', T0 + 1000)] };
+  const { events, state } = diffRoom(base, [selfStudent({ status: 'submitted', autoSubmitted: true, studentRef: 'old' }), submitted], T0 + 8000);
+  assert.deepEqual(events.map(e => [e.kind, e.sound]), [['auto_submitted', true]]);
+  assert.equal(alertText(events[0]), 'Lớp IC2364 · Nguyễn A bị tự nộp bài vì rời màn hình quá 3 lần');
+  assert.equal(state.incidents.get('p2'), 'ended');
+  assert.deepEqual(diffRoom(state, [submitted], T0 + 16_000).events, [], 'không báo lại');
+});
+
+test('Tự giám sát không có tín hiệu kết nối nên không báo mất kết nối', () => {
+  const a = diffRoom(null, [selfStudent()], T0).state;
+  assert.deepEqual(diffRoom(a, [selfStudent({ connectionStatus: 'disconnected' })], T0 + 8000).events, []);
+});
+
+test('hạn trên dòng học viên: cùng ngày chỉ ghi giờ, khác ngày thêm ngày/tháng', () => {
+  assert.equal(formatRoomDeadline(iso(T0 + 3_600_000), T0), '15:05');
+  assert.equal(formatRoomDeadline(iso(T0 + 86_400_000), T0), '14:05 22/12');
+  assert.equal(formatRoomDeadline(null, T0), '');
 });
