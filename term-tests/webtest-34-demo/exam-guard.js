@@ -69,8 +69,9 @@ globalThis.selfProctoringPrompt = ({ exitLimit, exitCount = 0, autoSubmitted = f
 };
 // Dòng luật trên màn hình bắt đầu, trước khi học viên vào bài Tự giám sát.
 globalThis.selfProctoringRule = (exitLimit) => {
+    const monitored = 'Bài thi được hệ thống giám sát: mỗi lần rời màn hình đều được ghi lại kèm thời điểm rời và quay lại.';
     const counted = 'Chuyển sang tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang bài thi đều tính là rời màn hình.';
     if (exitLimit === 0)
-        return `Bài tự giám sát: bạn không được rời màn hình. ${counted} Rời màn hình 1 lần, ${SELF_PROCTORING_RULE}.`;
-    return `Bài tự giám sát: bạn được rời màn hình tối đa ${exitLimit} lần. ${counted} Rời quá ${exitLimit} lần, ${SELF_PROCTORING_RULE}.`;
+        return `${monitored} Bạn không được rời màn hình. ${counted} Rời màn hình 1 lần, ${SELF_PROCTORING_RULE}.`;
+    return `${monitored} Bạn được rời màn hình tối đa ${exitLimit} lần. ${counted} Rời quá ${exitLimit} lần, ${SELF_PROCTORING_RULE}.`;
 };

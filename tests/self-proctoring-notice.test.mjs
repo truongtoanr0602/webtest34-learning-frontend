@@ -49,8 +49,9 @@ test('lớp cảnh báo khi rời: lần thứ mấy, còn bao nhiêu lần, h�
 
 test('luật trên màn hình bắt đầu: số lần, những gì bị tính, hậu quả', () => {
   const text = rule(2);
+  assert.match(text, /^Bài thi được hệ thống giám sát: mỗi lần rời màn hình đều được ghi lại kèm thời điểm rời và quay lại\./);
   assert.match(text, /tối đa 2 lần/);
   assert.match(text, /tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang/);
   assert.match(text, /Rời quá 2 lần, bài thi sẽ tự động nộp theo quy định\.$/);
-  assert.match(rule(0), /không được rời màn hình.*Rời màn hình 1 lần, bài thi sẽ tự động nộp/);
+  assert.match(rule(0), /Bạn không được rời màn hình.*Rời màn hình 1 lần, bài thi sẽ tự động nộp/);
 });
