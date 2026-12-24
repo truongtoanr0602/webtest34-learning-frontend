@@ -1,15 +1,23 @@
 // Màn hình đầu: mã lớp, roster, chọn học viên, kiểm tra âm thanh và bắt đầu lượt (tách nguyên văn từ content-preview.mjs).
 // NGUỒN: file .ts này; intro-screen.js do `npm run build` sinh ra (xem text-utils.ts). Import nội bộ viết
 // không có `?rev=`, bước build tự thêm rev dùng chung của shell học viên.
-import { getTotalItemCount, ICONS } from '../dynamic-exam-renderer.mjs?rev=20261222-aside-follow';
-import { escape, formatCandidateOptionLabel } from './text-utils.js?rev=20261222-aside-follow';
-import { examPhase, resetLocalAttemptState, retakeEntryLabel, startAttemptBody } from './learning-api.js?rev=20261222-aside-follow';
+import { getTotalItemCount, ICONS } from '../dynamic-exam-renderer.mjs?rev=20261224-self-proctor-notice';
+import { escape, formatCandidateOptionLabel } from './text-utils.js?rev=20261224-self-proctor-notice';
+import { examPhase, resetLocalAttemptState, retakeEntryLabel, startAttemptBody } from './learning-api.js?rev=20261224-self-proctor-notice';
 export function createIntroScreen({ config, testToken, retakeToken = '', paramClassCode, state, learningState, apiRequest, createUuid, requestFullscreen, connectExamEvents, renderExamWaitingRoom, mountExamGuard, applyServerDraft, renderExamInterface, classInput, loadBtn, classStatus, studentSelect, studentStatus, startBtn, preview = false }) {
     // Thiết bị cảm ứng; iPad đời mới tự nhận là Macintosh nên nhận qua số điểm chạm.
     const isTouchDevice = matchMedia('(pointer: coarse)').matches || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     document.querySelector('#mobileExamNotice').hidden = !isTouchDevice;
     // Tiêu đề, số câu, thời lượng trên màn đầu theo bài được giao vừa tải.
     function applyAssignmentHeader(assignment) {
+        // Bài Tự giám sát: nêu luật rời màn hình ngay trên nút vào thi.
+        const rule = document.querySelector('#selfProctoringRule');
+        if (rule) {
+            const exitLimit = assignment.selfProctoring?.exitLimit;
+            rule.hidden = typeof exitLimit !== 'number';
+            if (typeof exitLimit === 'number')
+                rule.querySelector('p').textContent = globalThis.selfProctoringRule(exitLimit);
+        }
         document.querySelector('#longWritingHint').hidden = !assignment.definition?.blocks?.some((block) => block.items?.some(item => item.interactionType === 'long_text'));
         if (assignment.title) {
             const h1 = document.querySelector('h1');

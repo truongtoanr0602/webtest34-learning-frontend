@@ -12,5 +12,5 @@ test('banner hiện luật, bộ đếm và mức cảnh báo', () => {
   assert.match(html, /id="selfProctoringBanner"/);
   assert.match(html, /danger/);
   assert.match(html, /2\/2/);
-  assert.match(selfProctoringBannerHtml({ exitLimit: 2, exitCount: 0 }), /thoát quá 2 lần/);
+  assert.match(selfProctoringBannerHtml({ exitLimit: 2, exitCount: 0 }), /tối đa 2 lần/);
 });

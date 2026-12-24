@@ -50,7 +50,7 @@ function createApi(options = {}) {
     }
     let payload = {};
     if (path === '/test-access/resolve') {
-      payload = { assignment: { title: examDefinition.title, class: { name: 'Lớp Exam' }, definition: examDefinition, roster: [{ studentRef: 's1', name: 'Học Viên Exam' }] } };
+      payload = { assignment: { title: examDefinition.title, class: { name: 'Lớp Exam' }, definition: examDefinition, roster: [{ studentRef: 's1', name: 'Học Viên Exam' }], ...(options.selfProctoring ? { selfProctoring: { exitLimit: options.selfProctoring.exitLimit } } : {}) } };
     } else if (path === '/attempts/start') {
       payload = { attempt: {
         attemptToken: 'exam-attempt', definitionHash: 'h', draftRevision: 0, status: 'active',
@@ -333,10 +333,18 @@ try {
     const api = createApi({ selfProctoring: { exitLimit: 2, exitCount: 0 } });
     api.incidentResponses = [{ selfProctoring: { exitLimit: 2, exitCount: 1 } }, { selfProctoring: { exitLimit: 2, exitCount: 3, autoSubmitted: true } }];
     const page = await openPage(browser, api);
+    // Màn hình bắt đầu nêu luật trước khi vào bài.
+    await waitFor(() => page.locator('#selfProctoringRule').isVisible(), 'màn bắt đầu chưa hiện luật Tự giám sát');
+    assert.match(await page.locator('#selfProctoringRule').textContent(), /tối đa 2 lần.*Rời quá 2 lần, bài thi sẽ tự động nộp theo quy định/);
     await start(page);
     await page.waitForSelector('.cbt-exam-shell');
-    assert.match(await page.locator('#selfProctoringBanner').textContent(), /thoát quá 2 lần/);
+    assert.match(await page.locator('#selfProctoringBanner').textContent(), /tối đa 2 lần/);
     await blur(page);
+    // Lớp cảnh báo hiện ngay lần thứ mấy và số lần còn lại, không nhắc giáo viên.
+    await waitFor(async () => /\(lần 1\/2\)/.test(await page.locator('#examGuardTitle').textContent()), 'lớp cảnh báo chưa hiện lần 1/2');
+    const guardText = await page.locator('#examGuardMessage').textContent();
+    assert.match(guardText, /Bạn còn 1 lần rời màn hình\. Nếu rời quá 2 lần, bài thi sẽ tự động nộp theo quy định\./);
+    assert.doesNotMatch(guardText, /Giáo viên/);
     await waitFor(() => api.count('/attempts/exam/incidents/open') === 1, 'sự cố đầu tiên');
     await waitFor(async () => /1\/2/.test(await page.locator('#selfProctoringBanner').textContent()), 'banner đếm 1/2');
     await page.click('#examGuardReturn');

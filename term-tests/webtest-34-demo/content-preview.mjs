@@ -1,21 +1,21 @@
 // NGUỒN: file .mts này; content-preview.mjs do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; build tự thêm rev (tree webtest-34-demo/) và đọc rev từ chính file .mjs đã sinh.
-import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261222-aside-follow';
-import { escape } from './candidate/text-utils.js?rev=20261222-aside-follow';
-import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261222-aside-follow';
-import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261222-aside-follow';
-import { createExamMode } from './candidate/exam-mode.js?rev=20261222-aside-follow';
-import { createIntroScreen } from './candidate/intro-screen.js?rev=20261222-aside-follow';
-import { createReviewScreen } from './candidate/review-screen.js?rev=20261222-aside-follow';
-import { createExamTimer } from './candidate/exam-timer.js?rev=20261222-aside-follow';
-import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261222-aside-follow';
-import { createDraftSync } from './candidate/draft-sync.js?rev=20261222-aside-follow';
-import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261222-aside-follow';
-import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261222-aside-follow';
-export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261222-aside-follow';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261222-aside-follow';
-export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261222-aside-follow';
-export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261222-aside-follow';
+import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261224-self-proctor-notice';
+import { escape } from './candidate/text-utils.js?rev=20261224-self-proctor-notice';
+import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261224-self-proctor-notice';
+import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-self-proctor-notice';
+import { createExamMode } from './candidate/exam-mode.js?rev=20261224-self-proctor-notice';
+import { createIntroScreen } from './candidate/intro-screen.js?rev=20261224-self-proctor-notice';
+import { createReviewScreen } from './candidate/review-screen.js?rev=20261224-self-proctor-notice';
+import { createExamTimer } from './candidate/exam-timer.js?rev=20261224-self-proctor-notice';
+import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261224-self-proctor-notice';
+import { createDraftSync } from './candidate/draft-sync.js?rev=20261224-self-proctor-notice';
+import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261224-self-proctor-notice';
+import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261224-self-proctor-notice';
+export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261224-self-proctor-notice';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261224-self-proctor-notice';
+export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261224-self-proctor-notice';
+export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-self-proctor-notice';
 export async function mount(course) {
     if (!['03', '34', '45'].includes(course))
         throw new Error('Unknown demo course');
@@ -302,6 +302,8 @@ export async function mount(course) {
               <p>Trong lúc làm bài, <strong>không chuyển sang ứng dụng khác và không khóa màn hình</strong>.</p>
               <p id="longWritingHint" hidden>Đề có bài viết dài. Nên làm trên máy tính hoặc iPad có bàn phím để gõ thuận tiện hơn.</p>
             </div>
+
+            <div id="selfProctoringRule" class="cbt-intro-notice" role="note" hidden><p></p></div>
 
             <p id="startExamError" style="color:#db0829" role="alert" hidden></p>
             <div class="cbt-intro-footer" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;">

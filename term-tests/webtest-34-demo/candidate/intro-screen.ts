@@ -26,6 +26,7 @@ interface IntroAssignment {
   roster?: RosterStudent[];
   definition?: IntroDefinition;
   exam?: { enabled?: boolean };
+  selfProctoring?: { exitLimit: number };
 }
 
 // Trạng thái lượt làm do shell sở hữu; màn đầu ghi roster, học viên đã chọn và kết quả lệnh bắt đầu.
@@ -75,6 +76,13 @@ export function createIntroScreen({ config, testToken, retakeToken = '', paramCl
 
     // Tiêu đề, số câu, thời lượng trên màn đầu theo bài được giao vừa tải.
     function applyAssignmentHeader(assignment: IntroAssignment) {
+      // Bài Tự giám sát: nêu luật rời màn hình ngay trên nút vào thi.
+      const rule = document.querySelector<HTMLElement>('#selfProctoringRule');
+      if (rule) {
+        const exitLimit = assignment.selfProctoring?.exitLimit;
+        rule.hidden = typeof exitLimit !== 'number';
+        if (typeof exitLimit === 'number') rule.querySelector('p')!.textContent = globalThis.selfProctoringRule(exitLimit);
+      }
       document.querySelector<HTMLElement>('#longWritingHint')!.hidden = !assignment.definition?.blocks?.some((block: NonNullable<IntroDefinition['blocks']>[number]) => block.items?.some(item => item.interactionType === 'long_text'));
       if (assignment.title) {
         const h1 = document.querySelector('h1');

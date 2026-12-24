@@ -42,13 +42,35 @@ globalThis.examGuardReducer = (state, event) => {
 // iPadOS tự nhận là Macintosh trong userAgent, chỉ phân biệt được với Mac thật qua số điểm chạm.
 globalThis.isIosDevice = ({ userAgent = '', maxTouchPoints = 0 }) => /iPad|iPhone|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 globalThis.examDeviceRequestBody = (body, deviceId) => ({ ...body, deviceId });
-// Thông báo luật Tự giám sát cho học viên: luật, bộ đếm X/N, cảnh báo cuối và lý do tự nộp.
+// Thông báo luật Tự giám sát cho học viên (dải đầu bài): luật, bộ đếm X/N, cảnh báo cuối và lý do tự nộp.
+// Luật: được rời tối đa N lần; lần rời thứ N+1 thì máy chủ tự nộp bài.
+const SELF_PROCTORING_RULE = 'bài thi sẽ tự động nộp theo quy định';
 globalThis.selfProctoringNotice = ({ exitLimit, exitCount = 0, autoSubmitted = false }) => {
     if (autoSubmitted)
-        return { level: 'submitted', text: `Bài đã được tự động nộp vì bạn thoát quá ${exitLimit} lần.` };
-    if (exitCount >= exitLimit)
-        return { level: 'danger', text: `Bạn đã thoát ${exitCount}/${exitLimit} lần. Thoát thêm một lần nữa bài sẽ bị nộp tự động.` };
+        return { level: 'submitted', text: `Bài thi đã được tự động nộp vì bạn rời màn hình quá ${exitLimit} lần theo quy định.` };
+    if (exitCount === 0 && exitLimit === 0)
+        return { level: 'danger', text: `Bài tự giám sát: bạn không được rời màn hình. Rời màn hình, ${SELF_PROCTORING_RULE}.` };
     if (exitCount === 0)
-        return { level: 'info', text: `Bài này tự giám sát: thoát quá ${exitLimit} lần, bài sẽ tự động nộp.` };
-    return { level: 'info', text: `Bạn đã thoát ${exitCount}/${exitLimit} lần, còn ${exitLimit - exitCount} lần.` };
+        return { level: 'info', text: `Bài tự giám sát: bạn được rời màn hình tối đa ${exitLimit} lần. Rời quá số lần này, ${SELF_PROCTORING_RULE}.` };
+    if (exitCount >= exitLimit)
+        return { level: 'danger', text: `Bạn đã rời ${exitCount}/${exitLimit} lần. Rời thêm 1 lần nữa, ${SELF_PROCTORING_RULE}.` };
+    return { level: 'info', text: `Bạn đã rời ${exitCount}/${exitLimit} lần, còn ${exitLimit - exitCount} lần.` };
+};
+// Lớp cảnh báo khi học viên Tự giám sát vừa rời màn hình: lần thứ mấy, còn bao nhiêu lần, hậu quả.
+globalThis.selfProctoringPrompt = ({ exitLimit, exitCount = 0, autoSubmitted = false }) => {
+    if (autoSubmitted)
+        return { title: 'Bài thi đã được tự động nộp', text: globalThis.selfProctoringNotice({ exitLimit, exitCount, autoSubmitted }).text };
+    const title = `Bạn đã rời màn hình thi (lần ${exitCount}/${exitLimit})`;
+    if (exitCount > exitLimit)
+        return { title, text: `Bạn đã rời màn hình quá ${exitLimit} lần. Bài thi đang được tự động nộp theo quy định.` };
+    if (exitCount === exitLimit)
+        return { title, text: `Bạn đã dùng hết số lần rời màn hình cho phép. Rời thêm 1 lần nữa, ${SELF_PROCTORING_RULE}.` };
+    return { title, text: `Bạn còn ${exitLimit - exitCount} lần rời màn hình. Nếu rời quá ${exitLimit} lần, ${SELF_PROCTORING_RULE}.` };
+};
+// Dòng luật trên màn hình bắt đầu, trước khi học viên vào bài Tự giám sát.
+globalThis.selfProctoringRule = (exitLimit) => {
+    const counted = 'Chuyển sang tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang bài thi đều tính là rời màn hình.';
+    if (exitLimit === 0)
+        return `Bài tự giám sát: bạn không được rời màn hình. ${counted} Rời màn hình 1 lần, ${SELF_PROCTORING_RULE}.`;
+    return `Bài tự giám sát: bạn được rời màn hình tối đa ${exitLimit} lần. ${counted} Rời quá ${exitLimit} lần, ${SELF_PROCTORING_RULE}.`;
 };

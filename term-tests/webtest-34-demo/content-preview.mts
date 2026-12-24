@@ -315,6 +315,8 @@ export async function mount(course: string) {
               <p id="longWritingHint" hidden>Đề có bài viết dài. Nên làm trên máy tính hoặc iPad có bàn phím để gõ thuận tiện hơn.</p>
             </div>
 
+            <div id="selfProctoringRule" class="cbt-intro-notice" role="note" hidden><p></p></div>
+
             <p id="startExamError" style="color:#db0829" role="alert" hidden></p>
             <div class="cbt-intro-footer" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;">
               <button type="button" class="btn btn-secondary" id="viewResultBtn" disabled style="min-height:46px;padding:0 24px;font-size:15px;font-weight:700">Xem kết quả</button>

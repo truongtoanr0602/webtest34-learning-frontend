@@ -16,6 +16,10 @@ declare global {
   };
   // eslint-disable-next-line no-var
   var selfProctoringNotice: (selfProctoring: { exitLimit: number, exitCount?: number, autoSubmitted?: boolean }) => { level: 'info' | 'danger' | 'submitted', text: string };
+  // eslint-disable-next-line no-var
+  var selfProctoringPrompt: (selfProctoring: { exitLimit: number, exitCount?: number, autoSubmitted?: boolean }) => { title: string, text: string };
+  // eslint-disable-next-line no-var
+  var selfProctoringRule: (exitLimit: number) => string;
   // Hợp đồng loại câu sư phạm: 34-shared/pedagogical-types.ts gắn vào window (script cổ điển).
   interface PedagogicalTypeMetadata { readonly canonicalCode: string, readonly aliases: readonly string[], readonly answerPrefix: string, readonly sectionId: string }
   interface PedagogicalTypesContract { readonly definitions: readonly PedagogicalTypeMetadata[], resolvePedagogicalType(code: unknown): PedagogicalTypeMetadata }

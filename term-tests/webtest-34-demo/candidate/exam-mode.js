@@ -1,9 +1,9 @@
 // Exam Mode của học viên: phòng chờ, SSE, nhịp tim, Exam Guard (reducer ở exam-guard.js) và giữ màn hình sáng.
 // NGUỒN: file .ts này; exam-mode.js do `npm run build` sinh ra (xem text-utils.ts). Import nội bộ viết
 // không có `?rev=`, bước build tự thêm rev dùng chung của shell học viên.
-import { parseSseChunk } from '../../teacher-dashboard/exam-room-sse.js?rev=20261222-aside-follow';
-import { escape } from './text-utils.js?rev=20261222-aside-follow';
-import { selfProctoringBannerHtml } from './learning-api.js?rev=20261222-aside-follow';
+import { parseSseChunk } from '../../teacher-dashboard/exam-room-sse.js?rev=20261224-self-proctor-notice';
+import { escape } from './text-utils.js?rev=20261224-self-proctor-notice';
+import { selfProctoringBannerHtml } from './learning-api.js?rev=20261224-self-proctor-notice';
 export function createExamMode({ apiBase, learningState, deviceId, apiRequest, createUuid, renderExamInterface }) {
     const ignoreFocusSignals = Boolean(globalThis.isIosDevice?.(navigator));
     const supportsFullscreen = () => !ignoreFocusSignals && typeof document.documentElement.requestFullscreen === 'function';
@@ -171,17 +171,28 @@ export function createExamMode({ apiBase, learningState, deviceId, apiRequest, c
                 message.textContent = 'Không thể lưu sự cố rời bài. Hãy giữ trang mở và thử quay lại bài thi.';
         });
     }
+    // Dải luật đầu bài và lớp cảnh báo rời bài theo bộ đếm hiện có (Tự giám sát).
+    function renderSelfProctoring() {
+        const selfProctoring = learningState.selfProctoring;
+        if (!selfProctoring)
+            return;
+        const banner = document.querySelector('#selfProctoringBanner');
+        if (banner)
+            banner.outerHTML = selfProctoringBannerHtml(selfProctoring);
+        const { title, text } = globalThis.selfProctoringPrompt(selfProctoring);
+        const heading = document.querySelector('#examGuardTitle');
+        if (heading)
+            heading.textContent = title;
+        const message = document.querySelector('#examGuardMessage');
+        if (message)
+            message.textContent = text;
+    }
     // Server trả số lần thoát sau mỗi sự cố; vượt giới hạn thì server đã tự nộp bài.
     function applySelfProctoring(next) {
         const selfProctoring = { ...learningState.selfProctoring, ...next };
         learningState.selfProctoring = selfProctoring;
         const { text } = globalThis.selfProctoringNotice(selfProctoring);
-        const banner = document.querySelector('#selfProctoringBanner');
-        if (banner)
-            banner.outerHTML = selfProctoringBannerHtml(learningState.selfProctoring);
-        const message = document.querySelector('#examGuardMessage');
-        if (message)
-            message.textContent = text;
+        renderSelfProctoring();
         if (selfProctoring.autoSubmitted && learningState.status === 'active') {
             learningState.status = 'submitted';
             learningState.onAutoSubmitted?.(text);
@@ -219,6 +230,11 @@ export function createExamMode({ apiBase, learningState, deviceId, apiRequest, c
         };
         const result = globalThis.examGuardReducer(examGuardState, event);
         examGuardState = result.state;
+        // Tự giám sát: hiện ngay lần rời thứ mấy (tự đếm trên máy), máy chủ trả số chính thức sau.
+        if (learningState.selfProctoring && result.commands.some(c => c.type === 'open_incident')) {
+            learningState.selfProctoring = { ...learningState.selfProctoring, exitCount: (learningState.selfProctoring.exitCount || 0) + 1 };
+            renderSelfProctoring();
+        }
         const overlay = document.querySelector('#examGuardOverlay');
         document.querySelector('.content-demo')?.classList.toggle('exam-guard-blurred', Boolean(examGuardState.prompt));
         document.querySelector('.cbt-bottom-bar')?.toggleAttribute('inert', Boolean(examGuardState.prompt));
@@ -256,7 +272,8 @@ export function createExamMode({ apiBase, learningState, deviceId, apiRequest, c
           <button type="button" class="btn btn-primary" id="examGuardReturn">Quay lại bài thi</button></div>
         </div>`);
             document.querySelector('#examGuardReturn').addEventListener('click', () => {
-                document.querySelector('#examGuardMessage').textContent = learningState.selfProctoring ? globalThis.selfProctoringNotice(learningState.selfProctoring).text : 'Giáo viên sẽ được thông báo.';
+                if (!learningState.selfProctoring)
+                    document.querySelector('#examGuardMessage').textContent = 'Giáo viên sẽ được thông báo.';
                 dispatchExamGuard({ type: 'return_click', at: Date.now() });
             });
         }
