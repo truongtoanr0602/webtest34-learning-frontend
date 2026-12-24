@@ -203,6 +203,7 @@ try {
       }
       if (path === `/classes/101/assignments/${RETAKE_ID}/portal-retake-suggestion`) {
         return json(route, 200, { ok: true, assignmentId: RETAKE_ID, retakeType: 'nang_diem', suggested: { portalClassTestId: 7, name: 'Test 1', maxScore: 100 },
+          suggestionSource: { kind: 'peers', classes: 4 }, peerTests: [{ portalClassTestId: 7, name: 'Test 1', maxScore: 100, classes: 4 }],
           candidates: [{ portalClassTestId: 7, name: 'Test 1', maxScore: 100 }, { portalClassTestId: 8, name: 'Test 2', maxScore: 100 }], linkedPortalClassTestId: linked ? 7 : null });
       }
       if (path === `/classes/101/assignments/${RETAKE_ID}/portal-retake-link` && method === 'POST') { linked = true; return json(route, 201, { ok: true, portalLink: { portalClassTestId: 7 } }); }
@@ -368,7 +369,12 @@ try {
     const compact = pushText.replace(/\s+/g, '');
     assert.match(compact, /ĐiểmbàiWebtestQuyđổiĐiểmđẩylênPortalPortalhiệncó/);
     assert.match(compact, /18\/257260chặntrần60Trống/, 'điểm bài, quy đổi, điểm đẩy (chặn trần), Portal đang trống');
-    assert.match(await page.locator('#retake-push-body').textContent(), /sẽ gắn khi xác nhận/);
+    assert.match(await page.locator('#retake-push-body').textContent(), /Theo 4 lớp khác đã gắn bài này\. Sẽ gắn khi xác nhận\./);
+    assert.equal(await page.locator('[data-column="0"]').inputValue(), '7', 'cột gợi ý được chọn sẵn, QM đổi được');
+    await page.selectOption('[data-column="0"]', '8');
+    assert.match(await page.locator('[data-push-hint="0"]').textContent(), /^Sẽ gắn khi xác nhận\.$/);
+    assert.match(await page.locator('#retake-push-body').textContent(), /Test 2 \(Thi lại\)/);
+    await page.selectOption('[data-column="0"]', '7');
     await shot(page, 'push');
     await page.click('#retake-push-ok');
     await waitFor(async () => /Đã đồng bộ 1/.test(await page.locator('#retake-push-body').textContent()), 'kết quả đồng bộ');

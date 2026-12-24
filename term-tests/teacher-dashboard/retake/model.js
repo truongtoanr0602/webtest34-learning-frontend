@@ -238,3 +238,30 @@ export function sessionProgress(session) {
         text = [waiting ? `${waiting} chưa nộp` : '', submittedOnly ? `${submittedOnly} chờ đẩy Portal` : '', `đã đẩy ${synced}/${total}`].filter(Boolean).join(' · ');
     return { total, synced, submittedOnly, waiting, text };
 }
+export function portalColumnHint(s, columnId) {
+    if (!s)
+        return { text: '', tone: '' };
+    const name = (id) => (s.candidates || []).find(t => t.portalClassTestId === id)?.name || '';
+    const peers = s.peerTests || [];
+    const peerList = peers.map(t => `${t.name} · ${t.classes} lớp`).join(', ');
+    const linked = s.linkedPortalClassTestId || null;
+    if (linked && columnId === linked) {
+        const peer = s.suggestionSource?.kind === 'peers' ? s.suggested : null;
+        if (peer && peer.portalClassTestId !== linked) {
+            return { text: `Đang gắn cột "${name(linked)}", nhưng ${s.suggestionSource?.classes} lớp khác gắn bài này vào cột "${peer.name}". Kiểm tra lại; chọn cột khác thì sẽ gắn lại khi xác nhận.`, tone: 'warn' };
+        }
+        return { text: `Đã gắn cột "${name(linked)}".`, tone: '' };
+    }
+    if (columnId && s.suggested && columnId === s.suggested.portalClassTestId) {
+        const kind = s.suggestionSource?.kind;
+        const why = kind === 'original' ? 'Theo cột bài gốc của lớp này đã gắn'
+            : kind === 'peers' ? `Theo ${s.suggestionSource?.classes} lớp khác đã gắn bài này`
+                : `Trùng tên "${s.suggested.name}"`;
+        return { text: `${why}. Sẽ gắn khi xác nhận.`, tone: '' };
+    }
+    if (columnId)
+        return { text: linked ? 'Sẽ gắn lại sang cột đã chọn khi xác nhận.' : 'Sẽ gắn khi xác nhận.', tone: linked ? 'warn' : '' };
+    if (peers.length > 1)
+        return { text: `Các lớp khác gắn bài này vào nhiều cột khác nhau (${peerList}). Hãy chọn cột.`, tone: 'warn' };
+    return { text: 'Không tìm thấy cột bài gốc, hãy chọn cột.', tone: 'warn' };
+}

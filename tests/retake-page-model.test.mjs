@@ -73,3 +73,19 @@ test('tiến độ thẻ buổi và đường dẫn API mới', () => {
   assert.equal(retakePaths.studentOptions('s', '1272', 'r'), '/api/teacher/retake-sessions/s/student-options?classId=1272&studentRef=r');
   assert.equal(retakePaths.changeType('s', 'e'), '/api/teacher/retake-sessions/s/students/e/type');
 });
+
+test('lý do cột Portal trong hộp thoại Đẩy điểm', async () => {
+  const { portalColumnHint } = await import('../term-tests/teacher-dashboard/retake/model.js');
+  const candidates = [{ portalClassTestId: 601, name: 'Test 1' }, { portalClassTestId: 606, name: 'Test 6' }];
+  const peers = { candidates, suggested: candidates[1], suggestionSource: { kind: 'peers', classes: 5 }, peerTests: [{ ...candidates[1], classes: 5 }] };
+  assert.deepEqual(portalColumnHint(peers, 606), { text: 'Theo 5 lớp khác đã gắn bài này. Sẽ gắn khi xác nhận.', tone: '' });
+  assert.deepEqual(portalColumnHint({ ...peers, suggestionSource: { kind: 'name' } }, 606), { text: 'Trùng tên "Test 6". Sẽ gắn khi xác nhận.', tone: '' });
+  const wrong = portalColumnHint({ ...peers, linkedPortalClassTestId: 601 }, 601);
+  assert.equal(wrong.tone, 'warn', 'cột đang gắn lệch với các lớp khác (ca IC2317)');
+  assert.match(wrong.text, /Đang gắn cột "Test 1", nhưng 5 lớp khác gắn bài này vào cột "Test 6"/);
+  assert.deepEqual(portalColumnHint({ ...peers, linkedPortalClassTestId: 606 }, 606), { text: 'Đã gắn cột "Test 6".', tone: '' });
+  assert.equal(portalColumnHint({ ...peers, linkedPortalClassTestId: 601 }, 606).text, 'Theo 5 lớp khác đã gắn bài này. Sẽ gắn khi xác nhận.');
+  const disagree = portalColumnHint({ candidates, suggested: null, peerTests: [{ ...candidates[1], classes: 5 }, { ...candidates[0], classes: 1 }] }, null);
+  assert.deepEqual(disagree, { text: 'Các lớp khác gắn bài này vào nhiều cột khác nhau (Test 6 · 5 lớp, Test 1 · 1 lớp). Hãy chọn cột.', tone: 'warn' });
+  assert.equal(portalColumnHint({ candidates, suggested: null, peerTests: [] }, null).text, 'Không tìm thấy cột bài gốc, hãy chọn cột.');
+});

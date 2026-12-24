@@ -15,6 +15,7 @@ import {
   gradingUrl,
   groupByClass,
   matchesRetakeFilter,
+  portalColumnHint,
   parseExitLimit,
   pushGroups,
   resolveApiBase,
@@ -798,11 +799,16 @@ export function mountRetakePage(root: Document) {
     $('#retake-push-body').innerHTML = plan.map((group, gi) => {
       const first = group.rows[0];
       const candidates = group.suggestion?.candidates || [];
+      // Luôn là ô chọn: chọn sẵn cột đang gắn, rồi cột gợi ý; QM đổi được (kể cả cột gắn nhầm). Dòng dưới giải thích lý do.
+      const hint = portalColumnHint(group.suggestion, group.columnId);
+      const options = candidates.map((t: Any) => `<option value="${t.portalClassTestId}"${t.portalClassTestId === group.columnId ? ' selected' : ''}>${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('');
       const column = group.error
         ? `<p class="retake-error">${escapeHtml(group.error)}</p>`
-        : (group.suggestion?.linkedPortalClassTestId || group.suggestion?.suggested
-          ? `<p class="retake-push-target">${escapeHtml(portalTargetText(first.retakeType === 'nang_diem' ? 'retake' : 'original', columnName(group)))}${group.suggestion.linkedPortalClassTestId ? '' : ' · sẽ gắn khi xác nhận'}</p>`
-          : `<label class="retake-muted">Không tìm thấy cột bài gốc, hãy chọn: <select data-column="${gi}"><option value="">— Chọn cột —</option>${candidates.map((t: Any) => `<option value="${t.portalClassTestId}">${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('')}</select></label>`);
+        : `<div class="retake-push-column">
+            <label>Cột Portal <select data-column="${gi}"><option value="">— Chọn cột —</option>${options}</select></label>
+            ${group.columnId ? `<p class="retake-push-target">${escapeHtml(portalTargetText(first.retakeType === 'nang_diem' ? 'retake' : 'original', columnName(group)))}</p>` : ''}
+            <p class="retake-push-hint" data-push-hint="${gi}"${hint.tone ? ` data-tone="${hint.tone}"` : ''}>${escapeHtml(hint.text)}</p>
+          </div>`;
       return `<section class="retake-push-group">
         <h3>${escapeHtml(first.className)} · ${escapeHtml(retakeTypeLabel(first.retakeType))} · ${escapeHtml(String(first.originalTitle || '').split(' · ').slice(0, -1).join(' · '))}</h3>
         ${column}
@@ -826,7 +832,7 @@ export function mountRetakePage(root: Document) {
     const select = (event.target as HTMLElement).closest<HTMLSelectElement>('[data-column]');
     if (!select) return;
     plan[Number(select.dataset.column)].columnId = select.value ? Number(select.value) : null;
-    pushOk.disabled = !plan.some(g => !g.error && g.columnId);
+    renderPushPlan();
   });
 
   // Từng bài: gắn cột nếu chưa gắn → xem trước mới (vân tay mới) → đồng bộ đúng các học viên đã chọn còn "điền được".

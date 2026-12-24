@@ -8,7 +8,7 @@ import { escapeHtml } from '../ui/presentation.js';
 import { formatDashboardScore } from '../results/presentation.js';
 import { formatExamConnectionStatus, formatExamDeadline, formatExamRoomStatus } from '../exam-room/presentation.js';
 import { portalSyncErrorView, portalSyncPath, portalSyncPreviewPath, portalTargetText, previewRowView, syncRequestBody, syncSummaryText } from '../portal-sync-view.js';
-import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, parseExitLimit, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeConfirmCopy, retakeTypeLabel, sessionProgress } from './model.js';
+import { RETAKE_SLOT_PRESETS, buildCreateSessionBody, buildRetakeRows, gradingUrl, groupByClass, matchesRetakeFilter, portalColumnHint, parseExitLimit, pushGroups, resolveApiBase, retakeModeLabel, retakePaths, retakeSessionStatusLabel, retakeStats, retakeStudentLink, retakeConfirmCopy, retakeTypeLabel, sessionProgress } from './model.js';
 import { parseCsvRows } from '../studio/content-import.js';
 import { courseCodeOfTestKey, readRetakeImportRows, readRetakePastedRows, retakeImportErrorsCsv, retakeImportStatusView, retakeImportTemplateCsv } from './import-file.js';
 import { createConfirmDialog } from './confirm-dialog.js';
@@ -844,11 +844,16 @@ export function mountRetakePage(root) {
         $('#retake-push-body').innerHTML = plan.map((group, gi) => {
             const first = group.rows[0];
             const candidates = group.suggestion?.candidates || [];
+            // Luôn là ô chọn: chọn sẵn cột đang gắn, rồi cột gợi ý; QM đổi được (kể cả cột gắn nhầm). Dòng dưới giải thích lý do.
+            const hint = portalColumnHint(group.suggestion, group.columnId);
+            const options = candidates.map((t) => `<option value="${t.portalClassTestId}"${t.portalClassTestId === group.columnId ? ' selected' : ''}>${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('');
             const column = group.error
                 ? `<p class="retake-error">${escapeHtml(group.error)}</p>`
-                : (group.suggestion?.linkedPortalClassTestId || group.suggestion?.suggested
-                    ? `<p class="retake-push-target">${escapeHtml(portalTargetText(first.retakeType === 'nang_diem' ? 'retake' : 'original', columnName(group)))}${group.suggestion.linkedPortalClassTestId ? '' : ' · sẽ gắn khi xác nhận'}</p>`
-                    : `<label class="retake-muted">Không tìm thấy cột bài gốc, hãy chọn: <select data-column="${gi}"><option value="">— Chọn cột —</option>${candidates.map((t) => `<option value="${t.portalClassTestId}">${escapeHtml(t.name)} (tối đa ${t.maxScore})</option>`).join('')}</select></label>`);
+                : `<div class="retake-push-column">
+            <label>Cột Portal <select data-column="${gi}"><option value="">— Chọn cột —</option>${options}</select></label>
+            ${group.columnId ? `<p class="retake-push-target">${escapeHtml(portalTargetText(first.retakeType === 'nang_diem' ? 'retake' : 'original', columnName(group)))}</p>` : ''}
+            <p class="retake-push-hint" data-push-hint="${gi}"${hint.tone ? ` data-tone="${hint.tone}"` : ''}>${escapeHtml(hint.text)}</p>
+          </div>`;
             return `<section class="retake-push-group">
         <h3>${escapeHtml(first.className)} · ${escapeHtml(retakeTypeLabel(first.retakeType))} · ${escapeHtml(String(first.originalTitle || '').split(' · ').slice(0, -1).join(' · '))}</h3>
         ${column}
@@ -872,7 +877,7 @@ export function mountRetakePage(root) {
         if (!select)
             return;
         plan[Number(select.dataset.column)].columnId = select.value ? Number(select.value) : null;
-        pushOk.disabled = !plan.some(g => !g.error && g.columnId);
+        renderPushPlan();
     });
     // Từng bài: gắn cột nếu chưa gắn → xem trước mới (vân tay mới) → đồng bộ đúng các học viên đã chọn còn "điền được".
     pushOk.addEventListener('click', async () => {
