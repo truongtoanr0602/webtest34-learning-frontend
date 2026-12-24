@@ -4,7 +4,6 @@ import test from 'node:test';
 
 const notice = globalThis.selfProctoringNotice;
 const prompt = globalThis.selfProctoringPrompt;
-const rule = globalThis.selfProctoringRule;
 
 test('dải đầu bài trước khi rời lần nào: hiện luật và hậu quả', () => {
   assert.deepEqual(notice({ exitLimit: 2, exitCount: 0 }), {
@@ -47,11 +46,26 @@ test('lớp cảnh báo khi rời: lần thứ mấy, còn bao nhiêu lần, h�
   });
 });
 
-test('luật trên màn hình bắt đầu: số lần, những gì bị tính, hậu quả', () => {
-  const text = rule(2);
-  assert.match(text, /^Bài thi được hệ thống giám sát\. Mọi hành vi trong lúc làm bài đều được ghi lại\. Mọi hành vi gian lận sẽ bị xử lý theo quy định\./);
-  assert.match(text, /tối đa 2 lần/);
-  assert.match(text, /tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang/);
-  assert.match(text, /Rời quá 2 lần, bài thi sẽ tự động nộp theo quy định\.$/);
-  assert.match(rule(0), /Bạn không được rời màn hình.*Rời màn hình 1 lần, bài thi sẽ tự động nộp/);
+test('khung Quy định làm bài: Tự giám sát nêu giám sát, số lần được rời và tự nộp', () => {
+  const items = globalThis.examRules({ mode: 'self', exitLimit: 2 });
+  assert.equal(items.length, 3);
+  assert.equal(items[0], 'Bài thi được hệ thống giám sát. Mọi hành vi trong lúc làm bài đều được ghi lại. Mọi hành vi gian lận sẽ bị xử lý theo quy định.');
+  assert.match(items[1], /tối đa <strong>2 lần<\/strong>\. Chuyển tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang/);
+  assert.equal(items[2], 'Rời quá <strong>2 lần</strong>, bài thi sẽ tự động nộp theo quy định.');
+  const none = globalThis.examRules({ mode: 'self', exitLimit: 0 });
+  assert.match(none[1], /<strong>không được rời màn hình<\/strong>/);
+  assert.match(none[2], /Rời màn hình <strong>1 lần<\/strong>, bài thi sẽ tự động nộp/);
+});
+
+test('khung Quy định làm bài: Thi tập trung nêu toàn màn hình, giám sát viên được báo, giữ trang mở', () => {
+  const items = globalThis.examRules({ mode: 'exam' });
+  assert.equal(items.length, 3);
+  assert.match(items[0], /^Bài thi được hệ thống giám sát\./);
+  assert.match(items[1], /toàn màn hình.*giám sát viên sẽ được báo ngay/);
+  assert.equal(items[2], 'Giữ trang bài thi mở cho đến khi nộp bài.');
+});
+
+test('khung Quy định làm bài: thiết bị cảm ứng thêm ý không chuyển ứng dụng, không khoá màn hình', () => {
+  assert.equal(globalThis.examRules({ mode: 'exam', touch: true }).length, 4);
+  assert.match(globalThis.examRules({ mode: 'self', exitLimit: 1, touch: true }).at(-1), /không chuyển sang ứng dụng khác và không khoá màn hình/);
 });

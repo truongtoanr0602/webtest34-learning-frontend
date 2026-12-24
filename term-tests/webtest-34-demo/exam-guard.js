@@ -67,11 +67,28 @@ globalThis.selfProctoringPrompt = ({ exitLimit, exitCount = 0, autoSubmitted = f
         return { title, text: `Bạn đã dùng hết số lần rời màn hình cho phép. Rời thêm 1 lần nữa, ${SELF_PROCTORING_RULE}.` };
     return { title, text: `Bạn còn ${exitLimit - exitCount} lần rời màn hình. Nếu rời quá ${exitLimit} lần, ${SELF_PROCTORING_RULE}.` };
 };
-// Dòng luật trên màn hình bắt đầu, trước khi học viên vào bài Tự giám sát.
-globalThis.selfProctoringRule = (exitLimit) => {
-    const monitored = 'Bài thi được hệ thống giám sát. Mọi hành vi trong lúc làm bài đều được ghi lại. Mọi hành vi gian lận sẽ bị xử lý theo quy định.';
-    const counted = 'Chuyển sang tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang bài thi đều tính là rời màn hình.';
-    if (exitLimit === 0)
-        return `${monitored} Bạn không được rời màn hình. ${counted} Rời màn hình 1 lần, ${SELF_PROCTORING_RULE}.`;
-    return `${monitored} Bạn được rời màn hình tối đa ${exitLimit} lần. ${counted} Rời quá ${exitLimit} lần, ${SELF_PROCTORING_RULE}.`;
+// Khung "Quy định làm bài" trên màn hình bắt đầu bài có giám sát: các gạch đầu dòng (HTML, chỉ chèn số do hệ thống sinh).
+// mode 'self' = Tự giám sát, 'exam' = Thi tập trung; touch = thiết bị cảm ứng (thêm ý không chuyển ứng dụng, không khoá màn hình).
+const EXAM_MONITORED = 'Bài thi được hệ thống giám sát. Mọi hành vi trong lúc làm bài đều được ghi lại. Mọi hành vi gian lận sẽ bị xử lý theo quy định.';
+globalThis.examRules = ({ mode, exitLimit = 0, touch = false }) => {
+    const items = [EXAM_MONITORED];
+    if (mode === 'self') {
+        const limit = Math.max(0, Math.trunc(Number(exitLimit) || 0));
+        const counted = 'Chuyển tab hoặc ứng dụng khác, thu nhỏ cửa sổ, hay bấm ra ngoài trang bài thi đều tính là rời màn hình.';
+        if (limit === 0) {
+            items.push(`Bạn <strong>không được rời màn hình</strong>. ${counted}`);
+            items.push(`Rời màn hình <strong>1 lần</strong>, ${SELF_PROCTORING_RULE}.`);
+        }
+        else {
+            items.push(`Bạn được rời màn hình tối đa <strong>${limit} lần</strong>. ${counted}`);
+            items.push(`Rời quá <strong>${limit} lần</strong>, ${SELF_PROCTORING_RULE}.`);
+        }
+    }
+    else {
+        items.push('Bài thi chạy ở chế độ toàn màn hình. Thoát toàn màn hình, chuyển tab hoặc ứng dụng khác đều tính là rời bài, và giám sát viên sẽ được báo ngay.');
+        items.push('Giữ trang bài thi mở cho đến khi nộp bài.');
+    }
+    if (touch)
+        items.push('Trong lúc làm bài, <strong>không chuyển sang ứng dụng khác và không khoá màn hình</strong>.');
+    return items;
 };

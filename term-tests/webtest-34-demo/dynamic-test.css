@@ -17,6 +17,9 @@
   --izone-card-bg: #ffffff;
   --izone-on-primary: #ffffff;
   --izone-success: #16a34a;
+  --izone-warning-bg: #fffbeb;
+  --izone-warning-border: #fde68a;
+  --izone-warning-text: #b45309;
   --izone-border: #e2e8f0;
   --izone-border-subtle: #edf2f7;
   --izone-shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
@@ -2273,7 +2276,6 @@ body {
   margin: 0 0 20px;
   padding: 12px 16px;
   border: 1px solid var(--izone-border, #e2e8f0);
-  border-left: 4px solid var(--izone-primary, #e11d48);
   border-radius: 10px;
   background: var(--izone-card-bg, #ffffff);
   color: var(--izone-navy, #0f172a);
@@ -2358,6 +2360,16 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+/* Bài có giám sát chưa tick xác nhận quy định: nút trông như bị khoá (bấm thì nhắc đọc quy định). */
+.btn-start-exam[data-rules-pending]:not(:disabled) {
+  background: #e2e8f0 !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
 }
 
 .btn-start-exam:disabled {
@@ -3722,4 +3734,84 @@ body {
     position: static;
     padding-bottom: 0;
   }
+}
+
+/* Khung "Quy định làm bài" trên màn hình bắt đầu bài có giám sát (Thi tập trung, Tự giám sát).
+   #examCommitment để trống: chỗ cho bản cam kết không gian lận sẽ bổ sung sau. */
+.cbt-exam-rules {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--izone-warning-border);
+  border-radius: 12px;
+  background: var(--izone-warning-bg);
+  color: var(--izone-navy);
+}
+
+.cbt-exam-rules[hidden],
+.cbt-exam-commitment[hidden],
+.cbt-exam-rules-hint[hidden] {
+  display: none;
+}
+
+.cbt-exam-rules-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--izone-navy);
+}
+
+.cbt-exam-rules-title svg {
+  width: 20px;
+  height: 20px;
+  color: var(--izone-warning-text);
+}
+
+.cbt-exam-rules-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.cbt-exam-rules-list li + li {
+  margin-top: 6px;
+}
+
+.cbt-exam-commitment {
+  margin-top: 12px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.cbt-exam-rules-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--izone-warning-border);
+  border-radius: 8px;
+  background: var(--izone-card-bg);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cbt-exam-rules-ack input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--izone-primary);
+  cursor: pointer;
+}
+
+.cbt-exam-rules-hint {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--izone-primary);
 }

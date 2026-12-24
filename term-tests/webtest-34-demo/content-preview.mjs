@@ -1,21 +1,21 @@
 // NGUỒN: file .mts này; content-preview.mjs do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; build tự thêm rev (tree webtest-34-demo/) và đọc rev từ chính file .mjs đã sinh.
-import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261224-self-proctor-notice';
-import { escape } from './candidate/text-utils.js?rev=20261224-self-proctor-notice';
-import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261224-self-proctor-notice';
-import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-self-proctor-notice';
-import { createExamMode } from './candidate/exam-mode.js?rev=20261224-self-proctor-notice';
-import { createIntroScreen } from './candidate/intro-screen.js?rev=20261224-self-proctor-notice';
-import { createReviewScreen } from './candidate/review-screen.js?rev=20261224-self-proctor-notice';
-import { createExamTimer } from './candidate/exam-timer.js?rev=20261224-self-proctor-notice';
-import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261224-self-proctor-notice';
-import { createDraftSync } from './candidate/draft-sync.js?rev=20261224-self-proctor-notice';
-import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261224-self-proctor-notice';
-import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261224-self-proctor-notice';
-export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261224-self-proctor-notice';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261224-self-proctor-notice';
-export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261224-self-proctor-notice';
-export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-self-proctor-notice';
+import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261224-exam-rules';
+import { escape } from './candidate/text-utils.js?rev=20261224-exam-rules';
+import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261224-exam-rules';
+import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-exam-rules';
+import { createExamMode } from './candidate/exam-mode.js?rev=20261224-exam-rules';
+import { createIntroScreen } from './candidate/intro-screen.js?rev=20261224-exam-rules';
+import { createReviewScreen } from './candidate/review-screen.js?rev=20261224-exam-rules';
+import { createExamTimer } from './candidate/exam-timer.js?rev=20261224-exam-rules';
+import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261224-exam-rules';
+import { createDraftSync } from './candidate/draft-sync.js?rev=20261224-exam-rules';
+import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261224-exam-rules';
+import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261224-exam-rules';
+export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261224-exam-rules';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261224-exam-rules';
+export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261224-exam-rules';
+export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-exam-rules';
 export async function mount(course) {
     if (!['03', '34', '45'].includes(course))
         throw new Error('Unknown demo course');
@@ -299,11 +299,18 @@ export async function mount(course) {
             </div>
 
             <div id="mobileExamNotice" class="cbt-intro-notice" role="note" hidden>
-              <p>Trong lúc làm bài, <strong>không chuyển sang ứng dụng khác và không khóa màn hình</strong>.</p>
+              <p id="touchExamHint">Trong lúc làm bài, <strong>không chuyển sang ứng dụng khác và không khóa màn hình</strong>.</p>
               <p id="longWritingHint" hidden>Đề có bài viết dài. Nên làm trên máy tính hoặc iPad có bàn phím để gõ thuận tiện hơn.</p>
             </div>
 
-            <div id="selfProctoringRule" class="cbt-intro-notice" role="note" hidden><p></p></div>
+            <section id="examRules" class="cbt-exam-rules" aria-labelledby="examRulesTitle" hidden>
+              <h2 id="examRulesTitle" class="cbt-exam-rules-title">${ICONS.alertTriangle} Quy định làm bài</h2>
+              <ul id="examRulesList" class="cbt-exam-rules-list"></ul>
+              <!-- Chỗ dành cho bản cam kết không gian lận (sẽ bổ sung): nội dung vào đây, câu của ô tick đổi thành câu cam kết. -->
+              <div id="examCommitment" class="cbt-exam-commitment" hidden></div>
+              <label class="cbt-exam-rules-ack"><input type="checkbox" id="examRulesAck"> <span id="examRulesAckLabel">Tôi đã đọc và hiểu quy định làm bài.</span></label>
+              <p id="examRulesHint" class="cbt-exam-rules-hint" role="alert" hidden>Hãy đọc và xác nhận quy định trước khi bắt đầu.</p>
+            </section>
 
             <p id="startExamError" style="color:#db0829" role="alert" hidden></p>
             <div class="cbt-intro-footer" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;">

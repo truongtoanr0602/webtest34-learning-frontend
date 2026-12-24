@@ -26,6 +26,7 @@
  *     - short_text
  */
 export const ICONS = {
+    alertTriangle: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>`,
     barChart: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>`,
     compass: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
     lightbulb: `<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/></svg>`,
@@ -44,10 +45,10 @@ export const ICONS = {
 const ANSWER_TEXT_ATTRS = 'autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none"';
 // Cuộn bằng JS: không trượt mượt khi người dùng bật giảm chuyển động (nguồn: candidate/motion.ts, để module có kiểu
 // không phải import file này).
-export { scrollBehavior } from './candidate/motion.js?rev=20261224-self-proctor-notice';
-import { scrollBehavior } from './candidate/motion.js?rev=20261224-self-proctor-notice';
-import { writingAidsHtml } from './candidate/writing-aids.js?rev=20261224-self-proctor-notice';
-import { exerciseHeadingHtml } from './candidate/exercise-heading.js?rev=20261224-self-proctor-notice';
+export { scrollBehavior } from './candidate/motion.js?rev=20261224-exam-rules';
+import { scrollBehavior } from './candidate/motion.js?rev=20261224-exam-rules';
+import { writingAidsHtml } from './candidate/writing-aids.js?rev=20261224-exam-rules';
+import { exerciseHeadingHtml } from './candidate/exercise-heading.js?rev=20261224-exam-rules';
 function escape(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')

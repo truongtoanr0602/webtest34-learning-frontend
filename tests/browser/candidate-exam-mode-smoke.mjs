@@ -50,7 +50,7 @@ function createApi(options = {}) {
     }
     let payload = {};
     if (path === '/test-access/resolve') {
-      payload = { assignment: { title: examDefinition.title, class: { name: 'Lớp Exam' }, definition: examDefinition, roster: [{ studentRef: 's1', name: 'Học Viên Exam' }], ...(options.selfProctoring ? { selfProctoring: { exitLimit: options.selfProctoring.exitLimit } } : {}) } };
+      payload = { assignment: { title: examDefinition.title, class: { name: 'Lớp Exam' }, definition: examDefinition, roster: [{ studentRef: 's1', name: 'Học Viên Exam' }], ...(api.exam ? { exam: { enabled: true, status: api.exam.status } } : {}), ...(options.selfProctoring ? { selfProctoring: { exitLimit: options.selfProctoring.exitLimit } } : {}) } };
     } else if (path === '/attempts/start') {
       payload = { attempt: {
         attemptToken: 'exam-attempt', definitionHash: 'h', draftRevision: 0, status: 'active',
@@ -114,6 +114,8 @@ async function openPage(browser, api, { clock = false } = {}) {
 
 async function start(page) {
   await page.selectOption('#studentSelectInput', 's1');
+  // Bài có giám sát: tick xác nhận đã đọc Quy định làm bài thì nút bắt đầu mới chạy.
+  if (await page.locator('#examRulesAck').isVisible()) await page.check('#examRulesAck');
   await page.click('#startExamBtn');
 }
 
@@ -143,6 +145,9 @@ try {
   {
     const api = createApi({ exam: { enabled: true, status: 'waiting' } });
     const page = await openPage(browser, api);
+    // Thi tập trung cũng có khung Quy định làm bài và ô xác nhận trước khi vào phòng chờ.
+    await waitFor(() => page.locator('#examRules').isVisible(), 'Thi tập trung chưa hiện khung Quy định làm bài');
+    assert.match(await page.locator('#examRulesList').textContent(), /toàn màn hình.*giám sát viên sẽ được báo ngay/s);
     await start(page);
     await page.locator('#examReadyBtn').waitFor();
     assert.match(await page.locator('main h1').textContent(), /Xin chào Học Viên Exam/);
@@ -334,8 +339,17 @@ try {
     api.incidentResponses = [{ selfProctoring: { exitLimit: 2, exitCount: 1 } }, { selfProctoring: { exitLimit: 2, exitCount: 3, autoSubmitted: true } }];
     const page = await openPage(browser, api);
     // Màn hình bắt đầu nêu luật trước khi vào bài.
-    await waitFor(() => page.locator('#selfProctoringRule').isVisible(), 'màn bắt đầu chưa hiện luật Tự giám sát');
-    assert.match(await page.locator('#selfProctoringRule').textContent(), /tối đa 2 lần.*Rời quá 2 lần, bài thi sẽ tự động nộp theo quy định/);
+    await waitFor(() => page.locator('#examRules').isVisible(), 'màn bắt đầu chưa hiện khung Quy định làm bài');
+    const rules = await page.locator('#examRulesList').textContent();
+    assert.match(rules, /Mọi hành vi gian lận sẽ bị xử lý theo quy định/);
+    assert.match(rules, /tối đa 2 lần.*Rời quá 2 lần, bài thi sẽ tự động nộp theo quy định/s);
+    // Chưa tick xác nhận: bấm bắt đầu không vào bài, chỉ nhắc đọc quy định.
+    await page.selectOption('#studentSelectInput', 's1');
+    await page.click('#startExamBtn');
+    await page.waitForTimeout(300);
+    assert.equal(api.count('/attempts/start'), 0, 'chưa tick quy định mà vẫn vào bài');
+    assert.ok(await page.locator('#examRulesHint').isVisible(), 'chưa nhắc đọc và xác nhận quy định');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'examRulesAck', 'chưa đưa con trỏ tới ô xác nhận');
     await start(page);
     await page.waitForSelector('.cbt-exam-shell');
     assert.match(await page.locator('#selfProctoringBanner').textContent(), /tối đa 2 lần/);

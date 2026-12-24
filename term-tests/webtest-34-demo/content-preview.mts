@@ -311,11 +311,18 @@ export async function mount(course: string) {
             </div>
 
             <div id="mobileExamNotice" class="cbt-intro-notice" role="note" hidden>
-              <p>Trong lúc làm bài, <strong>không chuyển sang ứng dụng khác và không khóa màn hình</strong>.</p>
+              <p id="touchExamHint">Trong lúc làm bài, <strong>không chuyển sang ứng dụng khác và không khóa màn hình</strong>.</p>
               <p id="longWritingHint" hidden>Đề có bài viết dài. Nên làm trên máy tính hoặc iPad có bàn phím để gõ thuận tiện hơn.</p>
             </div>
 
-            <div id="selfProctoringRule" class="cbt-intro-notice" role="note" hidden><p></p></div>
+            <section id="examRules" class="cbt-exam-rules" aria-labelledby="examRulesTitle" hidden>
+              <h2 id="examRulesTitle" class="cbt-exam-rules-title">${ICONS.alertTriangle} Quy định làm bài</h2>
+              <ul id="examRulesList" class="cbt-exam-rules-list"></ul>
+              <!-- Chỗ dành cho bản cam kết không gian lận (sẽ bổ sung): nội dung vào đây, câu của ô tick đổi thành câu cam kết. -->
+              <div id="examCommitment" class="cbt-exam-commitment" hidden></div>
+              <label class="cbt-exam-rules-ack"><input type="checkbox" id="examRulesAck"> <span id="examRulesAckLabel">Tôi đã đọc và hiểu quy định làm bài.</span></label>
+              <p id="examRulesHint" class="cbt-exam-rules-hint" role="alert" hidden>Hãy đọc và xác nhận quy định trước khi bắt đầu.</p>
+            </section>
 
             <p id="startExamError" style="color:#db0829" role="alert" hidden></p>
             <div class="cbt-intro-footer" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;">

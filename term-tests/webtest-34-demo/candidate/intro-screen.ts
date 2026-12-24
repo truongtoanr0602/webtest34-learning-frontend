@@ -74,16 +74,51 @@ export function createIntroScreen({ config, testToken, retakeToken = '', paramCl
     const isTouchDevice = matchMedia('(pointer: coarse)').matches || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     document.querySelector<HTMLElement>('#mobileExamNotice')!.hidden = !isTouchDevice;
 
+    // Bài có giám sát (Thi tập trung / Tự giám sát): khung "Quy định làm bài" + ô tick bắt buộc trước khi bắt đầu.
+    // Chưa tick thì nút bắt đầu bị khoá (chặn ở pha capture, trước mọi xử lý bấm khác) và nhắc học viên đọc quy định.
+    let rulesMode: 'self' | 'exam' | null = null;
+    const rulesBox = document.querySelector<HTMLElement>('#examRules');
+    const rulesAck = document.querySelector<HTMLInputElement>('#examRulesAck');
+    const rulesHint = document.querySelector<HTMLElement>('#examRulesHint');
+    const rulesPending = () => Boolean(rulesMode && rulesAck && !rulesAck.checked);
+    const syncRulesGate = () => {
+      const pending = rulesPending();
+      startBtn.toggleAttribute('data-rules-pending', pending);
+      if (pending) startBtn.setAttribute('aria-describedby', 'examRulesHint');
+      else startBtn.removeAttribute('aria-describedby');
+      if (!pending && rulesHint) rulesHint.hidden = true;
+    };
+    rulesAck?.addEventListener('change', syncRulesGate);
+    startBtn.addEventListener('click', event => {
+      if (!rulesPending()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (rulesHint) rulesHint.hidden = false;
+      rulesBox?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      rulesAck?.focus({ preventScroll: true });
+    }, { capture: true });
+    function applyExamRules(assignment: IntroAssignment) {
+      rulesMode = assignment.selfProctoring ? 'self' : (assignment.exam?.enabled ? 'exam' : null);
+      if (rulesBox) {
+        rulesBox.hidden = !rulesMode;
+        const list = rulesBox.querySelector<HTMLElement>('#examRulesList');
+        if (list) list.innerHTML = rulesMode
+          ? globalThis.examRules({ mode: rulesMode, exitLimit: assignment.selfProctoring?.exitLimit, touch: isTouchDevice }).map(item => `<li>${item}</li>`).join('')
+          : '';
+      }
+      if (rulesAck) rulesAck.checked = false;
+      // Bài có giám sát: ý "không chuyển ứng dụng" đã nằm trong khung quy định; khung riêng chỉ còn gợi ý bài viết dài.
+      const touchHint = document.querySelector<HTMLElement>('#touchExamHint');
+      if (touchHint) touchHint.hidden = Boolean(rulesMode);
+      syncRulesGate();
+    }
+
     // Tiêu đề, số câu, thời lượng trên màn đầu theo bài được giao vừa tải.
     function applyAssignmentHeader(assignment: IntroAssignment) {
-      // Bài Tự giám sát: nêu luật rời màn hình ngay trên nút vào thi.
-      const rule = document.querySelector<HTMLElement>('#selfProctoringRule');
-      if (rule) {
-        const exitLimit = assignment.selfProctoring?.exitLimit;
-        rule.hidden = typeof exitLimit !== 'number';
-        if (typeof exitLimit === 'number') rule.querySelector('p')!.textContent = globalThis.selfProctoringRule(exitLimit);
-      }
       document.querySelector<HTMLElement>('#longWritingHint')!.hidden = !assignment.definition?.blocks?.some((block: NonNullable<IntroDefinition['blocks']>[number]) => block.items?.some(item => item.interactionType === 'long_text'));
+      applyExamRules(assignment);
+      const mobileNotice = document.querySelector<HTMLElement>('#mobileExamNotice')!;
+      mobileNotice.hidden = !isTouchDevice || (Boolean(rulesMode) && document.querySelector<HTMLElement>('#longWritingHint')!.hidden);
       if (assignment.title) {
         const h1 = document.querySelector('h1');
         if (h1) h1.textContent = assignment.title;
