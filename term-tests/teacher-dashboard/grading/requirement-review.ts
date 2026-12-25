@@ -3,6 +3,7 @@
 // Màn chấm lại của giáo viên cho câu rubric v2 (spec #40, GĐ 5): thấy bằng chứng AI từng yêu cầu và sửa điểm từng yêu cầu.
 // Chỉ gửi điểm từng thành phần; tổng điểm câu do backend tính lại, giá trị xem trước ở đây không phải điểm chính thức.
 import { escapeHtml } from '../ui/presentation.js';
+import { languageDeductionNote } from './language-deduction.js';
 
 type Feedback = Record<string, any>;
 export type RequirementScores = Record<string, number>;
@@ -35,7 +36,7 @@ export function requirementReviewHtml(feedback: Feedback, draft: RequirementScor
     rows.push(row({
       id: LANGUAGE_ID, name: 'Grammar/Vocab', max: feedback.language.maxScore,
       current: current(LANGUAGE_ID, feedback.language.scoreEarned ?? 0), aiScore: feedback.language.scoreEarned ?? 0,
-      note: `${feedback.language.independentErrors ?? 0} lỗi độc lập`
+      note: languageDeductionNote(feedback.language)
     }));
   }
   for (const criterion of (feedback.criteria || []) as Feedback[]) {

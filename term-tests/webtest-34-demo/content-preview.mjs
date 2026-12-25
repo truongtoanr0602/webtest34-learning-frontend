@@ -1,21 +1,21 @@
 // NGUỒN: file .mts này; content-preview.mjs do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; build tự thêm rev (tree webtest-34-demo/) và đọc rev từ chính file .mjs đã sinh.
-import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261224-exam-rules';
-import { escape } from './candidate/text-utils.js?rev=20261224-exam-rules';
-import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261224-exam-rules';
-import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-exam-rules';
-import { createExamMode } from './candidate/exam-mode.js?rev=20261224-exam-rules';
-import { createIntroScreen } from './candidate/intro-screen.js?rev=20261224-exam-rules';
-import { createReviewScreen } from './candidate/review-screen.js?rev=20261224-exam-rules';
-import { createExamTimer } from './candidate/exam-timer.js?rev=20261224-exam-rules';
-import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261224-exam-rules';
-import { createDraftSync } from './candidate/draft-sync.js?rev=20261224-exam-rules';
-import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261224-exam-rules';
-import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261224-exam-rules';
-export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261224-exam-rules';
-export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261224-exam-rules';
-export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261224-exam-rules';
-export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261224-exam-rules';
+import { renderDynamicExam, getTotalItemCount, getAnsweredCount, renderSectionNavPills, renderSidePanel, initDynamicExamInteractions, ICONS } from './dynamic-exam-renderer.mjs?rev=20261225-language-rule';
+import { escape } from './candidate/text-utils.js?rev=20261225-language-rule';
+import { learningRequestMethod, learningRequestBody, selfProctoringBannerHtml, readRetakeToken } from './candidate/learning-api.js?rev=20261225-language-rule';
+import { mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261225-language-rule';
+import { createExamMode } from './candidate/exam-mode.js?rev=20261225-language-rule';
+import { createIntroScreen } from './candidate/intro-screen.js?rev=20261225-language-rule';
+import { createReviewScreen } from './candidate/review-screen.js?rev=20261225-language-rule';
+import { createExamTimer } from './candidate/exam-timer.js?rev=20261225-language-rule';
+import { initExamWorkspace } from './candidate/exam-workspace.js?rev=20261225-language-rule';
+import { createDraftSync } from './candidate/draft-sync.js?rev=20261225-language-rule';
+import { createSubmitFlow } from './candidate/submit-flow.js?rev=20261225-language-rule';
+import { readPreviewToken, previewBannerHtml, fetchPreviewDefinition, blockedPreviewRequest, PREVIEW_CSS } from './candidate/preview-mode.js?rev=20261225-language-rule';
+export { formatCandidateOptionLabel } from './candidate/text-utils.js?rev=20261225-language-rule';
+export { draftKey, sanitizeDraft, learningRequestMethod, learningRequestBody, examPhase, selfProctoringBannerHtml, resetLocalAttemptState, readRetakeToken, retakeEntryLabel, startAttemptBody } from './candidate/learning-api.js?rev=20261225-language-rule';
+export { resultViewModel, resultDetailsHtml, studentResultsBodyHtml, studentResultsHtml, studentReviewHtml, bindResultFilters } from './candidate/result-view.js?rev=20261225-language-rule';
+export { withLocalGroupLabels, mapAnswerToDefinitionValue, mapAnswerFromDefinitionValue } from './candidate/group-render.js?rev=20261225-language-rule';
 export async function mount(course) {
     if (!['03', '34', '45'].includes(course))
         throw new Error('Unknown demo course');

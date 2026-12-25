@@ -150,7 +150,7 @@ test('thẻ câu dùng rubric v2: tóm tắt lời thường, nút chỉnh lại
   assert.match(html, /template-rubric-v2/);
   assert.match(html, /btn-edit-rubric-wizard/);
   assert.match(html, /Particularly \+ enjoy \+ V-ing/);
-  assert.match(html, /0–1 lỗi: 2 điểm/);
+  assert.match(html, /Grammar\/Vocab tối đa 2 điểm — miễn 2 lỗi đầu, sau đó mỗi lỗi độc lập trừ 0\.5 điểm, tính tối đa 3 lỗi \(thấp nhất còn 0\.5 điểm\)/);
   assert.match(html, /input-rubric-model-answers/);
   assert.match(html, /I particularly enjoy running\./);
   assert.match(html, /btn-trigger-sandbox/);

@@ -2,6 +2,8 @@
 // NGUỒN: file .ts này; result-view.js do `npm run build` sinh ra (xem text-utils.ts).
 import { scrollBehavior } from './motion.js';
 import { escape } from './text-utils.js';
+import { languageDeductionNote } from '../../teacher-dashboard/grading/language-deduction.js';
+import type { LanguageFeedback } from '../../teacher-dashboard/grading/language-deduction.js';
 
 // Kiểu dữ liệu kết quả mà Learning API trả cho học viên (/attempts/submit, /attempts/result). Chỉ khai báo trường dùng ở đây;
 // trường không có thì bỏ qua, không suy ra điểm: điểm do backend quyết định, frontend chỉ hiển thị.
@@ -22,7 +24,7 @@ export interface ResultFeedback {
   errors?: { message?: string, code?: string }[];
   requiredStructures?: ResultRequirement[];
   criteria?: { id: string, label?: string, score?: number, maxScore?: number }[];
-  language?: { maxScore: number, scoreEarned: number, independentErrors?: number } | null;
+  language?: LanguageFeedback | null;
 }
 export interface ResultPayload {
   gradingStatus?: string;
@@ -65,7 +67,8 @@ export function requirementFeedbackHtml(feedback?: ResultFeedback | null): strin
     return `<li class="sim-req is-${status.cls}"><span class="sim-req-status">${status.text}</span><span class="sim-req-name">${name}</span><span class="sim-req-score">${fmt(requirement.scoreEarned)}/${fmt(requirement.maxScore)}đ</span>${requirement.comment ? `<p class="sim-req-comment">${escape(requirement.comment)}</p>` : ''}</li>`;
   }).join('');
   const criteria = (feedback?.criteria || []).map(criterion => `<li class="sim-req is-criterion"><span class="sim-req-name">${escape(criterion.label || criterion.id)}</span><span class="sim-req-score">${fmt(criterion.score)}/${fmt(criterion.maxScore)}đ</span></li>`).join('');
-  const language = feedback?.language ? `<li class="sim-req is-criterion"><span class="sim-req-name">Grammar/Vocab</span><span class="sim-req-score">${fmt(feedback.language.scoreEarned)}/${fmt(feedback.language.maxScore)}đ</span></li>` : '';
+  const languageNote = languageDeductionNote(feedback?.language);
+  const language = feedback?.language ? `<li class="sim-req is-criterion"><span class="sim-req-name">Grammar/Vocab</span><span class="sim-req-score">${fmt(feedback.language.scoreEarned)}/${fmt(feedback.language.maxScore)}đ</span>${languageNote ? `<p class="sim-req-comment">${escape(languageNote)}</p>` : ''}</li>` : '';
   return `<details class="sim-card-requirements" open><summary>Chi tiết điểm theo yêu cầu</summary><ul>${rows}${language}${criteria}</ul></details>`;
 }
 

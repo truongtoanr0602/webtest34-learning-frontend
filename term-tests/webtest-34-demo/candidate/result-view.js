@@ -1,7 +1,8 @@
 // Dựng kết quả bài làm cho học viên (tách nguyên văn từ content-preview.mjs).
 // NGUỒN: file .ts này; result-view.js do `npm run build` sinh ra (xem text-utils.ts).
-import { scrollBehavior } from './motion.js?rev=20261224-exam-rules';
-import { escape } from './text-utils.js?rev=20261224-exam-rules';
+import { scrollBehavior } from './motion.js?rev=20261225-language-rule';
+import { escape } from './text-utils.js?rev=20261225-language-rule';
+import { languageDeductionNote } from '../../teacher-dashboard/grading/language-deduction.js?rev=20261225-language-rule';
 export function resultViewModel(result) {
     const summary = result?.summary || {};
     const gradingStatus = result?.gradingStatus || 'pending';
@@ -29,7 +30,8 @@ export function requirementFeedbackHtml(feedback) {
         return `<li class="sim-req is-${status.cls}"><span class="sim-req-status">${status.text}</span><span class="sim-req-name">${name}</span><span class="sim-req-score">${fmt(requirement.scoreEarned)}/${fmt(requirement.maxScore)}đ</span>${requirement.comment ? `<p class="sim-req-comment">${escape(requirement.comment)}</p>` : ''}</li>`;
     }).join('');
     const criteria = (feedback?.criteria || []).map(criterion => `<li class="sim-req is-criterion"><span class="sim-req-name">${escape(criterion.label || criterion.id)}</span><span class="sim-req-score">${fmt(criterion.score)}/${fmt(criterion.maxScore)}đ</span></li>`).join('');
-    const language = feedback?.language ? `<li class="sim-req is-criterion"><span class="sim-req-name">Grammar/Vocab</span><span class="sim-req-score">${fmt(feedback.language.scoreEarned)}/${fmt(feedback.language.maxScore)}đ</span></li>` : '';
+    const languageNote = languageDeductionNote(feedback?.language);
+    const language = feedback?.language ? `<li class="sim-req is-criterion"><span class="sim-req-name">Grammar/Vocab</span><span class="sim-req-score">${fmt(feedback.language.scoreEarned)}/${fmt(feedback.language.maxScore)}đ</span>${languageNote ? `<p class="sim-req-comment">${escape(languageNote)}</p>` : ''}</li>` : '';
     return `<details class="sim-card-requirements" open><summary>Chi tiết điểm theo yêu cầu</summary><ul>${rows}${language}${criteria}</ul></details>`;
 }
 export function resultDetailsHtml(result, definition) {

@@ -4,6 +4,7 @@
 // Mô hình thuần của trình hướng dẫn tạo câu Tự luận chấm AI (spec #40). Không đụng DOM: nhận trạng thái người dùng nhập,
 // dựng payload gửi backend (`POST /api/teacher/rubric-presets/build`), rồi dựng câu hỏi + rubric snapshot để lưu vào bản nháp.
 // Mọi quy tắc chấm (bảng trừ lỗi, chỉ dẫn theo Khối, tổng điểm) nằm ở backend; ở đây chỉ chuẩn hóa dữ liệu nhập.
+import { describeLanguageRule } from '../grading/language-deduction.js';
 
 export type RubricLevel = '03' | '34' | '45';
 export type RubricVariant = 'translation' | 'sentence_order' | 'reading_comprehension' | 'sentence_role' | 'speaking_text' | 'writing';
@@ -285,7 +286,7 @@ export function draftFromItem(item: Record<string, any>, key: Record<string, any
 const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
 const LEVEL_NAME: Record<string, string> = { '03': 'Khối 03', '34': 'Khối 34', '45': 'Khối 45' };
 const LEVEL_NOTE: Record<string, string> = {
-  '03': 'mức chấm dễ hơn: cấu trúc nhận ra được là tính đạt, bảng trừ lỗi rộng hơn',
+  '03': 'mức chấm dễ hơn: cấu trúc nhận ra được là tính đạt, Grammar/Vocab miễn 2 lỗi đầu',
   '34': 'cấu trúc phải đúng dạng mới có điểm',
   '45': 'cấu trúc phải đúng dạng mới có điểm'
 };
@@ -299,17 +300,7 @@ export function summarizeRubricV2(rubric: Record<string, any>): string[] {
     const accepted = requirement.acceptedForms?.length ? ` (chấp nhận: ${requirement.acceptedForms.join(', ')})` : '';
     out.push(`"${requirement.label}"${accepted}: ${requirement.maxScore} điểm${partial ? ', có thể được nửa điểm' : ''}.`);
   }
-  if (rubric.language) {
-    const parts: string[] = [];
-    let previous = -1;
-    for (const tier of rubric.language.tiers || []) {
-      const from = previous + 1;
-      parts.push(`${from === tier.maxErrors ? tier.maxErrors : `${from}–${tier.maxErrors}`} lỗi: ${round2(tier.ratio * rubric.language.maxScore)} điểm`);
-      previous = tier.maxErrors;
-    }
-    parts.push(`từ ${previous + 1} lỗi: 0 điểm`);
-    out.push(`Grammar/Vocab tối đa ${rubric.language.maxScore} điểm — ${parts.join('; ')}.`);
-  }
+  if (rubric.language) out.push(`Grammar/Vocab tối đa ${rubric.language.maxScore} điểm — ${describeLanguageRule(Number(rubric.language.maxScore), String(rubric.level))}.`);
   for (const criterion of rubric.criteria || []) out.push(`${criterion.label}: tối đa ${criterion.maxScore} điểm do AI đánh giá.`);
   if (rubric.wordCount) out.push(`Số từ tối thiểu ${rubric.wordCount.minimum}.`);
   return out;

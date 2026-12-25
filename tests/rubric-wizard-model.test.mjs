@@ -168,8 +168,7 @@ test('tóm tắt rubric trên thẻ câu hỏi bằng lời thường, không l�
   assert.match(text, /Khối 03/);
   assert.match(text, /Cấu trúc 1/);
   assert.match(text, /particularly/);
-  assert.match(text, /0–1 lỗi: 2 điểm/);
-  assert.match(text, /từ 4 lỗi: 0 điểm/);
+  assert.match(text, /Grammar\/Vocab tối đa 2 điểm — miễn 2 lỗi đầu, sau đó mỗi lỗi độc lập trừ 0\.5 điểm, tính tối đa 3 lỗi \(thấp nhất còn 0\.5 điểm\)/);
   assert.doesNotMatch(text, /izone-rubric|scoringVersion|rubric_|%/);
 });
 
@@ -177,4 +176,16 @@ test('mỗi dạng có ví dụ minh họa cho thẻ chọn dạng', () => {
   for (const variant of ['translation', 'sentence_order', 'reading_comprehension', 'sentence_role', 'speaking_text', 'writing']) {
     assert.ok(VARIANT_EXAMPLES[variant] && VARIANT_EXAMPLES[variant].length > 10, variant);
   }
+});
+
+test('diễn giải cách trừ Grammar/Vocab trên kết quả đã chấm', async () => {
+  const { languageDeductionNote, describeLanguageRule } = await import('../term-tests/teacher-dashboard/grading/language-deduction.js');
+  assert.equal(languageDeductionNote({ maxScore: 7.5, scoreEarned: 6, independentErrors: 3, perErrorDeduction: 0.5, waivedErrors: 0, countedErrors: 3, maxCountedErrors: 5 }), '3 lỗi × 0.5');
+  assert.equal(languageDeductionNote({ maxScore: 7.5, scoreEarned: 5, independentErrors: 7, perErrorDeduction: 0.5, waivedErrors: 0, countedErrors: 5, maxCountedErrors: 5 }), '7 lỗi, tính tối đa 5 × 0.5');
+  assert.equal(languageDeductionNote({ maxScore: 7.5, scoreEarned: 7, independentErrors: 3, perErrorDeduction: 0.5, waivedErrors: 2, countedErrors: 1, maxCountedErrors: 5 }), '3 lỗi, miễn 2 lỗi đầu, 1 × 0.5');
+  assert.equal(languageDeductionNote({ maxScore: 2, scoreEarned: 2, independentErrors: 2, perErrorDeduction: 0.5, waivedErrors: 2, countedErrors: 0, maxCountedErrors: 3 }), '2 lỗi, miễn 2 lỗi đầu');
+  assert.equal(languageDeductionNote({ maxScore: 2, scoreEarned: 1, independentErrors: 2 }), '2 lỗi độc lập', 'bài chấm theo cách cũ');
+  assert.equal(languageDeductionNote({ maxScore: 2, scoreEarned: 2, independentErrors: 0 }), 'Không có lỗi độc lập');
+  assert.equal(describeLanguageRule(7.5, '45'), 'mỗi lỗi độc lập trừ 0.5 điểm, tính tối đa 5 lỗi (thấp nhất còn 5 điểm)');
+  assert.equal(describeLanguageRule(0.5, '34'), 'mỗi lỗi độc lập trừ 0.25 điểm, tính tối đa 3 lỗi (thấp nhất còn 0 điểm)');
 });
