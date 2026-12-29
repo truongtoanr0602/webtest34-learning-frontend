@@ -3,7 +3,7 @@ import { insertItemsIntoBlockExercise } from '.././draft-model.js';
 import { openGenericBatchModal } from '.././batch-import.js';
 import { escapeHtml } from '../../ui/presentation.js';
 import { typeColumnsHint, typePlaceholder } from '../import-preview.js';
-import { expandSentenceVariants } from '.././question-content.js';
+import { expandVariantsForButton } from '.././question-content.js';
 export function bindErrorCorrectionAuthoring({ container, draftState, builderOwner, actions }) {
     const { syncInputs, getNextPosition, resolveTargetExercise, resequenceItemPositions, markAsDirty, render } = actions;
     function createBatchErrorCorrection(bIdx, targetEx, count = 1) {
@@ -146,7 +146,7 @@ export function bindErrorCorrectionAuthoring({ container, draftState, builderOwn
                 expectedCorrections: [],
                 scoringRule: 'split_points'
             };
-            const generatedErrors = expandSentenceVariants([raw]);
+            const generatedErrors = expandVariantsForButton([raw]);
             const prevErrors = Array.isArray(currentKey.expectedErrors) ? currentKey.expectedErrors : [];
             currentKey.expectedErrors = Array.from(new Set([...prevErrors, ...generatedErrors]));
             item.expectedErrors = currentKey.expectedErrors;
@@ -179,7 +179,7 @@ export function bindErrorCorrectionAuthoring({ container, draftState, builderOwn
                 expectedCorrections: [],
                 scoringRule: 'split_points'
             };
-            const generatedCorrections = expandSentenceVariants([raw]);
+            const generatedCorrections = expandVariantsForButton([raw]);
             const prevCorrections = Array.isArray(currentKey.expectedCorrections) ? currentKey.expectedCorrections : [];
             currentKey.expectedCorrections = Array.from(new Set([...prevCorrections, ...generatedCorrections]));
             item.expectedCorrections = currentKey.expectedCorrections;

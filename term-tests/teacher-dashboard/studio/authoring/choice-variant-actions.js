@@ -1,5 +1,5 @@
 import { parseClozeBlanks } from '../draft-model.js';
-import { expandSentenceVariants } from '../question-content.js';
+import { expandVariantsForButton } from '../question-content.js';
 export function bindChoiceVariantActions({ container, draftState, markAsDirty, render, syncInputs }) {
     // Add Option to single/multi choice
     const addOptBtns = container.querySelectorAll('.btn-add-option');
@@ -56,7 +56,7 @@ export function bindChoiceVariantActions({ container, draftState, markAsDirty, r
                 alert('Vui lòng nhập đáp án chuẩn trước khi sinh biến thể.');
                 return;
             }
-            const generated = expandSentenceVariants([rawVal]);
+            const generated = expandVariantsForButton([rawVal]);
             if (blankNum && item.layoutType === 'inline_cloze') {
                 item.clozeAnswers = item.clozeAnswers || {};
                 const prevAccepted = Array.isArray(item.clozeAnswers[blankNum]?.accepted) ? item.clozeAnswers[blankNum].accepted : [];

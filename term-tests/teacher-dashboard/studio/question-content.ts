@@ -1,285 +1,122 @@
 import type { DraftBlock, DraftExercise, DraftState } from './draft-model.js';
 
-export function expandSentenceVariants(sentences: unknown = []): string[] {
+// Bộ sinh biến thể đáp án chấp nhận (issue #54). Chỉ sinh biến thể khác chữ; khác biệt kiểu gõ (gạch nối và khoảng cách quanh
+// "-", dấu . ? ! cuối câu, nháy cong, tước hiệu Mr/Mr., rút gọn, chính tả Anh–Mỹ, hoa/thường) do backend tự bỏ qua lúc chấm
+// (normalizeText trong learning-domain.ts) nên không sinh nữa. Dấu phẩy backend không bỏ qua nên vẫn sinh bản bỏ phẩy.
+export const MAX_ANSWER_VARIANTS = 30;
+
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const ORDINALS: [string, string][] = [['1st', 'first'], ['2nd', 'second'], ['3rd', 'third'], ['4th', 'fourth'], ['5th', 'fifth'], ['6th', 'sixth'], ['7th', 'seventh'], ['8th', 'eighth'], ['9th', 'ninth'], ['10th', 'tenth']];
+
+// Mỗi luật đổi một chỗ; tổ hợp nhiều luật ra sau trong thứ tự ưu tiên.
+const SUBSTITUTIONS: [RegExp, string][] = [
+  ...ORDINALS.flatMap(([digit, word]): [RegExp, string][] => [[new RegExp(`\\b${digit}\\b`, 'gi'), word], [new RegExp(`\\b${word}\\b`, 'gi'), digit]]),
+  ...NUMBER_WORDS.slice(1).flatMap((word, index): [RegExp, string][] => [[new RegExp(`(?<![\\d.,])\\b${index + 1}\\b(?![.,]?\\d)`, 'g'), word], [new RegExp(`\\b${word}\\b`, 'gi'), String(index + 1)]]),
+  // sb / sth / sw chỉ khi đứng riêng (\b hai phía); không còn so <-> someone (làm "so tired" thành "someone tired").
+  [/\bsb's\b/gi, "somebody's"], [/\bsomebody's\b/gi, "sb's"],
+  [/\bsb\b/gi, 'somebody'], [/\bsomebody\b/gi, 'sb'],
+  [/\bsth\b/gi, 'something'], [/\bsomething\b/gi, 'sth'],
+  [/\bsw\b/gi, 'somewhere'], [/\bsomewhere\b/gi, 'sw'],
+  // Đơn vị chỉ khi đứng sau số.
+  [/\b(\d+)\s*kms?\b/gi, '$1 kilometres'], [/\b(\d+)\s*kilomet(?:re|er)s?\b/gi, '$1 km'],
+  [/\b(\d+)\s*m\b/gi, '$1 metres'], [/\b(\d+)\s*met(?:re|er)s?\b/gi, '$1 m'],
+  [/\b(\d+)\s*cms?\b/gi, '$1 centimetres'], [/\b(\d+)\s*centimet(?:re|er)s?\b/gi, '$1 cm'],
+  [/\b(\d+)\s*kgs?\b/gi, '$1 kilograms'], [/\b(\d+)\s*kilograms?\b/gi, '$1 kg'],
+  [/\b(\d+)\s*hrs?\b/gi, '$1 hours'], [/\b(\d+)\s*hours?\b/gi, '$1 hr'],
+  [/\b(\d+)\s*mins?\b/gi, '$1 minutes'], [/\b(\d+)\s*minutes?\b/gi, '$1 min'],
+  [/\b(\d+)\s*secs?\b/gi, '$1 seconds'], [/\b(\d+)\s*seconds?\b/gi, '$1 sec'],
+  [/\b(\d+)\s*wks?\b/gi, '$1 weeks'], [/\b(\d+)\s*weeks?\b/gi, '$1 wk'],
+  [/\b(\d+)\s*yrs?\b/gi, '$1 years'], [/\b(\d+)\s*years?\b/gi, '$1 yr'],
+  // Viết tắt; "no." chỉ khi đứng trước số (không còn "no way" -> "number way").
+  [/\bapprox\b\.?/gi, 'approximately'], [/\bapproximately\b/gi, 'approx.'],
+  [/\binfo\b\.?/gi, 'information'], [/\binformation\b/gi, 'info.'],
+  [/\bdept\b\.?/gi, 'department'], [/\bdepartment\b/gi, 'dept.'],
+  [/\btel\b\.?/gi, 'telephone'], [/\btelephone\b/gi, 'tel.'],
+  [/\bno\.?\s*(?=\d)/gi, 'number '], [/\bnumber\s+(?=\d)/gi, 'no. '],
+  [/\be\.g\.?(?!\w)/gi, 'for example'], [/\bfor example\b/gi, 'e.g.'],
+  [/\bi\.e\.?(?!\w)/gi, 'that is'], [/\bthat is\b/gi, 'i.e.'],
+  // Từ ghép: chỉ danh sách chọn lọc, không bịa dạng viết liền cho từ khác. Cặp chỉ khác gạch nối/khoảng trắng (check-in/check in)
+  // không cần vì backend coi là một.
+  [/\bwell-being\b/gi, 'wellbeing'], [/\bwellbeing\b/gi, 'well-being'],
+  [/\btimetable\b/gi, 'time table'], [/\btime table\b/gi, 'timetable'],
+  [/\bpostbox\b/gi, 'post box'], [/\bpost box\b/gi, 'postbox'],
+  [/\be-mail\b/gi, 'email'], [/\bemail\b/gi, 'e-mail'],
+  [/\bweekend\b/gi, 'week end'], [/\bweek end\b/gi, 'weekend'],
+  [/\bonline\b/gi, 'on-line'], [/\bon-line\b/gi, 'online'],
+  [/\bwebsite\b/gi, 'web site'], [/\bweb site\b/gi, 'website'],
+  [/\bhomework\b/gi, 'home work'], [/\bhome work\b/gi, 'homework'],
+  // Ký hiệu.
+  [/\$\s*(\d+)\b/g, '$1 dollars'], [/(\d+)\s*\$/g, '$1 dollars'],
+  [/£\s*(\d+)\b/g, '$1 pounds'],
+  [/(\d+)\s*%/g, '$1 percent'], [/(\d+)\s*per ?cent\b/gi, '$1%']
+];
+
+// Khóa khử trùng mô phỏng phần backend bỏ qua (hoa/thường, khoảng trắng, nháy, gạch nối giữa chữ, dấu cuối câu).
+function variantKey(value: string): string {
+  return value.normalize('NFKC').toLowerCase().replace(/[\u2018\u2019\u02BC`\u00B4]/g, "'")
+    .replace(/(?<=\p{L})\s*-\s*(?=\p{L})/gu, ' ').replace(/\s*[.?!]+$/u, '').replace(/\s+/g, ' ').trim();
+}
+
+function applyOnce(item: string): string[] {
+  const out: string[] = [];
+  for (const [pattern, replacement] of SUBSTITUTIONS) {
+    pattern.lastIndex = 0;
+    if (!pattern.test(item)) continue;
+    pattern.lastIndex = 0;
+    out.push(item.replace(pattern, replacement).replace(/\s+/g, ' ').trim());
+  }
+  return out;
+}
+
+export function expandSentenceVariantsWithInfo(sentences: unknown = []): { variants: string[], truncated: boolean } {
   const list: unknown[] = Array.isArray(sentences) ? sentences : [sentences];
-  const result = new Set<string>();
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  const add = (value: string) => {
+    const clean = value.replace(/\s+/gu, ' ').trim();
+    const key = variantKey(clean);
+    if (!clean || seen.has(key)) return false;
+    seen.add(key);
+    ordered.push(clean);
+    return true;
+  };
 
-  const contractionPairs: [RegExp, string][] = [
-    [/(\b)I('m|’m)(\b)/gi, '$1I am$3'],
-    [/(\b)I am(\b)/gi, "$1I'm$2"],
-    [/(\b)you('re|’re)(\b)/gi, '$1you are$3'],
-    [/(\b)you are(\b)/gi, "$1you're$2"],
-    [/(\b)we('re|’re)(\b)/gi, '$1we are$3'],
-    [/(\b)we are(\b)/gi, "$1we're$2"],
-    [/(\b)they('re|’re)(\b)/gi, '$1they are$3'],
-    [/(\b)they are(\b)/gi, "$1they're$2"],
-    [/(\b)he('s|’s)(\b)/gi, '$1he is$3'],
-    [/(\b)he is(\b)/gi, "$1he's$2"],
-    [/(\b)she('s|’s)(\b)/gi, '$1she is$3'],
-    [/(\b)she is(\b)/gi, "$1she's$2"],
-    [/(\b)it('s|’s)(\b)/gi, '$1it is$3'],
-    [/(\b)it is(\b)/gi, "$1it's$2"],
-    [/(\b)don('t|’t)(\b)/gi, '$1do not$3'],
-    [/(\b)do not(\b)/gi, "$1don't$2"],
-    [/(\b)doesn('t|’t)(\b)/gi, '$1does not$3'],
-    [/(\b)does not(\b)/gi, "$1doesn't$2"],
-    [/(\b)didn('t|’t)(\b)/gi, '$1did not$3'],
-    [/(\b)did not(\b)/gi, "$1didn't$2"],
-    [/(\b)can('t|’t)(\b)/gi, '$1cannot$3'],
-    [/(\b)cannot(\b)/gi, "$1can't$2"],
-    [/(\b)cant(\b)/gi, "$1can't$2"],
-    [/(\b)cant(\b)/gi, '$1cannot$2'],
-    [/(\b)dont(\b)/gi, "$1don't$2"],
-    [/(\b)dont(\b)/gi, '$1do not$2'],
-    [/(\b)doesnt(\b)/gi, "$1doesn't$2"],
-    [/(\b)doesnt(\b)/gi, '$1does not$2'],
-    [/(\b)didnt(\b)/gi, "$1didn't$2"],
-    [/(\b)didnt(\b)/gi, '$1did not$2'],
-    [/(\b)wont(\b)/gi, "$1won't$2"],
-    [/(\b)wont(\b)/gi, '$1will not$2'],
-    [/(\b)isnt(\b)/gi, "$1isn't$2"],
-    [/(\b)isnt(\b)/gi, '$1is not$2'],
-    [/(\b)arent(\b)/gi, "$1aren't$2"],
-    [/(\b)arent(\b)/gi, '$1are not$2'],
-    [/(\b)wasnt(\b)/gi, "$1wasn't$2"],
-    [/(\b)wasnt(\b)/gi, '$1was not$2'],
-    [/(\b)werent(\b)/gi, "$1weren't$2"],
-    [/(\b)werent(\b)/gi, '$1were not$2'],
-    [/(\b)hasnt(\b)/gi, "$1hasn't$2"],
-    [/(\b)hasnt(\b)/gi, '$1has not$2'],
-    [/(\b)haven('t|’t)(\b)/gi, '$1have not$3'],
-    [/(\b)have not(\b)/gi, "$1haven't$2"],
-    [/(\b)havent(\b)/gi, "$1haven't$2"],
-    [/(\b)havent(\b)/gi, '$1have not$2']
-  ];
-
-  // IELTS Number words <-> Digits (1..12 and ordinals)
-  const numberPairs: [RegExp, string][] = [
-    [/\b1st\b/gi, 'first'], [/\bfirst\b/gi, '1st'],
-    [/\b2nd\b/gi, 'second'], [/\bsecond\b/gi, '2nd'],
-    [/\b3rd\b/gi, 'third'], [/\bthird\b/gi, '3rd'],
-    [/\b4th\b/gi, 'fourth'], [/\bfourth\b/gi, '4th'],
-    [/\b5th\b/gi, 'fifth'], [/\bfifth\b/gi, '5th'],
-    [/\b6th\b/gi, 'sixth'], [/\bsixth\b/gi, '6th'],
-    [/\b7th\b/gi, 'seventh'], [/\bseventh\b/gi, '7th'],
-    [/\b8th\b/gi, 'eighth'], [/\beighth\b/gi, '8th'],
-    [/\b9th\b/gi, 'ninth'], [/\bninth\b/gi, '9th'],
-    [/\b10th\b/gi, 'tenth'], [/\btenth\b/gi, '10th'],
-    [/\b1\b/g, 'one'], [/\bone\b/gi, '1'],
-    [/\b2\b/g, 'two'], [/\btwo\b/gi, '2'],
-    [/\b3\b/g, 'three'], [/\bthree\b/gi, '3'],
-    [/\b4\b/g, 'four'], [/\bfour\b/gi, '4'],
-    [/\b5\b/g, 'five'], [/\bfive\b/gi, '5'],
-    [/\b6\b/g, 'six'], [/\bsix\b/gi, '6'],
-    [/\b7\b/g, 'seven'], [/\bseven\b/gi, '7'],
-    [/\b8\b/g, 'eight'], [/\beight\b/gi, '8'],
-    [/\b9\b/g, 'nine'], [/\bnine\b/gi, '9'],
-    [/\b10\b/g, 'ten'], [/\bten\b/gi, '10'],
-    [/\b11\b/g, 'eleven'], [/\beleven\b/gi, '11'],
-    [/\b12\b/g, 'twelve'], [/\btwelve\b/gi, '12']
-  ];
-
-  // British vs American Spelling Pairs in IELTS
-  const spellingPairs: [RegExp, string][] = [
-    [/\bcolour\b/gi, 'color'], [/\bcolor\b/gi, 'colour'],
-    [/\bfavourite\b/gi, 'favorite'], [/\bfavorite\b/gi, 'favourite'],
-    [/\bflavour\b/gi, 'flavor'], [/\bflavor\b/gi, 'flavour'],
-    [/\bhonour\b/gi, 'honor'], [/\bhonor\b/gi, 'honour'],
-    [/\bneighbour\b/gi, 'neighbor'], [/\bneighbor\b/gi, 'neighbour'],
-    [/\bhumour\b/gi, 'humor'], [/\bhumor\b/gi, 'humour'],
-    [/\btheatre\b/gi, 'theater'], [/\btheater\b/gi, 'theatre'],
-    [/\bcentre\b/gi, 'center'], [/\bcenter\b/gi, 'centre'],
-    [/\bmetre\b/gi, 'meter'], [/\bmeter\b/gi, 'metre'],
-    [/\blitre\b/gi, 'liter'], [/\bliter\b/gi, 'litre'],
-    [/\borganise\b/gi, 'organize'], [/\borganize\b/gi, 'organise'],
-    [/\borganised\b/gi, 'organized'], [/\borganized\b/gi, 'organised'],
-    [/\borganisation\b/gi, 'organization'], [/\borganization\b/gi, 'organisation'],
-    [/\brealise\b/gi, 'realize'], [/\brealize\b/gi, 'realise'],
-    [/\brealised\b/gi, 'realized'], [/\brealized\b/gi, 'realised'],
-    [/\brecognise\b/gi, 'recognize'], [/\brecognize\b/gi, 'recognise'],
-    [/\banalyse\b/gi, 'analyze'], [/\banalyze\b/gi, 'analyse'],
-    [/\bpractise\b/gi, 'practice'], [/\bpractice\b/gi, 'practise'],
-    [/\blicence\b/gi, 'license'], [/\blicense\b/gi, 'licence'],
-    [/\btravelling\b/gi, 'traveling'], [/\btraveling\b/gi, 'travelling'],
-    [/\btravelled\b/gi, 'traveled'], [/\btraveled\b/gi, 'travelled'],
-    [/\bcancelled\b/gi, 'canceled'], [/\bcanceled\b/gi, 'cancelled'],
-    [/\bmodelling\b/gi, 'modeling'], [/\bmodeling\b/gi, 'modelling'],
-    [/\bprogramme\b/gi, 'program'], [/\bprogram\b/gi, 'programme'],
-    [/\bcatalogue\b/gi, 'catalog'], [/\bcatalog\b/gi, 'catalogue'],
-    [/\bdialogue\b/gi, 'dialog'], [/\bdialog\b/gi, 'dialogue']
-  ];
-
-  // IELTS Pronoun / Context Abbreviations (sb -> somebody, sth -> something, so -> someone, sw -> somewhere)
-  const pronounAbbrevPairs: [RegExp, string][] = [
-    [/\bsb's\b/gi, "somebody's"], [/\bsomebody's\b/gi, "sb's"],
-    [/\bsb\b/gi, 'somebody'], [/\bsomebody\b/gi, 'sb'],
-    [/\bsth\b/gi, 'something'], [/\bsomething\b/gi, 'sth'],
-    [/\bso\b/gi, 'someone'], [/\bsomeone\b/gi, 'so'],
-    [/\bsw\b/gi, 'somewhere'], [/\bsomewhere\b/gi, 'sw']
-  ];
-
-  // IELTS Units of Measurement & Time
-  const unitPairs: [RegExp, string][] = [
-    [/\b(\d+)\s*kms?\b/gi, '$1 kilometres'],
-    [/\b(\d+)\s*kilometres?\b/gi, '$1 km'],
-    [/\b(\d+)\s*kilometers?\b/gi, '$1 km'],
-    [/\b(\d+)\s*m\b/gi, '$1 metres'],
-    [/\b(\d+)\s*metres?\b/gi, '$1 m'],
-    [/\b(\d+)\s*meters?\b/gi, '$1 m'],
-    [/\b(\d+)\s*cms?\b/gi, '$1 centimetres'],
-    [/\b(\d+)\s*centimetres?\b/gi, '$1 cm'],
-    [/\b(\d+)\s*centimeters?\b/gi, '$1 cm'],
-    [/\b(\d+)\s*kgs?\b/gi, '$1 kilograms'],
-    [/\b(\d+)\s*kilograms?\b/gi, '$1 kg'],
-    [/\b(\d+)\s*hrs?\b/gi, '$1 hours'],
-    [/\b(\d+)\s*hours?\b/gi, '$1 hr'],
-    [/\b(\d+)\s*mins?\b/gi, '$1 minutes'],
-    [/\b(\d+)\s*minutes?\b/gi, '$1 min'],
-    [/\b(\d+)\s*secs?\b/gi, '$1 seconds'],
-    [/\b(\d+)\s*seconds?\b/gi, '$1 sec'],
-    [/\b(\d+)\s*wks?\b/gi, '$1 weeks'],
-    [/\b(\d+)\s*weeks?\b/gi, '$1 wk'],
-    [/\b(\d+)\s*yrs?\b/gi, '$1 years'],
-    [/\b(\d+)\s*years?\b/gi, '$1 yr']
-  ];
-
-  // IELTS Form & Note Abbreviations
-  const formAbbrevPairs: [RegExp, string][] = [
-    [/\bapprox\.?\b/gi, 'approximately'], [/\bapproximately\b/gi, 'approx.'],
-    [/\binfo\.?\b/gi, 'information'], [/\binformation\b/gi, 'info.'],
-    [/\bdept\.?\b/gi, 'department'], [/\bdepartment\b/gi, 'dept.'],
-    [/\btel\.?\b/gi, 'telephone'], [/\btelephone\b/gi, 'tel.'],
-    [/\bno\.?\b/gi, 'number'], [/\bnumber\b/gi, 'no.'],
-    [/\be\.g\.?\b/gi, 'for example'], [/\bfor example\b/gi, 'e.g.'],
-    [/\bi\.e\.?\b/gi, 'that is'], [/\bthat is\b/gi, 'i.e.']
-  ];
-
-  // Compound Words (hyphen <-> space <-> solid)
-  const compoundPairs: [RegExp, string][] = [
-    [/\bwell-being\b/gi, 'wellbeing'], [/\bwellbeing\b/gi, 'well-being'],
-    [/\btimetable\b/gi, 'time table'], [/\btime table\b/gi, 'timetable'],
-    [/\bpostbox\b/gi, 'post box'], [/\bpost box\b/gi, 'postbox'],
-    [/\bcheck-in\b/gi, 'check in'], [/\bcheck in\b/gi, 'check-in']
-  ];
-
-  // Currency & Percentage Symbols
-  const symbolPairs: [RegExp, string][] = [
-    [/\$(\d+)\b/g, '$1 dollars'],
-    [/(\d+)\$/g, '$1 dollars'],
-    [/£(\d+)\b/g, '$1 pounds'],
-    [/(\d+)\s*%/g, '$1 percent'],
-    [/(\d+)\s*percent\b/gi, '$1%'],
-    [/(\d+)\s*per cent\b/gi, '$1%']
-  ];
-
-  // Pass 1: Raw string cleaning & structural variants (parentheses, hyphens)
+  // Tầng 0: đáp án gốc và cú pháp soạn đề student(s), (the) hospital.
+  const roots: string[] = [];
   for (const s of list) {
     if (!s || typeof s !== 'string') continue;
     const clean = s.normalize('NFKC').trim().replace(/\s+/gu, ' ');
     if (!clean) continue;
-    result.add(clean);
-
-    // 1A. Parentheses handling:
-    // Plural marker: "student(s)" -> "student", "students"
-    if (/\(\s*s\s*\)/i.test(clean)) {
-      result.add(clean.replace(/\(\s*s\s*\)/gi, '').replace(/\s+/gu, ' ').trim());
-      result.add(clean.replace(/\(\s*s\s*\)/gi, 's').replace(/\s+/gu, ' ').trim());
-    }
-    // General optional brackets: "(the) hospital" -> "hospital", "the hospital"
-    if (/\([^)]+\)/.test(clean)) {
-      result.add(clean.replace(/\(([^)]+)\)/g, '').replace(/\s+/gu, ' ').trim());
-      result.add(clean.replace(/\(([^)]+)\)/g, '$1').replace(/\s+/gu, ' ').trim());
-    }
-
-    // 1B. Chỉ đáp án đã có dấu "-" mới sinh biến thể gạch ngang: "non-governmental", "non - governmental", "non -governmental",
-    // "non- governmental", "non governmental". Cụm không có "-" (the park) không bao giờ bị chèn gạch ngang.
-    const hyphenPattern = /(?<=[\p{L}\p{N}])\s*-\s*(?=[\p{L}\p{N}])/gu;
-    if (hyphenPattern.test(clean)) {
-      result.add(clean.replace(hyphenPattern, '-'));
-      result.add(clean.replace(hyphenPattern, ' - '));
-      result.add(clean.replace(hyphenPattern, ' -'));
-      result.add(clean.replace(hyphenPattern, '- '));
-      result.add(clean.replace(hyphenPattern, ' '));
-    }
-
-    // 1C. Honorific titles & dot/spacing variations: "Mr. A", "Mr.A", "Mr .A", "Mr . A", "Mr A"
-    const titlePattern = /(?<!\d\s*)\b(Mrs|Miss|Prof|Mr|Ms|Dr)\s*\.?\s*([\p{L}\p{N}]+)\b/giu;
-    if (titlePattern.test(clean)) {
-      titlePattern.lastIndex = 0;
-      result.add(clean.replace(titlePattern, '$1. $2'));
-      titlePattern.lastIndex = 0;
-      result.add(clean.replace(titlePattern, '$1.$2'));
-      titlePattern.lastIndex = 0;
-      result.add(clean.replace(titlePattern, '$1 .$2'));
-      titlePattern.lastIndex = 0;
-      result.add(clean.replace(titlePattern, '$1 . $2'));
-      titlePattern.lastIndex = 0;
-      result.add(clean.replace(titlePattern, '$1 $2'));
-    }
+    const forms = [clean];
+    if (/\(\s*s\s*\)/i.test(clean)) forms.push(clean.replace(/\(\s*s\s*\)/gi, ''), clean.replace(/\(\s*s\s*\)/gi, 's'));
+    else if (/\([^)]+\)/.test(clean)) forms.push(clean.replace(/\(([^)]+)\)/g, ''), clean.replace(/\(([^)]+)\)/g, '$1'));
+    for (const form of forms) if (add(form)) roots.push(ordered[ordered.length - 1]);
   }
-
-  // Pass 2: Word substitutions (contractions, numbers, spelling, pronouns, units, abbreviations, compounds, symbols)
-  const allSubPairs: [RegExp, string][] = [
-    ...contractionPairs,
-    ...numberPairs,
-    ...spellingPairs,
-    ...pronounAbbrevPairs,
-    ...unitPairs,
-    ...formAbbrevPairs,
-    ...compoundPairs,
-    ...symbolPairs
-  ];
-
-  for (let pass = 0; pass < 2; pass++) {
-    const currentItems = Array.from(result);
-    for (const item of currentItems) {
-      for (const [pattern, replacement] of allSubPairs) {
-        if (pattern.global) pattern.lastIndex = 0;
-        if (pattern.test(item)) {
-          if (pattern.global) pattern.lastIndex = 0;
-          result.add(item.replace(pattern, replacement));
-        }
-      }
-    }
+  // Tầng 1: đổi một chỗ; tầng 2: tổ hợp (đổi thêm trên kết quả tầng 1); cuối cùng bản bỏ dấu phẩy.
+  let frontier = roots.filter(root => !/[()]/.test(root));
+  for (let depth = 0; depth < 2; depth += 1) {
+    const next: string[] = [];
+    for (const item of frontier) for (const variant of applyOnce(item)) if (add(variant)) next.push(variant);
+    frontier = next;
   }
+  for (const item of [...ordered]) if (item.includes(',')) add(item.replace(/,/g, ''));
 
-  // Pass 3: Periods and question marks
-  const afterSubstitutions = Array.from(result);
-  for (const item of afterSubstitutions) {
-    const withoutPeriod = item.replace(/\.+$/gu, '').trim();
-    if (withoutPeriod) {
-      result.add(withoutPeriod);
-      result.add(withoutPeriod + '.');
-    }
-    if (item.includes('?')) {
-      const withoutQ = item.replace(/\?+$/gu, '').trim();
-      if (withoutQ) {
-        result.add(withoutQ);
-        result.add(withoutQ + '?');
-      }
-    }
-  }
+  return { variants: ordered.slice(0, MAX_ANSWER_VARIANTS), truncated: ordered.length > MAX_ANSWER_VARIANTS };
+}
 
-  // Pass 4: Commas
-  const afterPeriods = Array.from(result);
-  for (const item of afterPeriods) {
-    if (item.includes(',')) {
-      result.add(item.replace(/,/gu, '').replace(/\s+/gu, ' ').trim());
-    }
-  }
+export function expandSentenceVariants(sentences: unknown = []): string[] {
+  return expandSentenceVariantsWithInfo(sentences).variants;
+}
 
-  // Pass 5: Apostrophes (' <-> ’)
-  const afterCommas = Array.from(result);
-  for (const item of afterCommas) {
-    if (item.includes("'")) {
-      result.add(item.replace(/'/gu, '’'));
-    }
-    if (item.includes('’')) {
-      result.add(item.replace(/’/gu, "'"));
-    }
-  }
+// Dùng cho nút "Sinh biến thể": báo người soạn khi bị cắt ở MAX_ANSWER_VARIANTS thay vì cắt ngầm.
+export function expandVariantsForButton(sentences: unknown, warn: (message: string) => void = message => globalThis.alert?.(message)): string[] {
+  const { variants, truncated } = expandSentenceVariantsWithInfo(sentences);
+  if (truncated) warn(variantTruncationMessage());
+  return variants;
+}
 
-  return Array.from(result).filter(Boolean).slice(0, 60);
+export function variantTruncationMessage(): string {
+  return `Đáp án này sinh nhiều hơn ${MAX_ANSWER_VARIANTS} biến thể nên Studio chỉ giữ ${MAX_ANSWER_VARIANTS} biến thể đầu (đáp án gốc và các biến thể đổi một chỗ được ưu tiên). Kiểm tra danh sách và thêm tay nếu thiếu.`;
 }
 
 export function generateHangmanHint(targetText = '') {

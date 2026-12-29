@@ -3,7 +3,7 @@ import { insertItemsIntoBlockExercise } from '.././draft-model.js';
 import { openGenericBatchModal } from '.././batch-import.js';
 import { typeColumnsHint, typePlaceholder } from '../import-preview.js';
 import { escapeHtml } from '../../ui/presentation.js';
-import { expandSentenceVariants, tokenizeSentence } from '.././question-content.js';
+import { expandSentenceVariants, tokenizeSentence, expandVariantsForButton } from '.././question-content.js';
 export function bindSentenceAuthoring({ container, draftState, builderOwner, actions }) {
     const { syncInputs, getNextPosition, resolveTargetExercise, resequenceItemPositions, markAsDirty, render } = actions;
     function createBatchSentenceReorder(bIdx, targetEx, count = 1) {
@@ -427,7 +427,7 @@ export function bindSentenceAuthoring({ container, draftState, builderOwner, act
                 accepted: [],
                 normalization: { unicode: 'NFKC', caseInsensitive: true, collapseWhitespace: true }
             };
-            const generated = expandSentenceVariants([target]);
+            const generated = expandVariantsForButton([target]);
             const prevAccepted = Array.isArray(currentKey.accepted) ? currentKey.accepted : [];
             currentKey.accepted = Array.from(new Set([...prevAccepted, ...generated]));
             draftState.gradingKey.items[item.itemVersionId] = currentKey;

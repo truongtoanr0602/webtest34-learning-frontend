@@ -100,7 +100,7 @@ test('batchGenerateExerciseVocabVariants generates and merges variants across al
 
   const key1 = mockDraftState.gradingKey.items['it-vocab-1'];
   assert.ok(key1.accepted.includes('custom_manual_variant'), 'Preserves existing manual variant');
-  assert.ok(key1.accepted.includes('can’t') || key1.accepted.includes("can't") || key1.accepted.includes('cannot'), 'Expands contractions');
+  assert.ok(key1.accepted.includes('cant'), 'Giữ đáp án gốc; rút gọn do backend tự hiểu lúc chấm (issue #54) nên bộ sinh không mở rộng');
 
   const key2 = mockDraftState.gradingKey.items['it-vocab-2'];
   assert.ok(key2.accepted.includes('destination'), 'Includes target word');

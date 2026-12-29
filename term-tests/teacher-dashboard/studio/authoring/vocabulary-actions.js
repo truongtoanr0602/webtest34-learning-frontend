@@ -1,4 +1,4 @@
-import { expandSentenceVariants } from '../question-content.js';
+import { expandVariantsForButton } from '../question-content.js';
 export function bindVocabularyActions({ container, draftState, markAsDirty, render, syncInputs, options }) {
     // Generate variants button for Vocab Pair
     const genVocabVariantBtns = container.querySelectorAll('.btn-generate-vocab-variants');
@@ -17,7 +17,7 @@ export function bindVocabularyActions({ container, draftState, markAsDirty, rend
                 alert('Vui lòng nhập từ tiếng Anh chuẩn trước khi sinh biến thể.');
                 return;
             }
-            const generated = expandSentenceVariants([rawVal]);
+            const generated = expandVariantsForButton([rawVal]);
             const currentExpected = draftState.gradingKey.items[item.itemVersionId]?.expectedOptionId || item.options?.[0]?.id || 'opt_1';
             const prevAccepted = Array.isArray(draftState.gradingKey.items[item.itemVersionId]?.accepted)
                 ? draftState.gradingKey.items[item.itemVersionId].accepted

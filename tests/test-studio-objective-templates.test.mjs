@@ -5,110 +5,63 @@ import {
   renderTestBuilderView
 } from '../term-tests/teacher-dashboard/app.js';
 
-test('expandSentenceVariants generates NFKC, contraction, punctuation and apostrophe variants', () => {
-  const variants = expandSentenceVariants(["I'm a big fan of nature."]);
-  assert.ok(variants.includes("I'm a big fan of nature."));
-  assert.ok(variants.includes("I'm a big fan of nature"));
-  assert.ok(variants.includes("I’m a big fan of nature."));
-  assert.ok(variants.includes("I’m a big fan of nature"));
-  assert.ok(variants.includes("I am a big fan of nature."));
-  assert.ok(variants.includes("I am a big fan of nature"));
-  assert.ok(variants.length <= 50);
-
-  const donVariants = expandSentenceVariants(["don't, stop"]);
-  assert.ok(donVariants.includes("don't, stop"));
-  assert.ok(donVariants.includes("don't stop"));
-  assert.ok(donVariants.includes("do not stop"));
-  assert.ok(donVariants.includes("don’t stop"));
+// Bộ sinh biến thể (issue #54): chỉ sinh biến thể khác chữ. Khác biệt kiểu gõ (gạch nối, dấu cuối câu, nháy cong,
+// tước hiệu, rút gọn, chính tả Anh–Mỹ) do backend tự bỏ qua lúc chấm nên không sinh nữa.
+test('expandSentenceVariants không sinh biến thể kiểu gõ mà backend đã tự bỏ qua', () => {
+  const fan = expandSentenceVariants(["I'm a big fan of nature."]);
+  assert.deepEqual(fan, ["I'm a big fan of nature."]);
+  assert.deepEqual(expandSentenceVariants(['non-governmental']), ['non-governmental']);
+  assert.deepEqual(expandSentenceVariants(['Mr. A']), ['Mr. A']);
+  assert.deepEqual(expandSentenceVariants(['colour and theatre']), ['colour and theatre']);
+  assert.deepEqual(expandSentenceVariants(['the park']), ['the park']);
+  assert.deepEqual(expandSentenceVariants(['New York']), ['New York']);
 });
 
-test('expandSentenceVariants handles IELTS rules: pronouns, units, abbreviations, compounds, numbers, and no prefix addition', () => {
-  // 1. No automatic prefix added to bare word
-  const bareVariants = expandSentenceVariants(['hospital']);
-  assert.equal(bareVariants.includes('the hospital'), false);
-  assert.equal(bareVariants.includes('a hospital'), false);
+test('expandSentenceVariants vẫn bỏ dấu phẩy vì backend không bỏ qua dấu phẩy', () => {
+  assert.deepEqual(expandSentenceVariants(["don't, stop"]), ["don't, stop", "don't stop"]);
+});
 
-  // 2. Parentheses extraction still works
-  const carVariants = expandSentenceVariants(['car(s)']);
-  assert.ok(carVariants.includes('car'));
-  assert.ok(carVariants.includes('cars'));
+test('expandSentenceVariants không sinh câu sai nghĩa', () => {
+  assert.ok(!expandSentenceVariants(['I was so tired']).some(v => /someone/.test(v)));
+  assert.ok(!expandSentenceVariants(['There is no way out']).some(v => /number/.test(v)));
+  assert.ok(expandSentenceVariants(['Room no. 5']).includes('Room number 5'));
+  assert.ok(expandSentenceVariants(['number 7']).includes('no. 7'));
+  assert.ok(!expandSentenceVariants(['I am 5 m tall and m']).some(v => /metres tall and metres/.test(v)));
+});
 
-  const hospitalVariants = expandSentenceVariants(['(the) hospital']);
-  assert.ok(hospitalVariants.includes('hospital'));
-  assert.ok(hospitalVariants.includes('the hospital'));
+test('expandSentenceVariants giữ các họ biến thể khác chữ', () => {
+  assert.equal(expandSentenceVariants(['hospital']).includes('the hospital'), false);
+  const cars = expandSentenceVariants(['car(s)']);
+  assert.ok(cars.includes('car') && cars.includes('cars'));
+  const hospital = expandSentenceVariants(['(the) hospital']);
+  assert.ok(hospital.includes('hospital') && hospital.includes('the hospital'));
+  assert.ok(expandSentenceVariants(['help sb with sth']).includes('help somebody with something'));
+  assert.ok(expandSentenceVariants(['go somewhere']).includes('go sw'));
+  assert.ok(!expandSentenceVariants(['sbx sthy']).some(v => /somebody|something/.test(v)), 'chỉ khi đứng riêng');
+  const units = expandSentenceVariants(['5 km and 2 hrs']);
+  assert.ok(units.some(v => v.includes('5 kilometres')) && units.some(v => v.includes('2 hours')));
+  const abbr = expandSentenceVariants(['approx. 20 dept.']);
+  assert.ok(abbr.some(v => v.includes('approximately')) && abbr.some(v => v.includes('department')));
+  const nums = expandSentenceVariants(['1st floor, 3 books']);
+  assert.ok(nums.some(v => v.includes('first floor')) && nums.some(v => v.includes('three books')));
+  assert.ok(expandSentenceVariants(['$5']).includes('5 dollars'));
+  assert.ok(expandSentenceVariants(['20%']).includes('20 percent'));
+  for (const [from, to] of [['well-being', 'wellbeing'], ['timetable', 'time table'], ['post box', 'postbox'], ['email', 'e-mail'], ['weekend', 'week end'], ['online', 'on-line'], ['website', 'web site'], ['homework', 'home work']]) {
+    assert.ok(expandSentenceVariants([from]).includes(to), `${from} -> ${to}`);
+  }
+  assert.ok(!expandSentenceVariants(['ice cream']).some(v => v === 'icecream'), 'từ ghép ngoài danh sách không bị bịa');
+});
 
-  // 3. Pronoun abbreviations (sb, sth, so, sw, sb's)
-  const sbVariants = expandSentenceVariants(['help sb with sth']);
-  assert.ok(sbVariants.some(v => v.includes('help somebody with something')));
-
-  const soVariants = expandSentenceVariants(['ask someone to go somewhere']);
-  assert.ok(soVariants.some(v => v.includes('ask so to go sw')));
-
-  // 4. Units & time
-  const unitVariants = expandSentenceVariants(['5 km and 2 hrs']);
-  assert.ok(unitVariants.some(v => v.includes('5 kilometres')));
-  assert.ok(unitVariants.some(v => v.includes('2 hours')));
-
-  // 5. Form abbreviations
-  const formVariants = expandSentenceVariants(['approx. 20 dept.']);
-  assert.ok(formVariants.some(v => v.includes('approximately')));
-  assert.ok(formVariants.some(v => v.includes('department')));
-
-  // 6. Compound words
-  const compoundVariants = expandSentenceVariants(['well-being and timetable']);
-  assert.ok(compoundVariants.some(v => v.includes('wellbeing')));
-  assert.ok(compoundVariants.some(v => v.includes('time table')));
-
-  // 7. Hyphenation vs space
-  const jobVariants = expandSentenceVariants(['full-time job']);
-  assert.ok(jobVariants.includes('full time job'));
-
-  // 8. Numbers & Ordinals
-  const numVariants = expandSentenceVariants(['1st floor, 3 books']);
-  assert.ok(numVariants.some(v => v.includes('first floor')));
-  assert.ok(numVariants.some(v => v.includes('three books')));
-
-  // 9. British vs American spelling
-  const colourVariants = expandSentenceVariants(['colour and theatre']);
-  assert.ok(colourVariants.some(v => v.includes('color')));
-  assert.ok(colourVariants.some(v => v.includes('theater')));
-
-  // 10. Hyphen spacing variants (non-governmental, non - governmental, non -governmental, non- governmental)
-  const nonGovVariants = expandSentenceVariants(['non-governmental']);
-  assert.ok(nonGovVariants.includes('non-governmental'));
-  assert.ok(nonGovVariants.includes('non - governmental'));
-  assert.ok(nonGovVariants.includes('non -governmental'));
-  assert.ok(nonGovVariants.includes('non- governmental'));
-  assert.ok(nonGovVariants.includes('non governmental'));
-
-  const nonGovSpaced = expandSentenceVariants(['non - governmental']);
-  assert.ok(nonGovSpaced.includes('non-governmental'));
-  assert.ok(nonGovSpaced.includes('non - governmental'));
-  assert.ok(nonGovSpaced.includes('non -governmental'));
-  assert.ok(nonGovSpaced.includes('non- governmental'));
-  assert.ok(nonGovSpaced.includes('non governmental'));
-
-  // 11. Honorific titles and dot spacing variants (Mr.A, Mr. A, Mr .A, Mr . A, Mr A)
-  const mrVariants = expandSentenceVariants(['Mr.A']);
-  assert.ok(mrVariants.includes('Mr.A'));
-  assert.ok(mrVariants.includes('Mr. A'));
-  assert.ok(mrVariants.includes('Mr .A'));
-  assert.ok(mrVariants.includes('Mr . A'));
-  assert.ok(mrVariants.includes('Mr A'));
-
-  const mrSpacedVariants = expandSentenceVariants(['Mr. A']);
-  assert.ok(mrSpacedVariants.includes('Mr.A'));
-  assert.ok(mrSpacedVariants.includes('Mr. A'));
-  assert.ok(mrSpacedVariants.includes('Mr .A'));
-  assert.ok(mrSpacedVariants.includes('Mr . A'));
-  assert.ok(mrSpacedVariants.includes('Mr A'));
-
-  const mrDotSpacedVariants = expandSentenceVariants(['Mr .A']);
-  assert.ok(mrDotSpacedVariants.includes('Mr.A'));
-  assert.ok(mrDotSpacedVariants.includes('Mr. A'));
-  assert.ok(mrDotSpacedVariants.includes('Mr .A'));
-  assert.ok(mrDotSpacedVariants.includes('Mr . A'));
-  assert.ok(mrDotSpacedVariants.includes('Mr A'));
+test('expandSentenceVariantsWithInfo giới hạn 30, giữ đáp án gốc trước, báo khi phải cắt', async () => {
+  const { expandSentenceVariantsWithInfo } = await import('../term-tests/teacher-dashboard/studio/question-content.js');
+  const small = expandSentenceVariantsWithInfo(['3 books']);
+  assert.equal(small.truncated, false);
+  const big = expandSentenceVariantsWithInfo(['1 2 3 4 5 6 sb sth, sw, approx. info.']);
+  assert.equal(big.variants.length, 30);
+  assert.equal(big.truncated, true);
+  assert.equal(big.variants[0], '1 2 3 4 5 6 sb sth, sw, approx. info.');
+  assert.ok(big.variants.includes('one 2 3 4 5 6 sb sth, sw, approx. info.'), 'biến thể đổi một chỗ được ưu tiên trước tổ hợp');
+  assert.equal(expandSentenceVariants(['1 2 3 4 5 6 sb sth, sw, approx. info.']).length, 30);
 });
 
 test('renderTestBuilderView renders single choice template with responsive grid and answer key selector', () => {
@@ -380,12 +333,12 @@ test('btn-generate-variants preserves manually added variants through union merg
   assert.ok(container.innerHTML.includes('the hospital'), 'Generated IELTS variant should also be present');
 });
 
-test('expandSentenceVariants không tự chèn gạch ngang vào cụm không có dấu -; đáp án có - vẫn sinh các kiểu khoảng cách', () => {
-  const plain = expandSentenceVariants(['the park']);
-  assert.ok(plain.includes('the park'));
-  assert.ok(!plain.some(v => v.includes('-')), `không được có gạch ngang: ${plain.join(' | ')}`);
-  assert.ok(!expandSentenceVariants(['go to the park']).some(v => v.includes('-')));
-  const hyphen = expandSentenceVariants(['well-known']);
-  for (const v of ['well-known', 'well - known', 'well -known', 'well- known', 'well known']) assert.ok(hyphen.includes(v), v);
-  assert.ok(expandSentenceVariants(['check in']).includes('check-in'), 'cặp từ ghép trong từ điển vẫn giữ');
+test('nút Sinh biến thể báo người soạn khi bị cắt, không báo khi đủ', async () => {
+  const { expandVariantsForButton } = await import('../term-tests/teacher-dashboard/studio/question-content.js');
+  const messages = [];
+  assert.equal(expandVariantsForButton(['1 2 3 4 5 6 sb sth, sw, approx. info.'], m => messages.push(m)).length, 30);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /30 biến thể/);
+  expandVariantsForButton(['3 books'], m => messages.push(m));
+  assert.equal(messages.length, 1);
 });

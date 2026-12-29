@@ -6,7 +6,7 @@ import { insertItemsIntoBlockExercise } from '.././draft-model.js';
 import { escapeHtml } from '../../ui/presentation.js';
 import { openGenericBatchModal } from '.././batch-import.js';
 import { typeColumnsHint, typePlaceholder } from '../import-preview.js';
-import { generateHangmanHint, expandSentenceVariants } from '.././question-content.js';
+import { generateHangmanHint, expandVariantsForButton } from '.././question-content.js';
 import { convertGoogleDriveImageUrl } from '.././media.js';
 
 export function bindPictorialAuthoring({ container, draftState, builderOwner, actions }: AuthoringHost) {
@@ -169,7 +169,7 @@ export function bindPictorialAuthoring({ container, draftState, builderOwner, ac
           accepted: [],
           normalization: { unicode: 'NFKC', caseInsensitive: true, collapseWhitespace: true }
         };
-        const generated = expandSentenceVariants([targetVal]);
+        const generated = expandVariantsForButton([targetVal]);
         const prevAccepted = Array.isArray(currentKey.accepted) ? currentKey.accepted : [];
         currentKey.accepted = Array.from(new Set([...prevAccepted, ...generated]));
         draftState.gradingKey!.items![item.itemVersionId!] = currentKey;

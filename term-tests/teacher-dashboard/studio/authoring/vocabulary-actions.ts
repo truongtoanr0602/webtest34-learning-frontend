@@ -1,7 +1,7 @@
 // NGUỒN: file .ts này; vocabulary-actions.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import type { BinderBase } from '../draft-model.js';
-import { expandSentenceVariants } from '../question-content.js';
+import { expandVariantsForButton } from '../question-content.js';
 
 export function bindVocabularyActions({ container, draftState, markAsDirty, render, syncInputs, options }: BinderBase & { options?: any }) {
     // Generate variants button for Vocab Pair
@@ -20,7 +20,7 @@ export function bindVocabularyActions({ container, draftState, markAsDirty, rend
           alert('Vui lòng nhập từ tiếng Anh chuẩn trước khi sinh biến thể.');
           return;
         }
-        const generated = expandSentenceVariants([rawVal]);
+        const generated = expandVariantsForButton([rawVal]);
         const currentExpected = draftState.gradingKey.items[item.itemVersionId!]?.expectedOptionId || item.options?.[0]?.id || 'opt_1';
         const prevAccepted = Array.isArray(draftState.gradingKey.items[item.itemVersionId!]?.accepted)
           ? draftState.gradingKey.items[item.itemVersionId!].accepted
