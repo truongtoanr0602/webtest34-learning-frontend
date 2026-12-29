@@ -379,3 +379,13 @@ test('btn-generate-variants preserves manually added variants through union merg
   assert.ok(container.innerHTML.includes('custom_teacher_variant_123'), 'Manual variant must be preserved after auto-generation');
   assert.ok(container.innerHTML.includes('the hospital'), 'Generated IELTS variant should also be present');
 });
+
+test('expandSentenceVariants không tự chèn gạch ngang vào cụm không có dấu -; đáp án có - vẫn sinh các kiểu khoảng cách', () => {
+  const plain = expandSentenceVariants(['the park']);
+  assert.ok(plain.includes('the park'));
+  assert.ok(!plain.some(v => v.includes('-')), `không được có gạch ngang: ${plain.join(' | ')}`);
+  assert.ok(!expandSentenceVariants(['go to the park']).some(v => v.includes('-')));
+  const hyphen = expandSentenceVariants(['well-known']);
+  for (const v of ['well-known', 'well - known', 'well -known', 'well- known', 'well known']) assert.ok(hyphen.includes(v), v);
+  assert.ok(expandSentenceVariants(['check in']).includes('check-in'), 'cặp từ ghép trong từ điển vẫn giữ');
+});

@@ -191,20 +191,15 @@ export function expandSentenceVariants(sentences: unknown = []): string[] {
       result.add(clean.replace(/\(([^)]+)\)/g, '$1').replace(/\s+/gu, ' ').trim());
     }
 
-    // 1B. Hyphenation vs space variants: "non-governmental", "non - governmental", "non -governmental", "non- governmental"
+    // 1B. Chỉ đáp án đã có dấu "-" mới sinh biến thể gạch ngang: "non-governmental", "non - governmental", "non -governmental",
+    // "non- governmental", "non governmental". Cụm không có "-" (the park) không bao giờ bị chèn gạch ngang.
     const hyphenPattern = /(?<=[\p{L}\p{N}])\s*-\s*(?=[\p{L}\p{N}])/gu;
-    const words = clean.split(' ');
     if (hyphenPattern.test(clean)) {
       result.add(clean.replace(hyphenPattern, '-'));
       result.add(clean.replace(hyphenPattern, ' - '));
       result.add(clean.replace(hyphenPattern, ' -'));
       result.add(clean.replace(hyphenPattern, '- '));
       result.add(clean.replace(hyphenPattern, ' '));
-    } else if (clean.includes(' ') && words.length === 2 && !/\b(Mrs|Miss|Prof|Mr|Ms|Dr)\.?$/i.test(words[0])) {
-      result.add(clean.replace(/ /g, '-'));
-      result.add(clean.replace(/ /g, ' - '));
-      result.add(clean.replace(/ /g, ' -'));
-      result.add(clean.replace(/ /g, '- '));
     }
 
     // 1C. Honorific titles & dot/spacing variations: "Mr. A", "Mr.A", "Mr .A", "Mr . A", "Mr A"
