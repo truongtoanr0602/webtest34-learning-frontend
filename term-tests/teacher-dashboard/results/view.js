@@ -9,7 +9,20 @@ import { ICONS } from '../ui/icons.js';
 import { LIVE_SPEAKING_HINT, parseSpeakingInput, speakingCellText, speakingInputValue } from './live-speaking.js';
 export function createResultsView({ root, lifecycle, state, viewState, actions }) {
     const document = root.ownerDocument || root;
-    const { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive, saveLiveSpeaking } = actions;
+    const { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive, saveLiveSpeaking, reactivateStudent } = actions;
+    const departedHost = root.querySelector('#results-content');
+    if (departedHost && reactivateStudent) {
+        lifecycle.listen(departedHost, 'click', (event) => {
+            const button = event.target.closest?.('[data-reactivate]');
+            if (!button)
+                return;
+            button.disabled = true;
+            reactivateStudent(button.dataset.reactivate).catch((error) => {
+                button.disabled = false;
+                button.textContent = error.message || 'Chưa bật lại được';
+            });
+        });
+    }
     const exportXlsxBtn = root.querySelector('#export-xlsx-btn');
     const results = root.querySelector('#results');
     const resultsContent = root.querySelector('#results-content');
@@ -359,7 +372,7 @@ export function createResultsView({ root, lifecycle, state, viewState, actions }
         table.append(head, body);
         scroll.append(table);
         resultsContent.append(scroll);
-        resultsContent.insertAdjacentHTML?.('beforeend', departedGroupHtml(payload.departedStudents));
+        resultsContent.insertAdjacentHTML?.('beforeend', departedGroupHtml(payload.departedStudents, { canReactivate: Boolean(reactivateStudent) }));
         // Update pagination controls
         const pagination = payload.pagination || { page: 1, pageSize: 25, totalItems: payload.students.length, totalPages: 1 };
         if (paginationInfo) {

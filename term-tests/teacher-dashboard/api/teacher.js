@@ -81,6 +81,9 @@ export function eligibleStudentsPath(classId, assignmentId) {
 export function studentTransferPath(classId, studentRef) {
     return `/api/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentRef)}/transfer`;
 }
+export function studentReactivatePath(classId, studentRef) {
+    return `/api/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentRef)}/reactivate`;
+}
 export function grantRetakePath(classId, assignmentId, studentRef) {
     return `/api/teacher/classes/${encodeURIComponent(classId)}/assignments/${encodeURIComponent(assignmentId)}/students/${encodeURIComponent(studentRef)}/retake`;
 }

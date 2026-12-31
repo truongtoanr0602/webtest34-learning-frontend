@@ -10,7 +10,7 @@ import type { SpeakingInput } from '../results/live-speaking.js';
 import { createAttemptReview } from '../grading/attempt-review.js';
 import { createExamRoomView } from '../exam-room/view.js';
 
-import { defaultApiBase, authMePath, authHeaders, assignmentResultsPath, assignmentResultsExportPath, attemptDetailPath } from '../api/teacher.js';
+import { defaultApiBase, authMePath, authHeaders, assignmentResultsPath, assignmentResultsExportPath, attemptDetailPath, studentReactivatePath } from '../api/teacher.js';
 
 import { readDashboardState, assignmentUrl, readDashboardTab } from './dashboard-state.js';
 import { downloadResultsXlsx } from '../results/export.js';
@@ -368,7 +368,12 @@ function initializeDashboard(root: DashboardRoot, lifecycle: Lifecycle, queryCoo
   const { ensurePortalPanel, resetPortal } = createPortalPanel({ root, lifecycle, state, request, document, window });
   const setUrl = () => history.replaceState(null, '', assignmentUrl(location.href, state));
 
-  const { renderResults, isEditingLiveSpeaking } = createResultsView({ root, lifecycle, state, viewState, actions: { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive: () => navState.currentAssessmentTab === 'details', saveLiveSpeaking } });
+  const { renderResults, isEditingLiveSpeaking } = createResultsView({ root, lifecycle, state, viewState, actions: { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive: () => navState.currentAssessmentTab === 'details', saveLiveSpeaking, reactivateStudent } });
+
+  async function reactivateStudent(studentRef: string) {
+    await request(studentReactivatePath(state.classId!, studentRef), { method: 'POST' });
+    await loadResults(state.classId, state.assignmentId);
+  }
 
 
 

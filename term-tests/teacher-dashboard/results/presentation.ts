@@ -613,11 +613,11 @@ export function getAvatarColor(nameOrId: unknown) {
   return AVATAR_PALETTES[index];
 }
 
-export interface DepartedStudent { name?: string, email?: string }
+export interface DepartedStudent { studentRef?: string, name?: string, email?: string }
 
 // Người không còn trong lớp và chưa làm bài: gom vào nhóm thu gọn, không tính là chưa nộp.
-export function departedGroupHtml(students: DepartedStudent[] | undefined): string {
+export function departedGroupHtml(students: DepartedStudent[] | undefined, { canReactivate = false } = {}): string {
   if (!students?.length) return '';
-  const items = students.map(s => `<li>${escapeHtml(s.name)}${s.email ? ` · ${escapeHtml(s.email)}` : ''}</li>`).join('');
+  const items = students.map(s => `<li>${escapeHtml(s.name)}${s.email ? ` · ${escapeHtml(s.email)}` : ''}${canReactivate && s.studentRef ? ` <button type="button" class="btn-secondary btn-sm" data-reactivate="${escapeHtml(s.studentRef)}">Bật lại</button>` : ''}</li>`).join('');
   return `<details class="departed-group"><summary>Không còn trong lớp (${students.length})</summary><ul>${items}</ul></details>`;
 }

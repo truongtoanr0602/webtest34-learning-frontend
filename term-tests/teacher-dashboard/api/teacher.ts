@@ -103,6 +103,10 @@ export function studentTransferPath(classId: string, studentRef: string): string
   return `/api/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentRef)}/transfer`;
 }
 
+export function studentReactivatePath(classId: string, studentRef: string): string {
+  return `/api/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentRef)}/reactivate`;
+}
+
 export function grantRetakePath(classId: string, assignmentId: string, studentRef: string): string {
   return `/api/teacher/classes/${encodeURIComponent(classId)}/assignments/${encodeURIComponent(assignmentId)}/students/${encodeURIComponent(studentRef)}/retake`;
 }

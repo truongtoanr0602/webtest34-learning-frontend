@@ -50,13 +50,26 @@ export interface ResultsViewParams {
     /** Chỉ bỏ ẩn bảng kết quả khi tab "Chấm chi tiết" đang mở (polling/tải lại không được kéo bảng sang tab khác). */
     resultsTabActive?: () => boolean;
     /** Lưu điểm Speaking chấm trực tiếp của một lượt làm; trả tổng mới do backend tính. */
+    reactivateStudent?: (studentRef: string) => Promise<unknown>;
     saveLiveSpeaking?: (attemptId: string, input: SpeakingInput) => Promise<{ total?: ReportScore | null, liveSpeaking?: { score: number | null, absent: boolean, maximum: number } }>;
   };
 }
 
 export function createResultsView({ root, lifecycle, state, viewState, actions }: ResultsViewParams) {
   const document: Document = (root as HTMLElement).ownerDocument || (root as Document);
-  const { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive, saveLiveSpeaking } = actions;
+  const { ensurePortalPanel, setUrl, loadAttemptDetail, openGrantRetakeModal, resultsTabActive, saveLiveSpeaking, reactivateStudent } = actions;
+  const departedHost = root.querySelector<HTMLElement>('#results-content');
+  if (departedHost && reactivateStudent) {
+    lifecycle.listen(departedHost, 'click', (event: Event) => {
+      const button = (event.target as HTMLElement).closest?.<HTMLButtonElement>('[data-reactivate]');
+      if (!button) return;
+      button.disabled = true;
+      reactivateStudent(button.dataset.reactivate!).catch((error: Error) => {
+        button.disabled = false;
+        button.textContent = error.message || 'Chưa bật lại được';
+      });
+    });
+  }
   const exportXlsxBtn = root.querySelector<HTMLElement>('#export-xlsx-btn');
   const results = root.querySelector<HTMLElement>('#results');
   const resultsContent = root.querySelector<HTMLElement>('#results-content')!;
@@ -412,7 +425,7 @@ function renderResults(payload?: ResultsPayload | null) {
     table.append(head, body);
     scroll.append(table);
     resultsContent.append(scroll);
-    resultsContent.insertAdjacentHTML?.('beforeend', departedGroupHtml(payload.departedStudents));
+    resultsContent.insertAdjacentHTML?.('beforeend', departedGroupHtml(payload.departedStudents, { canReactivate: Boolean(reactivateStudent) }));
 
     // Update pagination controls
     const pagination = payload.pagination || { page: 1, pageSize: 25, totalItems: payload.students.length, totalPages: 1 };

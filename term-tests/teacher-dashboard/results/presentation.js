@@ -542,9 +542,9 @@ export function getAvatarColor(nameOrId) {
     return AVATAR_PALETTES[index];
 }
 // Người không còn trong lớp và chưa làm bài: gom vào nhóm thu gọn, không tính là chưa nộp.
-export function departedGroupHtml(students) {
+export function departedGroupHtml(students, { canReactivate = false } = {}) {
     if (!students?.length)
         return '';
-    const items = students.map(s => `<li>${escapeHtml(s.name)}${s.email ? ` · ${escapeHtml(s.email)}` : ''}</li>`).join('');
+    const items = students.map(s => `<li>${escapeHtml(s.name)}${s.email ? ` · ${escapeHtml(s.email)}` : ''}${canReactivate && s.studentRef ? ` <button type="button" class="btn-secondary btn-sm" data-reactivate="${escapeHtml(s.studentRef)}">Bật lại</button>` : ''}</li>`).join('');
     return `<details class="departed-group"><summary>Không còn trong lớp (${students.length})</summary><ul>${items}</ul></details>`;
 }
