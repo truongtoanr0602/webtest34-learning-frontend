@@ -1,6 +1,6 @@
 // NGUỒN: file .ts này; view.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
-import { computeClassSkillSummary, getStudentInitials, getAvatarColor, pendingManualEditsLabel, resultStatusLabel, getScoreTier, formatCompactScore, formatSubmissionTimestamp, formatCurrentTime } from './presentation.js';
+import { computeClassSkillSummary, getStudentInitials, getAvatarColor, pendingManualEditsLabel, departedGroupHtml, resultStatusLabel, getScoreTier, formatCompactScore, formatSubmissionTimestamp, formatCurrentTime } from './presentation.js';
 import { escapeHtml, normalizeSkillCode, CANONICAL_SKILL_LABELS } from '../ui/presentation.js';
 import { toggleExportXlsxButton } from './export.js';
 import { formatAssignmentMeta } from '../shell/dashboard-state.js';
@@ -8,7 +8,7 @@ import { incidentCellText } from '../exam-room/presentation.js';
 import { ICONS } from '../ui/icons.js';
 import { LIVE_SPEAKING_HINT, parseSpeakingInput, speakingCellText, speakingInputValue } from './live-speaking.js';
 import type { LiveSpeakingScore, SpeakingInput } from './live-speaking.js';
-import type { ReportScore } from './presentation.js';
+import type { DepartedStudent, ReportScore } from './presentation.js';
 import type { DashboardState } from '../shell/dashboard-state.js';
 import type { Lifecycle } from '../shell/lifecycle.js';
 
@@ -32,6 +32,7 @@ export interface ResultStudent {
 export interface ResultsPayload {
   assignment?: { title: string, className?: string, courseCode?: string, phase?: unknown, formVersion?: unknown };
   students: ResultStudent[];
+  departedStudents?: DepartedStudent[];
   skills: { code: string, maximum: number, live?: boolean }[];
   pagination?: { page: number, pageSize: number, totalItems: number, totalPages: number };
 }
@@ -411,6 +412,7 @@ function renderResults(payload?: ResultsPayload | null) {
     table.append(head, body);
     scroll.append(table);
     resultsContent.append(scroll);
+    resultsContent.insertAdjacentHTML?.('beforeend', departedGroupHtml(payload.departedStudents));
 
     // Update pagination controls
     const pagination = payload.pagination || { page: 1, pageSize: 25, totalItems: payload.students.length, totalPages: 1 };

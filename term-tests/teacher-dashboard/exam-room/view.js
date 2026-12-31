@@ -1,7 +1,7 @@
 // NGUỒN: file .ts này; view.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
 import { ICONS } from '../ui/icons.js';
-import { formatAssignmentWindow } from '../results/presentation.js';
+import { departedGroupHtml, formatAssignmentWindow } from '../results/presentation.js';
 import { formatExamReadyCount, formatExamRoomStatus, formatExamProgress, formatExamConnectionStatus, formatExamDevice } from './presentation.js';
 export function createExamRoomView({ root, lifecycle, viewState, actions }) {
     const document = root.ownerDocument || root;
@@ -99,6 +99,9 @@ export function createExamRoomView({ root, lifecycle, viewState, actions }) {
                 }
                 examRoomStudents.append(row);
             }
+            const departed = departedGroupHtml(room.departedStudents);
+            if (departed)
+                examRoomStudents.insertAdjacentHTML?.('beforeend', `<tr><td colspan="7">${departed}</td></tr>`);
         }
         if (examRoomStartButton)
             examRoomStartButton.disabled = room.status !== 'waiting';

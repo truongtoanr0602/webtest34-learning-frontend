@@ -1,6 +1,6 @@
 // NGUỒN: file .ts này; presentation.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
-import { normalizeSkillCode, CANONICAL_SKILL_LABELS } from '../ui/presentation.js';
+import { escapeHtml, normalizeSkillCode, CANONICAL_SKILL_LABELS } from '../ui/presentation.js';
 
 export interface ReportScore { status?: string, earned?: number | null, maximum?: number }
 
@@ -611,4 +611,13 @@ export function getAvatarColor(nameOrId: unknown) {
   }
   const index = Math.abs(hash) % AVATAR_PALETTES.length;
   return AVATAR_PALETTES[index];
+}
+
+export interface DepartedStudent { name?: string, email?: string }
+
+// Người không còn trong lớp và chưa làm bài: gom vào nhóm thu gọn, không tính là chưa nộp.
+export function departedGroupHtml(students: DepartedStudent[] | undefined): string {
+  if (!students?.length) return '';
+  const items = students.map(s => `<li>${escapeHtml(s.name)}${s.email ? ` · ${escapeHtml(s.email)}` : ''}</li>`).join('');
+  return `<details class="departed-group"><summary>Không còn trong lớp (${students.length})</summary><ul>${items}</ul></details>`;
 }

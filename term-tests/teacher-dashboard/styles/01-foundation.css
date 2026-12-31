@@ -609,6 +609,11 @@ tr:hover td { background: #fafbfc; }
   margin-left: 6px;
   vertical-align: middle;
 }
+/* Nhóm thu gọn "Không còn trong lớp (n)" ở kết quả và phòng thi. */
+.departed-group { padding: 8px 12px; font-size: 0.875rem; }
+.departed-group summary { cursor: pointer; font-weight: 700; }
+.departed-group ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
+
 /* Điểm sửa đã lưu nháp nhưng chưa "Hoàn tất chấm": tổng điểm chính thức chưa cập nhật. */
 .badge-pending-manual {
   display: inline-block;

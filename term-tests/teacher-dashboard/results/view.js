@@ -1,6 +1,6 @@
 // NGUỒN: file .ts này; view.js do `npm run build` sinh ra (xem candidate/text-utils.ts). Import nội bộ viết
 // không có `?rev=`; dashboard không dùng rev chung nên build không thêm vào đây.
-import { computeClassSkillSummary, getStudentInitials, getAvatarColor, pendingManualEditsLabel, resultStatusLabel, getScoreTier, formatCompactScore, formatSubmissionTimestamp, formatCurrentTime } from './presentation.js';
+import { computeClassSkillSummary, getStudentInitials, getAvatarColor, pendingManualEditsLabel, departedGroupHtml, resultStatusLabel, getScoreTier, formatCompactScore, formatSubmissionTimestamp, formatCurrentTime } from './presentation.js';
 import { escapeHtml, normalizeSkillCode, CANONICAL_SKILL_LABELS } from '../ui/presentation.js';
 import { toggleExportXlsxButton } from './export.js';
 import { formatAssignmentMeta } from '../shell/dashboard-state.js';
@@ -359,6 +359,7 @@ export function createResultsView({ root, lifecycle, state, viewState, actions }
         table.append(head, body);
         scroll.append(table);
         resultsContent.append(scroll);
+        resultsContent.insertAdjacentHTML?.('beforeend', departedGroupHtml(payload.departedStudents));
         // Update pagination controls
         const pagination = payload.pagination || { page: 1, pageSize: 25, totalItems: payload.students.length, totalPages: 1 };
         if (paginationInfo) {
